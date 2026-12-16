@@ -2,14 +2,14 @@
 
 Private, personal-use autonomous trading research platform. M1 is a paper-only foundation, not a working trading bot. The configured AUD 50 is not a funded balance. No market feeds, order execution, learning or real broker access exist yet. Never expose the development service to the internet.
 
-## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22, Git)
+## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
 
 From repository root, backend terminal:
 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
@@ -18,7 +18,7 @@ If only Python 3.13 is installed, substitute `py -3.13`. Use a second terminal a
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -30,7 +30,7 @@ Copy `.env.example` to `.env`, replace the password with a random URL-safe passw
 
 ## Tests
 
-Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Commit a reviewed npm lockfile after the first successful online install; the current scaffold has no lockfile because the build environment cannot reach npm. Backend dependency ranges also need locking and review before deployment.
+Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.
 
 ## Documentation
 
