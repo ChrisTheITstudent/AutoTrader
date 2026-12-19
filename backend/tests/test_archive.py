@@ -267,3 +267,15 @@ def test_strict_closed_minutes(engine: Engine, monkeypatch: pytest.MonkeyPatch, 
     path.write_bytes(capture(engine, SYM, TS + 1, TS + 179999))
     assert inspect(path.read_bytes())["expected_full_minutes"] == 1
     assert main() == 0
+
+
+def test_endurance_split_checks_cross_segment_gaps(engine: Engine, tmp_path: Path):
+    from scripts.market_data_soak import check_symbol
+
+    save_micro(engine, [trade(1, TS), trade(3, TS + 300000)], [])
+    report = check_symbol(engine, tmp_path, SYM, TS, TS + 600000)
+    assert report["verified"] and report["events"] == 2
+    assert len(report["segments"]) == 2
+    assert report["segments"][0]["end_ms"] == report["segments"][1]["start_ms"] == TS + 300000
+    assert report["missing_internal_trade_ids"] == 1
+    assert len(report["missing_open_ms"]) == 10

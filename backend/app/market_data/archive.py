@@ -184,6 +184,30 @@ def capture(engine: Engine, symbol: str, start: int, end: int) -> bytes:
     return body + trailer
 
 
+def window_quality(start: int, end: int, trades: list[int], candles: list[int]) -> Row:
+    """Evaluate one complete window, including boundaries between segments."""
+    require(0 < integer(end) - integer(start) <= MAX_WINDOW)
+    require(len(trades) == len(set(trades)) and len(candles) == len(set(candles)))
+    trades.sort()
+    candles.sort()
+    expected = set(range(
+        (start + 59999) // 60000 * 60000, end // 60000 * 60000, 60000
+    ))
+    missing = sorted(expected.difference(candles))
+    return {
+        "expected_full_minutes": len(expected),
+        "missing_open_ms": missing,
+        "full_minutes_complete": not missing if expected else None,
+        "missing_internal_trade_ids": sum(
+            b - a - 1 for a, b in zip(trades, trades[1:], strict=False)
+        ),
+        "missing_internal_minutes": sum(
+            (b - a) // 60_000 - 1 for a, b in zip(candles, candles[1:], strict=False)
+        ),
+        "complete_tick_history": False,
+    }
+
+
 def inspect(raw: bytes) -> Row:
     """Validate the complete immutable byte sequence before exposing the first event."""
     require(type(raw) is bytes and 0 < len(raw) <= MAX_BYTES and raw.endswith(b"\n"))
@@ -228,28 +252,13 @@ def inspect(raw: bytes) -> Row:
                 candles.append(identity)
         require(any(kind not in FX for kind, _, _ in seen))
         require(any(kind == "aud_quote" for kind, _, _ in seen) == (meta["format"] == QUOTE_FORMAT))
-        trades.sort()
-        candles.sort()
-        expected = set(range(
-            (meta["start_ms"] + 59999) // 60000 * 60000, meta["end_ms"] // 60000 * 60000, 60000
-        ))
-        missing = sorted(expected.difference(candles))
         return {
             **meta,
             "sha256": digest,
             "events": len(seen),
             "counts": dict(counts),
             "availability_spans": spans,
-            "expected_full_minutes": len(expected),
-            "missing_open_ms": missing,
-            "full_minutes_complete": not missing if expected else None,
-            "missing_internal_trade_ids": sum(
-                b - a - 1 for a, b in zip(trades, trades[1:], strict=False)
-            ),
-            "missing_internal_minutes": sum(
-                (b - a) // 60_000 - 1 for a, b in zip(candles, candles[1:], strict=False)
-            ),
-            "complete_tick_history": False,
+            **window_quality(meta["start_ms"], meta["end_ms"], trades, candles),
         }
     except (KeyError, TypeError, AttributeError, IndexError, FeedError, RecursionError) as exc:
         raise ValueError("Malformed market archive") from exc

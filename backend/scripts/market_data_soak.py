@@ -4,18 +4,20 @@ import json
 import os
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.db import make_engine
 from app.main import create_app
-from app.market_data.archive import capture, replay, save
+from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
 
 
@@ -59,6 +61,7 @@ def collect(client: TestClient) -> dict[str, Any]:
         "candle_gap_flag": candles["history_gap_detected"],
         "candle_reconnects": candles["reconnects"],
         "micro_reconnects": micro["reconnects"],
+        "depth_refreshes": sum(item["refreshes"] for item in depth["symbols"]),
         "depth_resyncs": sum(item["resyncs"] for item in depth["symbols"]),
         "depth_sequence_gaps": sum(item["sequence_gaps_this_run"] for item in depth["symbols"]),
         "unrepaired_trade_gaps": micro["unrepaired_gaps_this_run"],
@@ -76,27 +79,57 @@ def temporary_db_bytes(directory: Path) -> int:
     return total
 
 
+def check_symbol(
+    engine: Engine, directory: Path, symbol: str, start: int, end: int,
+) -> dict[str, Any]:
+    counts: Counter[str] = Counter()
+    segments = []
+    trades: list[int] = []
+    candles: list[int] = []
+    total = 0
+    required = {"binance_spot/" + key for key in ("trade", "candle", "depth", "quote")}
+    # Balance segments to avoid tiny final windows with no observations.
+    chunks = max(1, (end - start + 299999) // 300000)
+    for index in range(chunks):
+        left = start + (end - start) * index // chunks
+        right = start + (end - start) * (index + 1) // chunks
+        raw = capture(engine, symbol, left, right)
+        path = directory / f"{symbol}-{index}.atmarket"
+        info = save(path, raw)
+        stored = path.read_bytes()
+        if stored != raw:
+            raise ValueError("Persisted archive differs from capture")
+        count = 0
+        for event in replay(stored):
+            count += 1
+            if event["kind"] == "trade":
+                trades.append(event["data"]["trade_id"])
+            if event["kind"] == "candle":
+                candles.append(event["data"]["open_ms"])
+        if count != info["events"]:
+            raise ValueError("Replay count mismatch")
+        total += len(stored)
+        counts.update(info["counts"])
+        segments.append({key: info[key] for key in ("start_ms", "end_ms", "events", "sha256")})
+    return {
+        "verified": True, "symbol": symbol, "start_ms": start, "end_ms": end,
+        "segments": segments, "bytes": total, "counts": dict(counts),
+        "events": sum(counts.values()),
+        "streams_present": required.issubset(counts) and any(
+            key.endswith("/reference") for key in counts
+        ),
+        **window_quality(start, end, trades, candles),
+    }
+
+
 def check_archives(settings: Settings, directory: Path, start: int, end: int) -> dict[str, Any]:
     """Round-trip both symbols after collector shutdown. No network access here."""
     engine = make_engine(settings.database_url)
     reports = {}
     try:
         for symbol in settings.market_data_symbols:
-            path = directory / f"{symbol}.atmarket"
             try:
-                raw = capture(engine, symbol, start, end)
-                info = save(path, raw)
-                stored = path.read_bytes()
-                count = sum(1 for _ in replay(stored))
-                counts = info["counts"]
-                required = {"binance_spot/" + key for key in ("trade", "candle", "depth", "quote")}
-                streams_present = required.issubset(counts) and any(
-                    key.endswith("/reference") for key in counts
-                )
-                reports[symbol] = {
-                    **info, "bytes": len(stored), "streams_present": streams_present,
-                    "verified": stored == raw and count == info["events"],
-                }
+                reports[symbol] = check_symbol(engine, directory, symbol, start, end)
             except (OSError, ValueError, FeedError, SQLAlchemyError) as exc:
                 reports[symbol] = {"verified": False, "error": type(exc).__name__}
     finally:

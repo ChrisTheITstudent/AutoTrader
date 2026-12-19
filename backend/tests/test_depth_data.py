@@ -183,3 +183,48 @@ def test_worker_sync_archive_and_gap_cleanup(tmp_path: Path) -> None:
 def test_depth_config_requires_primary() -> None:
     with pytest.raises(ValueError, match="requires market data"):
         Settings(depth_data_enabled=True, market_data_enabled=False)
+
+
+@pytest.mark.parametrize("mode", ["ready", "old", "future", "timeout", "wrong_symbol"])
+def test_refresh_requires_contiguous_verified_replacement(mode: str) -> None:
+    from dataclasses import replace
+
+    from app.market_data.depth_feed import DepthRefresh
+
+    class RefreshSource(FakeSource):
+        async def depth_snapshot(self, symbol: str) -> DepthSnapshot:
+            if mode == "timeout":
+                raise TimeoutError()
+            return replace(
+                snapshot(), symbol="ETHUSDT" if mode == "wrong_symbol" else symbol,
+                last_id={"old": 99, "future": 103}.get(mode, 101),
+            )
+
+    async def run() -> None:
+        original = LocalBook(snapshot())
+        refresh = DepthRefresh(RefreshSource(), SYMBOL)
+        refresh.next_attempt = 0
+        first = delta(101, 101)
+        assert original.apply(first)
+        assert refresh.advance(original, first) is original
+        await asyncio.sleep(0)
+        second = delta(102, 102, (("100", "0"),))
+        assert original.apply(second)
+        if mode == "wrong_symbol":
+            with pytest.raises(FeedError, match="unexpected_depth_symbol"):
+                refresh.advance(original, second)
+        else:
+            result = refresh.advance(original, second)
+            assert (result is not original) == (mode == "ready")
+            assert result.last_id == 102 and result.bids == original.bids
+            if mode == "future":
+                for i in (103, 104):
+                    event = delta(i, i)
+                    assert original.apply(event)
+                    result = refresh.advance(original, event)
+                    assert (result is original) == (i == 103)
+                    assert result.last_id == i
+        await refresh.close()
+        assert refresh.task is None and not refresh.buffer
+
+    asyncio.run(run())
