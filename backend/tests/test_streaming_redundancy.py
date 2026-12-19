@@ -211,3 +211,51 @@ def test_coordinator_switches_and_fails_closed_before_evaluation(tmp_path: Path)
         engine.dispose()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("reject", [False, True])
+def test_metadata_refresh_on_active_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reject: bool,
+) -> None:
+    class Source:
+        checks = 0
+        connections = 0
+
+        async def discover(self, symbol: str) -> None:
+            self.checks += 1
+            if reject and self.checks > 1:
+                raise FeedError("instrument_suspended", 60)
+
+        async def stream(self, symbol: str) -> AsyncGenerator[PriceObservation, None]:
+            self.connections += 1
+            yield p(TERTIARY, now_ms())
+            await asyncio.sleep(0.32)
+            yield p(TERTIARY, now_ms(), trade_id=2)
+            await asyncio.Event().wait()
+
+    async def exercise() -> None:
+        engine = make_engine(f"sqlite:///{tmp_path / 'refresh.db'}")
+        Base.metadata.create_all(engine)
+        source = Source()
+        worker = StreamingWorker(engine, source, "BTCUSDT")
+        task = asyncio.create_task(worker.run())
+        try:
+            async with asyncio.timeout(3):
+                while not worker.failures and (
+                    worker.observation is None or worker.observation.trade_id != 2
+                ):
+                    await asyncio.sleep(.01)
+            assert source.connections == 1 and source.checks == 2
+            if reject:
+                assert worker.available(now_ms(), 15_000) is None
+                assert worker.error == "instrument_suspended"
+            else:
+                assert worker.failures == 0 and worker.available(now_ms(), 15_000)
+                assert recent_events(engine, 1)[0]["event_type"] == "reference.metadata_revalidated"
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            engine.dispose()
+
+    monkeypatch.setattr(reference_feed, "METADATA_RECHECK_SECONDS", .5)
+    asyncio.run(exercise())

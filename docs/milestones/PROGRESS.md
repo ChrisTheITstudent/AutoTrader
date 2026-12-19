@@ -4,7 +4,7 @@
 |---|---|---|
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
-| M2 | Market data infrastructure | In progress; #2-#5 accepted; multi-backup streaming increment in review; operational acceptance gates open |
+| M2 | Market data infrastructure | In progress; #2-#6 accepted. Archive and endurance increment in review. Owner-host validation remains open |
 | M3 | Paper trading engine | Not started |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |

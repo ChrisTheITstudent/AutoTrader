@@ -66,6 +66,10 @@ Optional `AUTOTRADER_REDUNDANT_REFERENCE_ENABLED=true` (requires primary and mic
 - `GET /api/market-data/reference/status`: independent reference and venue eligibility, source, age, agreement and transition counters.
 - `GET /api/market-data/reference/history?symbol=BTCUSDT&limit=20`: sampled venue-specific trade observations (optional `source=kraken_spot` or `source=okx_spot`) with native instrument, trade ID, quote asset and timestamps; not a continuous archive.
 
+### Offline archive and replay
+
+Use the [M2 archive guide](docs/milestones/M2_REPLAY.md) to export, verify and replay bounded observation windows from the collector database. The local CLI preserves venue identity, exact prices and delayed arrival times. Keep all market files private. The endurance test now verifies temporary replay segments after collector shutdown.
+
 ### Optional Windows/local market-data soak
 
 Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health (including overall qualified backup readiness, plus per-provider diagnostic readiness) and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:

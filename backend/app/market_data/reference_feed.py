@@ -171,10 +171,21 @@ class StreamingWorker:
                 self.state = "verifying"
                 await self.source.discover(self.symbol)
                 last_saved = -float("inf")
-                # Refresh metadata after a bounded session, even on an otherwise healthy stream.
-                async with asyncio.timeout(METADATA_RECHECK_SECONDS):
+                # Revalidate on the active connection. Never use expired metadata.
+                clock = asyncio.get_running_loop()
+                expires = clock.time() + METADATA_RECHECK_SECONDS
+                margin = min(30.0, METADATA_RECHECK_SECONDS / 2)
+                async with asyncio.timeout_at(expires) as deadline:
                     async with aclosing(self.source.stream(self.symbol)) as stream:
                         async for item in stream:
+                            if clock.time() >= expires - margin:
+                                await self.source.discover(self.symbol)
+                                expires = clock.time() + METADATA_RECHECK_SECONDS
+                                deadline.reschedule(expires)
+                                await audit(
+                                    self.engine, "reference.metadata_revalidated",
+                                    {"source": TERTIARY, "symbol": self.symbol},
+                                )
                             stamp = time.monotonic()
                             persist = stamp - last_saved >= 1
                             await self.accept(item, persist)
