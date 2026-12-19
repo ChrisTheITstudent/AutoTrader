@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     market_data_enabled: bool = False
     micro_data_enabled: bool = False
     depth_data_enabled: bool = False
+    aud_quote_enabled: bool = False
     aud_reference_enabled: bool = False
     redundant_reference_enabled: bool = False
     reference_max_deviation_bps: int = Field(default=100, ge=10, le=100)
@@ -43,6 +44,8 @@ class Settings(BaseSettings):
     def validate_micro_config(self) -> "Settings":
         if self.redundant_reference_enabled and not self.micro_data_enabled:
             raise ValueError("Redundant reference requires primary microstructure enabled")
+        if self.aud_quote_enabled and not self.aud_reference_enabled:
+            raise ValueError("AUD quotes require AUD reference enabled")
         if self.aud_reference_enabled and not self.market_data_enabled:
             raise ValueError("AUD reference requires market data enabled")
         if self.depth_data_enabled and not self.market_data_enabled:

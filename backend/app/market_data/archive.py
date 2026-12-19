@@ -14,17 +14,21 @@ from sqlalchemy import ColumnElement, Table, case, select
 from sqlalchemy.engine import Engine
 
 from app.db import Base
+from app.market_data.aud_quote import AudQuote
 from app.market_data.depth_models import TOP_LEVELS, levels
 from app.market_data.micro_models import identifier, parse_trade
 from app.market_data.models import SOURCE, Candle, FeedError, decimal_text, integer
 from app.market_data.reference_models import BACKUP_SOURCES, PAIRS, PriceObservation
 
 FORMAT = "autotrader.market.v1"
+QUOTE_FORMAT = "autotrader.market.v2"
 MAX_EVENTS = 50_000
 MAX_BYTES = 32 * 1024 * 1024
 MAX_WINDOW = 3_600_000
 # Replay availability is the latest applicable receipt, sampling or exchange timestamp.
+FX = {"aud", "aud_quote"}
 STREAMS = {
+    "aud_quote": ("market_aud_quotes", "event_ms", ("received_ms", "event_ms")),
     "candle": ("market_candles", "open_ms", ("ingested_ms", "close_ms")),
     "trade": ("market_aggregate_trades", "trade_id", ("received_ms", "trade_ms", "event_ms")),
     "quote": ("market_book_quotes", "update_id", ("received_ms",)),
@@ -57,9 +61,12 @@ def header(symbol: str, start: int, end: int) -> Row:
 
 def validate(kind: str, row: Row, symbol: str) -> None:
     require(set(row) == set(table_for(kind).columns.keys()))
-    if kind == "aud":
+    if kind in FX:
         require(row["source"] == "kraken_spot" and row["pair"] == "USDTAUD")
-        decimal_text(row["aud_per_usdt"], positive=True)
+        if kind == "aud_quote":
+            AudQuote(**{k: v for k, v in row.items() if k not in ("source", "pair")})
+        else:
+            decimal_text(row["aud_per_usdt"], positive=True)
         return
     require(row["symbol"] == symbol)
     if kind == "reference":
@@ -147,7 +154,7 @@ def capture(engine: Engine, symbol: str, start: int, end: int) -> bytes:
             for name in clocks[1:]:
                 column = table.c[name]
                 stamp = case((column > stamp, column), else_=stamp)
-            match = table.c.pair == "USDTAUD" if kind == "aud" else table.c.symbol == symbol
+            match = table.c.pair == "USDTAUD" if kind in FX else table.c.symbol == symbol
             query = (
                 select(table, stamp.label("available"))
                 .where(
@@ -166,13 +173,39 @@ def capture(engine: Engine, symbol: str, start: int, end: int) -> bytes:
                 if len(records) >= MAX_EVENTS or size > MAX_BYTES:
                     raise ValueError("Archive limit exceeded. Split the time window.")
                 records.append((key, encoded))
-    if not records or all(key[1] == "aud" for key, _ in records):
+    if not records or all(key[1] in FX for key, _ in records):
         raise ValueError("No symbol observations in this window")
+    if any(key[1] == "aud_quote" for key, _ in records):
+        meta["format"] = QUOTE_FORMAT
     body = line(meta) + b"".join(encoded for _, encoded in sorted(records))
     trailer = line({"count": len(records), "sha256": hashlib.sha256(body).hexdigest()})
     if len(body) + len(trailer) > MAX_BYTES:
         raise ValueError("Archive byte limit exceeded")
     return body + trailer
+
+
+def window_quality(start: int, end: int, trades: list[int], candles: list[int]) -> Row:
+    """Evaluate one complete window, including boundaries between segments."""
+    require(0 < integer(end) - integer(start) <= MAX_WINDOW)
+    require(len(trades) == len(set(trades)) and len(candles) == len(set(candles)))
+    trades.sort()
+    candles.sort()
+    expected = set(range(
+        (start + 59999) // 60000 * 60000, end // 60000 * 60000, 60000
+    ))
+    missing = sorted(expected.difference(candles))
+    return {
+        "expected_full_minutes": len(expected),
+        "missing_open_ms": missing,
+        "full_minutes_complete": not missing if expected else None,
+        "missing_internal_trade_ids": sum(
+            b - a - 1 for a, b in zip(trades, trades[1:], strict=False)
+        ),
+        "missing_internal_minutes": sum(
+            (b - a) // 60_000 - 1 for a, b in zip(candles, candles[1:], strict=False)
+        ),
+        "complete_tick_history": False,
+    }
 
 
 def inspect(raw: bytes) -> Row:
@@ -182,7 +215,10 @@ def inspect(raw: bytes) -> Row:
     try:
         lines = raw.splitlines(keepends=True)
         meta = json.loads(lines[0])
-        require(lines[0] == line(header(meta["symbol"], meta["start_ms"], meta["end_ms"])))
+        expected_header = header(meta["symbol"], meta["start_ms"], meta["end_ms"])
+        require(meta["format"] in (FORMAT, QUOTE_FORMAT))
+        expected_header["format"] = meta["format"]
+        require(lines[0] == line(expected_header))
         digest = hashlib.sha256(raw[: -len(lines[-1])]).hexdigest()
         require(lines[-1] == line({"count": len(lines) - 2, "sha256": digest}))
         previous = None
@@ -190,6 +226,7 @@ def inspect(raw: bytes) -> Row:
         counts: Counter[str] = Counter()
         trades: list[int] = []
         candles: list[int] = []
+        spans: dict[str, dict[str, int]] = {}
         for encoded in lines[1:-1]:
             event = json.loads(encoded)
             require(encoded == line(event))
@@ -199,26 +236,29 @@ def inspect(raw: bytes) -> Row:
             _, kind, source, identity = key
             require((kind, source, identity) not in seen)
             seen.add((kind, source, identity))
-            counts[f"{source}/{kind}"] += 1
+            stream = f"{source}/{kind}"
+            counts[stream] += 1
+            ts = key[0]
+            span = spans.setdefault(stream, {
+                "first_ms": ts, "last_ms": ts, "max_internal_gap_ms": 0,
+                "leading_ms": ts - meta["start_ms"],
+            })
+            span["max_internal_gap_ms"] = max(span["max_internal_gap_ms"], ts - span["last_ms"])
+            span["last_ms"] = ts
+            span["trailing_ms"] = meta["end_ms"] - ts
             if kind == "trade":
                 trades.append(identity)
             if kind == "candle":
                 candles.append(identity)
-        require(any(kind != "aud" for kind, _, _ in seen))
-        trades.sort()
-        candles.sort()
+        require(any(kind not in FX for kind, _, _ in seen))
+        require(any(kind == "aud_quote" for kind, _, _ in seen) == (meta["format"] == QUOTE_FORMAT))
         return {
             **meta,
             "sha256": digest,
             "events": len(seen),
             "counts": dict(counts),
-            "missing_internal_trade_ids": sum(
-                b - a - 1 for a, b in zip(trades, trades[1:], strict=False)
-            ),
-            "missing_internal_minutes": sum(
-                (b - a) // 60_000 - 1 for a, b in zip(candles, candles[1:], strict=False)
-            ),
-            "complete_tick_history": False,
+            "availability_spans": spans,
+            **window_quality(meta["start_ms"], meta["end_ms"], trades, candles),
         }
     except (KeyError, TypeError, AttributeError, IndexError, FeedError, RecursionError) as exc:
         raise ValueError("Malformed market archive") from exc

@@ -4,18 +4,20 @@ import json
 import os
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.db import make_engine
 from app.main import create_app
-from app.market_data.archive import capture, replay, save
+from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
 
 
@@ -48,12 +50,18 @@ def collect(client: TestClient) -> dict[str, Any]:
         "candles": bool(candles["connected"]),
         "micro": bool(micro["connected"]),
         "depth": bool(depth["connected"]),
-        "aud": bool(aud["fresh"] and all(
+        "aud_trade": bool(aud["basis"] == "last_trade" and len(aud["symbols"]) == 2 and all(
+            item["indicative_aud"] is not None for item in aud["symbols"]
+        )),
+        "aud_quote": aud["quote_fresh"],
+        "midpoint_selected": aud["basis"] == "quote_midpoint",
+        "aud": bool(aud["fresh"] and len(aud["symbols"]) == 2 and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
         "candle_gap_flag": candles["history_gap_detected"],
         "candle_reconnects": candles["reconnects"],
         "micro_reconnects": micro["reconnects"],
+        "depth_refreshes": sum(item["refreshes"] for item in depth["symbols"]),
         "depth_resyncs": sum(item["resyncs"] for item in depth["symbols"]),
         "depth_sequence_gaps": sum(item["sequence_gaps_this_run"] for item in depth["symbols"]),
         "unrepaired_trade_gaps": micro["unrepaired_gaps_this_run"],
@@ -71,27 +79,57 @@ def temporary_db_bytes(directory: Path) -> int:
     return total
 
 
+def check_symbol(
+    engine: Engine, directory: Path, symbol: str, start: int, end: int,
+) -> dict[str, Any]:
+    counts: Counter[str] = Counter()
+    segments = []
+    trades: list[int] = []
+    candles: list[int] = []
+    total = 0
+    required = {"binance_spot/" + key for key in ("trade", "candle", "depth", "quote")}
+    # Balance segments to avoid tiny final windows with no observations.
+    chunks = max(1, (end - start + 299999) // 300000)
+    for index in range(chunks):
+        left = start + (end - start) * index // chunks
+        right = start + (end - start) * (index + 1) // chunks
+        raw = capture(engine, symbol, left, right)
+        path = directory / f"{symbol}-{index}.atmarket"
+        info = save(path, raw)
+        stored = path.read_bytes()
+        if stored != raw:
+            raise ValueError("Persisted archive differs from capture")
+        count = 0
+        for event in replay(stored):
+            count += 1
+            if event["kind"] == "trade":
+                trades.append(event["data"]["trade_id"])
+            if event["kind"] == "candle":
+                candles.append(event["data"]["open_ms"])
+        if count != info["events"]:
+            raise ValueError("Replay count mismatch")
+        total += len(stored)
+        counts.update(info["counts"])
+        segments.append({key: info[key] for key in ("start_ms", "end_ms", "events", "sha256")})
+    return {
+        "verified": True, "symbol": symbol, "start_ms": start, "end_ms": end,
+        "segments": segments, "bytes": total, "counts": dict(counts),
+        "events": sum(counts.values()),
+        "streams_present": required.issubset(counts) and any(
+            key.endswith("/reference") for key in counts
+        ),
+        **window_quality(start, end, trades, candles),
+    }
+
+
 def check_archives(settings: Settings, directory: Path, start: int, end: int) -> dict[str, Any]:
     """Round-trip both symbols after collector shutdown. No network access here."""
     engine = make_engine(settings.database_url)
     reports = {}
     try:
         for symbol in settings.market_data_symbols:
-            path = directory / f"{symbol}.atmarket"
             try:
-                raw = capture(engine, symbol, start, end)
-                info = save(path, raw)
-                stored = path.read_bytes()
-                count = sum(1 for _ in replay(stored))
-                counts = info["counts"]
-                required = {"binance_spot/" + key for key in ("trade", "candle", "depth", "quote")}
-                streams_present = required.issubset(counts) and any(
-                    key.endswith("/reference") for key in counts
-                )
-                reports[symbol] = {
-                    **info, "bytes": len(stored), "streams_present": streams_present,
-                    "verified": stored == raw and count == info["events"],
-                }
+                reports[symbol] = check_symbol(engine, directory, symbol, start, end)
             except (OSError, ValueError, FeedError, SQLAlchemyError) as exc:
                 reports[symbol] = {"verified": False, "error": type(exc).__name__}
     finally:
@@ -114,6 +152,7 @@ def main() -> int:
             "AUTOTRADER_MARKET_DATA_ENABLED": "true",
             "AUTOTRADER_MICRO_DATA_ENABLED": "true",
             "AUTOTRADER_DEPTH_DATA_ENABLED": "true",
+            "AUTOTRADER_AUD_QUOTE_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
             "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
@@ -134,7 +173,8 @@ def main() -> int:
                     break
                 time.sleep(2)
             started, cpu_started = time.monotonic(), time.process_time()
-            measured = (*components, "kraken_ready", "okx_ready")
+            measured = (*components, "kraken_ready", "okx_ready", "aud_trade", "aud_quote")
+            midpoint_polls = 0
             healthy = dict.fromkeys(measured, 0)
             streak = dict.fromkeys(measured, 0)
             longest = dict.fromkeys(measured, 0)
@@ -147,6 +187,7 @@ def main() -> int:
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
+                midpoint_polls += int(latest["midpoint_selected"])
                 for name in measured:
                     healthy[name] += int(latest[name])
                     streak[name] = 0 if latest[name] else streak[name] + 1
@@ -160,6 +201,8 @@ def main() -> int:
             passed = passed and sampling_ok
             result = {
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
+                "midpoint_selected_polls": midpoint_polls,
+                "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
                 "peak_temporary_sqlite_bytes": peak_db_bytes,
@@ -179,12 +222,14 @@ def main() -> int:
         reports = check_archives(settings, Path(tmp), max(capture_start, end - 3_600_000), end)
         result["archive_replay"] = reports
         result["archive_quality_passed"] = all(
-            item["verified"] and item["streams_present"]
+            item["verified"] and item["streams_present"] and not item["missing_open_ms"]
+            and "kraken_spot/aud_quote" in item["counts"]
             and item["missing_internal_trade_ids"] == 0 and item["missing_internal_minutes"] == 0
             for item in reports.values()
         )
         result["passed"] = (
             passed and result["archive_quality_passed"] and not latest["candle_gap_flag"]
+            and result["trade_only_aud_gate_passed"]
             and latest["unrepaired_trade_gaps"] == 0
         )
         print(json.dumps(result, indent=2))

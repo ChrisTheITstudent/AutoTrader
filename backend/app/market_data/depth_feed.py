@@ -6,6 +6,7 @@ from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from typing import Any, Protocol
 
+import httpx
 from sqlalchemy.engine import Engine
 
 from app.db import record_event
@@ -31,6 +32,60 @@ async def audit(engine: Engine, event: str, detail: dict[str, Any]) -> None:
         logger.warning("depth_audit_unavailable")
 
 
+class DepthRefresh:
+    """Catch up a replacement snapshot while a validated book is still usable."""
+
+    def __init__(self, source: DepthSource, symbol: str) -> None:
+        self.source, self.symbol = source, symbol
+        self.task: asyncio.Task[DepthSnapshot] | None = None
+        self.buffer: list[DepthDelta] = []
+        self.next_attempt = time.monotonic() + 60
+
+    async def close(self) -> None:
+        if self.task:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+            self.task = None
+        self.buffer.clear()
+
+    def advance(self, book: LocalBook, event: DepthDelta) -> LocalBook:
+        # Only invoked after the original book accepts this delta. A sequence
+        # gap always terminates the cycle, even with a pending snapshot.
+        if self.task is None:
+            if min(len(book.bids), len(book.asks)) < 300 and time.monotonic() >= self.next_attempt:
+                self.task = asyncio.create_task(self.source.depth_snapshot(self.symbol))
+                self.next_attempt = time.monotonic() + 60
+            return book
+        if len(self.buffer) < 128:
+            self.buffer.append(event)
+        elif not self.task.done():
+            return book
+        if not self.task.done():
+            return book
+        try:
+            snapshot = self.task.result()
+        except (TimeoutError, httpx.TransportError) as exc:
+            self.task = None
+            self.buffer.clear()
+            logger.warning("depth_refresh_skipped: %s", type(exc).__name__)
+            return book
+        if snapshot.symbol != self.symbol:
+            raise FeedError("unexpected_depth_symbol")
+        if snapshot.last_id >= book.last_id and len(self.buffer) < 128:
+            return book
+        self.task = None
+        pending, self.buffer = self.buffer, []
+        if (pending[-1].last_id != book.last_id or snapshot.last_id >= book.last_id
+                or snapshot.last_id < pending[0].first_id - 1):
+            return book
+        replacement = LocalBook(snapshot)
+        for update in pending:
+            replacement.apply(update)
+        if replacement.last_id != book.last_id:
+            raise FeedError("depth_refresh_mismatch")
+        return replacement
+
+
 class DepthWorker:
     def __init__(
         self, engine: Engine, source: DepthSource, symbol: str, stale_ms: int, enabled: bool,
@@ -43,6 +98,7 @@ class DepthWorker:
         self.resyncs = 0
         self.sequence_gaps = 0
         self.samples = 0
+        self.refreshes = 0
 
     def snapshot(self, current_ms: int) -> dict[str, Any]:
         observation = (
@@ -56,6 +112,7 @@ class DepthWorker:
             "book": observation,
             "last_error": self.error,
             "resyncs": self.resyncs,
+            "refreshes": self.refreshes,
             "sequence_gaps_this_run": self.sequence_gaps,
             "samples_this_run": self.samples,
         }
@@ -65,6 +122,7 @@ class DepthWorker:
         self.state = "synchronising"
         self.error = None
         await audit(self.engine, "depth.synchronising", {"symbol": self.symbol})
+        refresh = DepthRefresh(self.source, self.symbol)
         last_sample = 0.0
         ready = False
         started = time.monotonic()
@@ -86,9 +144,18 @@ class DepthWorker:
                 book = LocalBook(snapshot)
 
                 async def consume(event: DepthDelta) -> None:
-                    nonlocal last_sample, ready
+                    nonlocal last_sample, ready, book
                     if not book.apply(event):
                         return
+                    replacement = refresh.advance(book, event)
+                    if replacement is not book:
+                        self.refreshes += 1
+                        book = replacement
+                        if ready:
+                            self.book = book
+                        await audit(self.engine, "depth.refreshed", {
+                            "symbol": self.symbol, "update_id": book.last_id,
+                        })
                     observed = book.observation(now_ms(), self.stale_ms)
                     if observed is None:
                         if ready or time.monotonic() - started > 30:
@@ -113,6 +180,7 @@ class DepthWorker:
             # Includes exceptions, cancellation, stream end and snapshot failure.
             self.book = None
             self.state = "synchronising"
+            await refresh.close()
 
     async def run(self) -> None:
         delay = 5.0

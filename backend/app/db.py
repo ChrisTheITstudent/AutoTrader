@@ -165,3 +165,16 @@ def recent_events(engine: Engine, limit: int) -> list[dict[str, Any]]:
                 }
             )
         return result
+
+
+class MarketAudQuote(Base):
+    __tablename__ = "market_aud_quotes"
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    pair: Mapped[str] = mapped_column(String(20), primary_key=True)
+    event_ms: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    bid: Mapped[str] = mapped_column(String(43))
+    ask: Mapped[str] = mapped_column(String(43))
+    bid_qty: Mapped[str] = mapped_column(String(43))
+    ask_qty: Mapped[str] = mapped_column(String(43))

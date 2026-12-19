@@ -60,7 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config.depth_row_cap,
     )
 
-    aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled)
+    aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled,
+                       config.aud_quote_enabled)
 
     reference = RedundantReferenceFeed(
         engine,
@@ -87,6 +88,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(depth.run()))
             if config.aud_reference_enabled:
                 tasks.append(asyncio.create_task(aud.run()))
+            if config.aud_quote_enabled:
+                tasks.append(asyncio.create_task(aud.quotes.run()))
+                tasks.append(asyncio.create_task(aud.monitor_basis()))
             if config.redundant_reference_enabled:
                 tasks.append(asyncio.create_task(reference.run()))
             yield

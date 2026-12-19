@@ -14,6 +14,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.db import MarketAudReference, record_event
+from app.market_data.aud_quote import MAX_AGE, QuoteFeed
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.source import now_ms
@@ -121,7 +122,9 @@ def recent_rates(engine: Engine, limit: int) -> list[dict[str, Any]]:
 
 
 class AudReference:
-    def __init__(self, engine: Engine, source: AudSource, enabled: bool) -> None:
+    def __init__(self, engine: Engine, source: AudSource, enabled: bool,
+                 quote_enabled: bool = False) -> None:
+        self.quotes = QuoteFeed(engine, enabled and quote_enabled)
         self.engine, self.source, self.enabled = engine, source, enabled
         self.rate: AudRate | None = None
         self.state = "starting" if enabled else "disabled"
@@ -132,29 +135,51 @@ class AudReference:
     ) -> dict[str, Any]:
         current = now_ms() if timestamp is None else timestamp
         rate = self.rate
-        fresh = bool(
+        trade_fresh = bool(
             self.enabled and self.state == "observing" and rate
             and -5000 <= current - rate.trade_ms <= MAX_TRADE_AGE_MS
             and 0 <= current - rate.received_ms <= MAX_RECEIPT_AGE_MS
         )
+        quote = self.quotes.quote
+        quote_fresh = bool(self.quotes.state == "observing" and quote and quote.fresh(current))
+        basis, selected, stamp = "unavailable", None, None
+        if trade_fresh and rate:
+            basis, selected, stamp = "last_trade", rate.aud_per_usdt, rate.trade_ms
+            if quote_fresh and quote:
+                with localcontext() as ctx:
+                    ctx.prec = 60
+                    if abs(quote.midpoint - Decimal(selected)) * 100 > Decimal(selected):
+                        basis, selected, stamp = "disagreement", None, None
+        elif quote_fresh and quote:
+            basis, selected, stamp = "quote_midpoint", format(quote.midpoint, "f"), quote.event_ms
+        fresh = selected is not None
+        tolerance = MAX_AGE if basis == "quote_midpoint" else MAX_TRADE_AGE_MS
         converted = []
         for item in prices:
             value = None
             if (
-                fresh and rate is not None and item["symbol"] in SUPPORTED_SYMBOLS
+                selected is not None and stamp is not None
+                and item["symbol"] in SUPPORTED_SYMBOLS
                 and item["fresh"] and item["price"] is not None and item["event_ms"] is not None
-                and abs(item["event_ms"] - rate.trade_ms) <= MAX_TRADE_AGE_MS
+                and abs(item["event_ms"] - stamp) <= tolerance
             ):
                 with localcontext() as ctx:
-                    ctx.prec = 90
-                    value = format(Decimal(item["price"]) * Decimal(rate.aud_per_usdt), "f")
+                    ctx.prec = 100
+                    value = format(Decimal(item["price"]) * Decimal(selected), "f")
             converted.append({
                 "symbol": item["symbol"], "indicative_aud": value,
                 "price_event_ms": item["event_ms"],
             })
         return {
             "enabled": self.enabled, "fresh": fresh,
-            "state": "stale" if self.state == "observing" and not fresh else self.state,
+            "state": "observing" if fresh else (
+                basis if basis == "disagreement" else
+                "stale" if self.state == "observing" else self.state
+            ),
+            "trade_fresh": trade_fresh, "trade_state": self.state,
+            "quote_fresh": quote_fresh, "quote_state": self.quotes.state,
+            "quote": asdict(quote) if quote else None, "max_quote_age_ms": MAX_AGE,
+            "basis": basis, "selected_aud_per_usdt": selected, "selected_event_ms": stamp,
             "last_error": self.error, "source": FX_SOURCE, "pair": FX_PAIR,
             "rate": asdict(rate) if rate else None, "symbols": converted,
             "max_trade_age_ms": MAX_TRADE_AGE_MS, "poll_seconds": POLL_SECONDS,
@@ -165,6 +190,18 @@ class AudReference:
             await asyncio.to_thread(record_event, self.engine, event, detail)
         except Exception:
             logger.warning("aud_reference_audit_unavailable")
+
+    async def monitor_basis(self) -> None:
+        previous = None
+        while self.quotes.enabled:
+            status = self.snapshot([])
+            if status["basis"] != previous:
+                await self._audit("aud_reference.basis", {
+                    "previous": previous, "basis": status["basis"],
+                    "selected_event_ms": status["selected_event_ms"],
+                })
+                previous = status["basis"]
+            await asyncio.sleep(1)
 
     async def run(self) -> None:
         if not self.enabled:

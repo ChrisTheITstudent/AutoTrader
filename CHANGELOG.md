@@ -1,6 +1,12 @@
 # Changelog
 
-## M2 archive and endurance increment (unreleased)
+## M2 AUD reliability and historical coverage (unreleased)
+
+- Add optional sampled Kraken bid and ask references, source labels and separate trade health checks.
+- Add migration 0007, v2 quote archives, strict closed-minute verification and bounded historical repair.
+- Keep execution, learning and all public collection disabled by default.
+
+## M2 archive and endurance increment (merged via #7)
 - Export deterministic, time-bounded market snapshots and verify the full segment before offline replay.
 - Check per-symbol replay, internal data gaps, missed polls and longest outages during endurance validation.
 - Revalidate OKX metadata before the deadline on healthy connections and reconnect on failures.
