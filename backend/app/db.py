@@ -81,6 +81,36 @@ class MarketBookQuote(Base):
     received_ms: Mapped[int] = mapped_column(BigInteger)
 
 
+class MarketDepthSample(Base):
+    __tablename__ = "market_depth_samples"
+    __table_args__ = (Index("ix_market_depth_source_time", "source", "event_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    update_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    event_ms: Mapped[int] = mapped_column(BigInteger)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    sampled_ms: Mapped[int] = mapped_column(BigInteger)
+    bids: Mapped[list[list[str]]] = mapped_column(JSON)
+    asks: Mapped[list[list[str]]] = mapped_column(JSON)
+    known_bid_levels: Mapped[int] = mapped_column(Integer)
+    known_ask_levels: Mapped[int] = mapped_column(Integer)
+    snapshot_limit_per_side: Mapped[int] = mapped_column(Integer)
+    display_levels_per_side: Mapped[int] = mapped_column(Integer)
+
+
+class MarketAudReference(Base):
+    __tablename__ = "market_aud_references"
+    __table_args__ = (Index("ix_market_aud_reference_time", "source", "pair", "trade_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    pair: Mapped[str] = mapped_column(String(20), primary_key=True)
+    trade_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    trade_ms: Mapped[int] = mapped_column(BigInteger)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    aud_per_usdt: Mapped[str] = mapped_column(String(43))
+
+
 def make_engine(url: str) -> Engine:
     if url in ("sqlite://", "sqlite:///:memory:"):
         return create_engine(url, connect_args={"check_same_thread": False},

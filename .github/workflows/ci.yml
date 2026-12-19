@@ -44,6 +44,8 @@ jobs:
       POSTGRES_PASSWORD: ci-only-not-a-secret
       AUTOTRADER_MARKET_DATA_ENABLED: "false"
       AUTOTRADER_MICRO_DATA_ENABLED: "false"
+      AUTOTRADER_DEPTH_DATA_ENABLED: "false"
+      AUTOTRADER_AUD_REFERENCE_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify PostgreSQL-backed services
@@ -55,6 +57,11 @@ jobs:
           curl --fail 'http://127.0.0.1:5173/api/market-data/candles?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/api/market-data/micro/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
           curl --fail 'http://127.0.0.1:5173/api/market-data/micro/trades?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          curl --fail http://127.0.0.1:5173/api/market-data/depth/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          curl --fail 'http://127.0.0.1:5173/api/market-data/depth/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          curl --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
+          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False'
+          curl --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/
       - name: Verify PostgreSQL write, duplicate and retention paths with synthetic data
         run: |
@@ -66,6 +73,9 @@ jobs:
           from app.market_data.micro_models import AggregateTrade, BookQuote
           from app.market_data.micro_storage import save_micro, recent_micro, prune_micro
           from app.market_data.source import now_ms
+          from app.market_data.depth_storage import save_depth, recent_depth, prune_depth
+          from app.market_data.coverage import candle_coverage
+          from app.market_data.aud_reference import AudRate, save_rate, recent_rates
           engine = make_engine(Settings().database_url)
           ts = now_ms()
           start = ts - ts % MINUTE_MS - MINUTE_MS
@@ -82,6 +92,19 @@ jobs:
           assert len(recent_micro(engine, "BTCUSDT", 10, "trades")) == 1
           assert len(recent_micro(engine, "BTCUSDT", 10, "quotes")) == 1
           assert recent_candles(engine, "BTCUSDT", 10)[0]["close"] == "1.00000001"
+          depth = {"symbol": "BTCUSDT", "update_id": 1, "event_ms": ts, "received_ms": ts, "bids": [["1.00000001", "1"]], "asks": [["2", "1"]], "known_bid_levels": 1, "known_ask_levels": 1, "snapshot_limit_per_side": 1000, "display_levels_per_side": 20}
+          save_depth(engine, depth, ts)
+          save_depth(engine, depth, ts)
+          save_depth(engine, {**depth, "update_id": 2}, ts)
+          assert len(recent_depth(engine, "BTCUSDT", 10)) == 2
+          assert prune_depth(engine, ts - 1000, 1) == 1
+          assert recent_depth(engine, "BTCUSDT", 1)[0]["bids"][0][0] == "1.00000001"
+          assert candle_coverage(engine, "BTCUSDT", 2, start + MINUTE_MS)["stored_candles"] == 1
+          rate = AudRate(1, ts, ts, "1.50000001")
+          save_rate(engine, rate)
+          save_rate(engine, rate)
+          assert len(recent_rates(engine, 10)) == 1
+          assert recent_rates(engine, 10)[0]["aud_per_usdt"] == "1.50000001"
           engine.dispose()
           PY
       - if: always()

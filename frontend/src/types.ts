@@ -29,3 +29,30 @@ export type MicroFeed = {
     quote: { bid: string; ask: string; bid_quantity: string; ask_quantity: string; received_ms: number } | null;
   }>;
 };
+
+export type DepthObservation = {
+  symbol: string; update_id: number; event_ms: number; received_ms: number;
+  bids: [string, string][]; asks: [string, string][];
+  known_bid_levels: number; known_ask_levels: number;
+  snapshot_limit_per_side: number; display_levels_per_side: number;
+};
+export type DepthFeed = {
+  enabled: boolean; connected: boolean; sample_seconds: number;
+  retention_hours: number; row_cap_per_symbol: number;
+  symbols: Array<{
+    symbol: string; state: string; fresh: boolean; book: DepthObservation | null;
+    last_error: string | null; resyncs: number; sequence_gaps_this_run: number;
+    samples_this_run: number;
+  }>;
+};
+export type CandleCoverage = {
+  symbol: string; expected_candles: number; stored_candles: number; missing_candles: number;
+  complete_in_window: boolean; window_start_ms: number; window_end_exclusive_ms: number;
+  missing_ranges: Array<{ start_ms: number; end_exclusive_ms: number; missing_candles: number }>;
+};
+
+export type AudReference = {
+  enabled: boolean; fresh: boolean; state: string; last_error: string | null;
+  source: string; pair: string; rate: { aud_per_usdt: string; trade_ms: number; received_ms: number } | null;
+  symbols: Array<{ symbol: string; indicative_aud: string | null; price_event_ms: number | null }>;
+};

@@ -18,6 +18,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("AUTOTRADER_MODE", "paper")
     monkeypatch.setenv("AUTOTRADER_MARKET_DATA_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_MICRO_DATA_ENABLED", "false")
+    monkeypatch.setenv("AUTOTRADER_DEPTH_DATA_ENABLED", "false")
+    monkeypatch.setenv("AUTOTRADER_AUD_REFERENCE_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_STARTING_CAPITAL_AUD", "50.00")
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(config, "head")
@@ -96,3 +98,23 @@ def test_micro_disabled_and_read_only(client: TestClient) -> None:
     assert client.get("/api/market-data/micro/trades?symbol=BTCUSDT&limit=1001").status_code == 422
     assert client.get("/api/market-data/micro/other?symbol=BTCUSDT").status_code == 422
     assert client.post("/api/market-data/micro/trades?symbol=BTCUSDT", json={}).status_code == 405
+
+
+def test_depth_disabled_coverage_and_no_write_routes(client: TestClient) -> None:
+    status = client.get("/api/market-data/depth/status").json()
+    assert status["enabled"] is False and status["connected"] is False
+    assert client.get("/api/market-data/depth/history?symbol=BTCUSDT").json() == []
+    report = client.get("/api/market-data/coverage?symbol=BTCUSDT&minutes=5").json()
+    assert report["missing_candles"] == 5 and report["complete_in_window"] is False
+    assert client.get("/api/market-data/coverage?symbol=BTCUSDT&minutes=10081").status_code == 422
+    assert client.get("/api/market-data/depth/history?symbol=BTCUSDT&limit=101").status_code == 422
+    assert client.post("/api/market-data/depth/history?symbol=BTCUSDT", json={}).status_code == 405
+
+
+def test_aud_reference_disabled_and_read_only(client: TestClient) -> None:
+    status = client.get("/api/market-data/aud/status").json()
+    assert status["enabled"] is False and status["fresh"] is False
+    assert all(item["indicative_aud"] is None for item in status["symbols"])
+    assert client.get("/api/market-data/aud/history").json() == []
+    assert client.get("/api/market-data/aud/history?limit=101").status_code == 422
+    assert client.post("/api/market-data/aud/history", json={}).status_code == 405

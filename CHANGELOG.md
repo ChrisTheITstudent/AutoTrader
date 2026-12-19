@@ -1,6 +1,12 @@
 # Changelog
 
-## M2 higher-resolution increment (unreleased)
+## M2 depth, coverage and AUD reference increment (unreleased)
+- Sequence-validated known-region depth snapshot and diff stream, resync, sampled top 20 and retention.
+- Bounded closed-candle coverage report independent of process memory.
+- Optional timestamped public Kraken USDT/AUD indicative reference with provenance and stale suppression.
+- Read-only API/dashboard, temporary public-only soak utility, additional deterministic PostgreSQL checks.
+
+## M2 higher-resolution increment (accepted via PR #3)
 - Optional public aggregate trades and sampled top-of-book archive; exact decimal data and provenance.
 - Bounded trade-ID and candle-range recovery, explicit unrepaired gap warnings, periodic archive retention.
 - Read-only microstructure API/dashboard and deterministic PostgreSQL write/dedup/prune CI.
