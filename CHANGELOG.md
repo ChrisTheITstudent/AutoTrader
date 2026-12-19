@@ -1,6 +1,12 @@
 # Changelog
 
-## M2 depth, coverage and AUD reference increment (unreleased)
+## M2 redundant reference increment (unreleased)
+- Independent public Kraken same-instrument last-trade reference; explicit venue mapping, exact price and timestamp provenance.
+- Bounded agreement-qualified failover, disagreement suppression, expiry and recovery hysteresis.
+- Separate cache, read-only status/history, dashboard indicators, offline PostgreSQL CI test and expanded soak criteria.
+- No venue substitution for execution data, no credentials, no live or simulated execution.
+
+## M2 depth, coverage and AUD reference increment (accepted via PR #4)
 - Sequence-validated known-region depth snapshot and diff stream, resync, sampled top 20 and retention.
 - Bounded closed-candle coverage report independent of process memory.
 - Optional timestamped public Kraken USDT/AUD indicative reference with provenance and stale suppression.

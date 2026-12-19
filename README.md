@@ -59,9 +59,16 @@ Read-only endpoints:
 - `GET /api/market-data/aud/status`
 - `GET /api/market-data/aud/history?limit=20`
 
+### Independent price reference and failover
+
+Optional `AUTOTRADER_REDUNDANT_REFERENCE_ENABLED=true` (requires primary and microstructure collectors enabled). This polls public Kraken Spot BTC/USDT (native XBTUSDT) and ETH/USDT every five seconds, validates equivalent instrument metadata and preserves venue-specific trade provenance. Both venues must be fresh and agree within the configurable `AUTOTRADER_REFERENCE_MAX_DEVIATION_BPS` (10-100, default 100 basis points) with timestamps no more than 15 seconds apart before backup is qualified. A fallback expires after 120 seconds from the last qualifying observation, rejects drift from the last agreed primary price, and requires five seconds of primary recovery before switching back. A disagreement suppresses the selected reference. No backup may substitute for Binance execution data, history, volume, quotes, depth, or feed health. All switches remain false by default.
+
+- `GET /api/market-data/reference/status`: independent reference and venue eligibility, source, age, agreement and transition counters.
+- `GET /api/market-data/reference/history?symbol=BTCUSDT&limit=20`: raw secondary last-trade observations with native instrument, trade ID, quote asset and timestamps; not a continuous archive.
+
 ### Optional Windows/local market-data soak
 
-Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:
+Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health (including secondary readiness separately) and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.market_data_soak --seconds 1800 --warmup-seconds 60
@@ -79,6 +86,7 @@ Backend: `cd backend`, then activate the virtual environment or use its Python e
 - [Architecture and decisions](docs/architecture/M0.md)
 - [Development protocol](CONTRIBUTING.md)
 - [M2 market data design and acceptance](docs/milestones/M2.md)
+- [M2 acceptance matrix](docs/milestones/M2_ACCEPTANCE.md)
 - [Milestone tracker](docs/milestones/PROGRESS.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
 - [Security policy](SECURITY.md)

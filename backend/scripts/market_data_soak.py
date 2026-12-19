@@ -26,7 +26,19 @@ def collect(client: TestClient) -> dict[str, Any]:
     micro = client.get("/api/market-data/micro/status").json()
     depth = client.get("/api/market-data/depth/status").json()
     aud = client.get("/api/market-data/aud/status").json()
+    reference = client.get("/api/market-data/reference/status").json()
+    if reference["execution_data_available_from_fallback"]:
+        raise RuntimeError("Reference execution safeguard failed")
     return {
+        "reference": bool(reference["reference_available"]),
+        "secondary_ready": all(
+            item["secondary_fresh"] and item["last_agreement_ms"] is not None
+            and 0 <= time.time() * 1000 - item["last_agreement_ms"]
+            <= reference["agreement_ttl_seconds"] * 1000
+            and item["state"] == "primary"
+            for item in reference["symbols"]
+        ),
+        "reference_fallback_entries": reference["fallback_entries_this_run"],
         "candles": bool(candles["connected"]),
         "micro": bool(micro["connected"]),
         "depth": bool(depth["connected"]),
@@ -57,13 +69,14 @@ def main() -> int:
             "AUTOTRADER_MICRO_DATA_ENABLED": "true",
             "AUTOTRADER_DEPTH_DATA_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
+            "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
             "AUTOTRADER_STARTING_CAPITAL_AUD": "50.00",
         })
         settings = Settings()
         command.upgrade(Config("alembic.ini"), "head")
         with TestClient(create_app(settings)) as client:
-            components = ("candles", "micro", "depth", "aud")
+            components = ("candles", "micro", "depth", "aud", "reference", "secondary_ready")
             warmup_until = time.monotonic() + args.warmup_seconds
             warmed = False
             latest = collect(client)
