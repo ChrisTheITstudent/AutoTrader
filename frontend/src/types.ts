@@ -58,12 +58,19 @@ export type AudReference = {
 };
 
 export type ReferenceFeed = {
-  enabled: boolean; reference_available: boolean; execution_data_available_from_fallback: false;
+  enabled: boolean; reference_available: boolean; redundancy_ready: boolean;
+  execution_data_available_from_fallback: false;
   max_deviation_bps: number; agreement_ttl_seconds: number;
   transitions_this_run: number; fallback_entries_this_run: number;
   symbols: Array<{
     symbol: string; state: string; reason: string;
     selected: { source: string; venue_symbol: string; price: string; trade_ms: number; quote_asset: string } | null;
+    backup_ready: boolean;
+    backup_venues: Array<{
+      source: string; state: string; fresh: boolean; eligible: boolean;
+      last_agreement_ms: number | null; trade_ms: number | null; received_ms: number | null;
+      price: string | null; venue_symbol: string | null; failures: number; error: string | null;
+    }>;
     primary_fresh: boolean; secondary_fresh: boolean; secondary_state: string;
     secondary_error: string | null; secondary_failures: number;
     divergence_bps: string | null; last_agreement_ms: number | null;

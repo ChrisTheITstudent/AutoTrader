@@ -11,14 +11,14 @@ from sqlalchemy.orm import Session
 
 from app.db import MarketVenueReference
 from app.market_data.models import FeedError
-from app.market_data.reference_models import SECONDARY, PriceObservation
+from app.market_data.reference_models import BACKUP_SOURCES, PriceObservation
 
 RETENTION_MS = 7 * 24 * 3_600_000
 ROW_CAP = 10_000
 
 
 def save_reference(engine: Engine, observation: PriceObservation) -> int:
-    if observation.source != SECONDARY:
+    if observation.source not in BACKUP_SOURCES:
         raise FeedError("invalid_secondary_provenance")
     model = MarketVenueReference
     factory = pg_insert if engine.dialect.name == "postgresql" else sqlite_insert
@@ -30,13 +30,13 @@ def save_reference(engine: Engine, observation: PriceObservation) -> int:
         connection = session.connection()
         deleted = connection.execute(
             delete(model).where(
-                model.source == SECONDARY,
+                model.source == observation.source,
                 model.trade_ms < observation.received_ms - RETENTION_MS,
             )
         ).rowcount
         cutoff = session.scalar(
             select(model.trade_id)
-            .where(model.source == SECONDARY, model.symbol == observation.symbol)
+            .where(model.source == observation.source, model.symbol == observation.symbol)
             .order_by(model.trade_id.desc())
             .offset(ROW_CAP - 1)
             .limit(1)
@@ -44,7 +44,7 @@ def save_reference(engine: Engine, observation: PriceObservation) -> int:
         if cutoff is not None:
             deleted += connection.execute(
                 delete(model).where(
-                    model.source == SECONDARY,
+                    model.source == observation.source,
                     model.symbol == observation.symbol,
                     model.trade_id < cutoff,
                 )
@@ -52,13 +52,18 @@ def save_reference(engine: Engine, observation: PriceObservation) -> int:
         return deleted
 
 
-def reference_history(engine: Engine, symbol: str, limit: int) -> list[dict[str, Any]]:
+def reference_history(
+    engine: Engine, symbol: str, limit: int, source: str | None = None,
+) -> list[dict[str, Any]]:
     model = MarketVenueReference
+    if source is not None and source not in BACKUP_SOURCES:
+        raise FeedError("invalid_secondary_provenance")
+    sources = (source,) if source else BACKUP_SOURCES
     with Session(engine) as session:
         rows = session.scalars(
             select(model)
-            .where(model.source == SECONDARY, model.symbol == symbol)
-            .order_by(model.trade_ms.desc(), model.trade_id.desc())
+            .where(model.source.in_(sources), model.symbol == symbol)
+            .order_by(model.trade_ms.desc(), model.source, model.trade_id.desc())
             .limit(limit)
         )
         return [

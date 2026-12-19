@@ -63,7 +63,7 @@ jobs:
           curl --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
           curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False'
           curl --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
-          curl --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["execution_data_available_from_fallback"]'
+          curl --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["redundancy_ready"] and not s["execution_data_available_from_fallback"]'
           curl --fail 'http://127.0.0.1:5173/api/market-data/reference/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/
       - name: Verify PostgreSQL write, duplicate and retention paths with synthetic data
@@ -115,6 +115,11 @@ jobs:
           save_reference(engine, ref)
           rows = reference_history(engine, "BTCUSDT", 10)
           assert len(rows) == 1 and rows[0]["source"] == "kraken_spot" and rows[0]["venue_symbol"] == "XBTUSDT" and rows[0]["price"] == "1.00000001"
+          okx_ref = PriceObservation("okx_spot", "BTCUSDT", "BTC-USDT", "BTC", "USDT", "aggregate_trade", 1, ts, ts, "1.00000002")
+          save_reference(engine, okx_ref)
+          save_reference(engine, okx_ref)
+          rows = reference_history(engine, "BTCUSDT", 10)
+          assert len(rows) == 2 and {r["source"] for r in rows} == {"kraken_spot", "okx_spot"}
           assert recent_candles(engine, "BTCUSDT", 10)[0]["close"] == "1.00000001"
           engine.dispose()
           PY

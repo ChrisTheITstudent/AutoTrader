@@ -9,6 +9,8 @@ from app.market_data.models import FeedError, decimal_text, integer
 
 PRIMARY: Final = "binance_spot"
 SECONDARY: Final = "kraken_spot"
+TERTIARY: Final = "okx_spot"
+BACKUP_SOURCES = (SECONDARY, TERTIARY)
 # Explicit equivalence mapping, not suffix-based guessing; Kraken's native aliases are retained.
 PAIRS = {
     "BTCUSDT": ("BTC", "XBTUSDT", "XBT/USDT", "XXBT"),
@@ -23,7 +25,7 @@ RECOVERY_MS = 5_000
 
 @dataclass(frozen=True, slots=True)
 class PriceObservation:
-    source: Literal["binance_spot", "kraken_spot"]
+    source: Literal["binance_spot", "kraken_spot", "okx_spot"]
     symbol: str
     venue_symbol: str
     base_asset: str
@@ -43,6 +45,9 @@ class PriceObservation:
                 raise FeedError("invalid_primary_provenance")
         elif self.source == SECONDARY:
             if self.venue_symbol != mapping[1] or self.kind != "trade":
+                raise FeedError("invalid_secondary_provenance")
+        elif self.source == TERTIARY:
+            if self.venue_symbol != f"{mapping[0]}-USDT" or self.kind != "aggregate_trade":
                 raise FeedError("invalid_secondary_provenance")
         else:
             raise FeedError("invalid_reference_source")
@@ -82,84 +87,126 @@ class ReferenceDecision:
 
 
 class ReferencePolicy:
-    """A reference-price-only circuit breaker; never authorises execution."""
+    """Each backup must earn its own primary agreement; no execution authorisation."""
 
     def __init__(self, symbol: str, primary_stale_ms: int, max_deviation_bps: int) -> None:
         self.symbol = symbol
         self.primary_stale_ms = primary_stale_ms
         self.max_deviation_bps = Decimal(max_deviation_bps)
-        self.last_agreement_ms: int | None = None
-        self.anchor_price: str | None = None
+        self.agreements: dict[str, tuple[int, str]] = {}
         self.needs_recovery = False
         self.ever_primary = False
         self.recovery_since: int | None = None
+        self.active_backup: str | None = None
+
+    @property
+    def last_agreement_ms(self) -> int | None:
+        return max((item[0] for item in self.agreements.values()), default=None)
+
+    def eligible(self, current: int, observation: PriceObservation | None) -> bool:
+        if observation is None or observation.symbol != self.symbol:
+            return False
+        anchor = self.agreements.get(observation.source)
+        return bool(
+            anchor
+            and fresh(observation, current, self.primary_stale_ms)
+            and 0 <= current - anchor[0] <= AGREEMENT_TTL_MS
+            and observation.trade_ms >= anchor[0]
+            and deviation_bps(anchor[1], observation.price) <= self.max_deviation_bps
+        )
+
+    def observations(
+        self, current: int, *items: PriceObservation | None
+    ) -> list[PriceObservation]:
+        return [
+            item for item in items
+            if item is not None and item.symbol == self.symbol
+            and fresh(item, current, self.primary_stale_ms)
+        ]
+
+    def compare(self, observations: list[PriceObservation]) -> tuple[bool, str | None]:
+        differences = [
+            deviation_bps(a.price, b.price)
+            for index, a in enumerate(observations)
+            for b in observations[index + 1:]
+            if a.source != b.source and abs(a.trade_ms - b.trade_ms) <= MAX_COMPARISON_SKEW_MS
+        ]
+        if not differences:
+            return False, None
+        diff = max(differences)
+        with localcontext() as ctx:
+            ctx.prec = 90
+            shown = format(diff.quantize(Decimal("0.01")), "f")
+        return diff > self.max_deviation_bps, shown
 
     def evaluate(
         self,
         current: int,
         primary: PriceObservation | None,
         secondary: PriceObservation | None,
+        tertiary: PriceObservation | None = None,
     ) -> ReferenceDecision:
         if self.symbol not in PAIRS:
             return ReferenceDecision("unsupported", "no_verified_equivalent_pair", None, None, None)
-        if primary and (primary.source != PRIMARY or primary.symbol != self.symbol):
+        if primary and primary.source != PRIMARY:
             primary = None
-        if secondary and (secondary.source != SECONDARY or secondary.symbol != self.symbol):
+        if secondary and secondary.source != SECONDARY:
             secondary = None
-        p_ok = fresh(primary, current, self.primary_stale_ms)
-        s_ok = fresh(secondary, current, self.primary_stale_ms)
-        divergence = None
-        comparable = False
-        if p_ok and s_ok and primary is not None and secondary is not None:
-            comparable = abs(primary.trade_ms - secondary.trade_ms) <= MAX_COMPARISON_SKEW_MS
-            if comparable:
-                diff = deviation_bps(primary.price, secondary.price)
-                with localcontext() as ctx:
-                    ctx.prec = 90
-                    divergence = format(diff.quantize(Decimal("0.01")), "f")
-                if diff > self.max_deviation_bps:
-                    self.last_agreement_ms = None
-                    self.anchor_price = None
-                    self.needs_recovery = True
-                    self.recovery_since = None
-                    return ReferenceDecision(
-                        "disagreement", "cross_venue_deviation_limit", None, divergence, None
-                    )
-                agreement = min(current, primary.trade_ms, secondary.trade_ms)
-                if self.last_agreement_ms is None or agreement > self.last_agreement_ms:
-                    self.last_agreement_ms = agreement
-                    self.anchor_price = primary.price
+        if tertiary and tertiary.source != TERTIARY:
+            tertiary = None
+        observed = self.observations(current, primary, secondary, tertiary)
+        primary = next((item for item in observed if item.source == PRIMARY), None)
+        backups = [item for item in observed if item.source in BACKUP_SOURCES]
+        disagreement, divergence = self.compare(observed)
+        if disagreement:
+            self.agreements.clear()
+            self.needs_recovery = True
+            self.recovery_since = None
+            self.active_backup = None
+            return ReferenceDecision(
+                "disagreement", "cross_venue_deviation_limit", None, divergence, None
+            )
+
+        comparable = []
+        if primary is not None:
+            for backup in backups:
+                if abs(primary.trade_ms - backup.trade_ms) <= MAX_COMPARISON_SKEW_MS:
+                    comparable.append(backup)
+                    agreement = min(current, primary.trade_ms, backup.trade_ms)
+                    previous = self.agreements.get(backup.source)
+                    if previous is None or agreement > previous[0]:
+                        self.agreements[backup.source] = (agreement, primary.price)
 
         def result(state: str, reason: str, selected: PriceObservation | None) -> ReferenceDecision:
             return ReferenceDecision(state, reason, selected, divergence, self.last_agreement_ms)
 
-        qualified = bool(
-            s_ok
-            and secondary
-            and self.last_agreement_ms is not None
-            and 0 <= current - self.last_agreement_ms <= AGREEMENT_TTL_MS
-            and secondary.trade_ms >= self.last_agreement_ms
-            and self.anchor_price
-            and deviation_bps(self.anchor_price, secondary.price) <= self.max_deviation_bps
-        )
+        qualified = [item for item in backups if self.eligible(current, item)]
+        # Keep the active backup if still qualified; otherwise choose freshest actual trade.
+        candidate = next((item for item in qualified if item.source == self.active_backup), None)
+        if candidate is None:
+            candidate = max(qualified, key=lambda item: item.trade_ms, default=None)
 
-        if p_ok and primary is not None:
+        if primary is not None:
             if self.needs_recovery:
                 if self.recovery_since is None:
                     self.recovery_since = current
                 if current - self.recovery_since < RECOVERY_MS:
-                    if qualified and comparable:
-                        return result("fallback", "primary_recovery_hysteresis", secondary)
+                    if candidate in comparable and candidate is not None:
+                        self.active_backup = candidate.source
+                        return result("fallback", "primary_recovery_hysteresis", candidate)
                     return result("recovering", "primary_recovery_hysteresis", None)
                 self.needs_recovery = False
                 self.recovery_since = None
             self.ever_primary = True
+            self.active_backup = None
             return result("primary", "venues_agree" if comparable else "primary_only", primary)
 
         self.needs_recovery = self.needs_recovery or self.ever_primary
         self.recovery_since = None
-        if qualified:
-            return result("fallback", "primary_unavailable_recent_agreement", secondary)
-        if not s_ok:
+        if candidate is not None:
+            self.active_backup = candidate.source
+            return result("fallback", "primary_unavailable_recent_agreement", candidate)
+        self.active_backup = None
+        if not backups:
             return result("unavailable", "no_fresh_price", None)
         return result("unavailable", "secondary_not_qualified", None)

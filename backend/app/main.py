@@ -18,6 +18,7 @@ from app.market_data.feed import MarketFeed
 from app.market_data.kraken_reference import KrakenPublicPriceSource
 from app.market_data.micro_feed import MicroFeed
 from app.market_data.micro_storage import recent_micro
+from app.market_data.okx_reference import OkxPublicPriceSource
 from app.market_data.reference_feed import RedundantReferenceFeed
 from app.market_data.reference_storage import reference_history
 from app.market_data.source import BinancePublicSource, now_ms
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config.redundant_reference_enabled,
         config.market_data_stale_seconds,
         config.reference_max_deviation_bps,
+        OkxPublicPriceSource(),
     )
 
     @asynccontextmanager
@@ -204,9 +206,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def secondary_history(
         symbol: Annotated[str, Query(pattern=r"^[A-Z0-9]{5,20}$")],
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        source: Literal["kraken_spot", "okx_spot"] | None = None,
     ) -> list[dict[str, Any]]:
         try:
-            return reference_history(engine, symbol, limit)
+            return reference_history(engine, symbol, limit, source)
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="Reference history unavailable") from None
 
