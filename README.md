@@ -38,6 +38,16 @@ $env:AUTOTRADER_MARKET_DATA_ENABLED = "true"
 
 For Compose, set `AUTOTRADER_MARKET_DATA_ENABLED=true` in the local `.env` file, then recreate the containers with `docker compose up --build -d`. No exchange API key, account, deposit or trading permission is needed. Availability of the public provider is network- and region-dependent; leave disabled if unavailable rather than bypassing restrictions. The dashboard shows BTCUSDT and ETHUSDT prices in USDT, live freshness status and completed one-minute candles. This is not a trading signal. The local API is `GET /api/market-data/status` and `GET /api/market-data/candles?symbol=BTCUSDT&limit=100`. Disable the feed by removing the flag or setting it false and restarting.
 
+### Optional higher-resolution data
+
+With the primary collector enabled, additionally set `$env:AUTOTRADER_MICRO_DATA_ENABLED = "true"` in the backend PowerShell session, or set `AUTOTRADER_MICRO_DATA_ENABLED=true` in the local Compose `.env` and recreate services. This enables aggregate trades and sampled best bid/ask only. No live execution or exchange account is involved. Use both switches false for fully offline operation. Read-only endpoints:
+
+- `GET /api/market-data/micro/status`
+- `GET /api/market-data/micro/trades?symbol=BTCUSDT&limit=100`
+- `GET /api/market-data/micro/quotes?symbol=BTCUSDT&limit=100`
+
+The new higher-resolution cache automatically removes aged/excess rows (default retention target 24 hours, 100,000 rows per symbol per data type, periodic cleanup). Change `AUTOTRADER_MICRO_RETENTION_HOURS` and `AUTOTRADER_MICRO_ROW_CAP` within documented bounds if needed. It is not a permanent archive. Candles and audit events are untouched. No cleanup occurs when collection is disabled. Do not interpret fresh local receipt of book updates as verified exchange-time freshness.
+
 ## Tests
 
 Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.

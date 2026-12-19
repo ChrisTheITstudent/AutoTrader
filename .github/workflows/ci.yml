@@ -43,6 +43,7 @@ jobs:
     env:
       POSTGRES_PASSWORD: ci-only-not-a-secret
       AUTOTRADER_MARKET_DATA_ENABLED: "false"
+      AUTOTRADER_MICRO_DATA_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify PostgreSQL-backed services
@@ -52,6 +53,36 @@ jobs:
           curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:5173/api/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["live_execution_enabled"] is False; assert s["paper_execution_enabled"] is False; assert s["mode"] == "paper"'
           curl --fail http://127.0.0.1:5173/api/market-data/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
           curl --fail 'http://127.0.0.1:5173/api/market-data/candles?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          curl --fail http://127.0.0.1:5173/api/market-data/micro/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          curl --fail 'http://127.0.0.1:5173/api/market-data/micro/trades?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/
+      - name: Verify PostgreSQL write, duplicate and retention paths with synthetic data
+        run: |
+          docker compose exec -T backend python - <<'PY'
+          from app.config import Settings
+          from app.db import make_engine
+          from app.market_data.models import Candle, MINUTE_MS
+          from app.market_data.storage import save_closed, recent_candles
+          from app.market_data.micro_models import AggregateTrade, BookQuote
+          from app.market_data.micro_storage import save_micro, recent_micro, prune_micro
+          from app.market_data.source import now_ms
+          engine = make_engine(Settings().database_url)
+          ts = now_ms()
+          start = ts - ts % MINUTE_MS - MINUTE_MS
+          candle = Candle("BTCUSDT", start, start + 59999, "1", "2", "1", "1.00000001", "1", "1", 1, True)
+          save_closed(engine, [candle, candle])
+          assert len(recent_candles(engine, "BTCUSDT", 10)) == 1
+          trades = [AggregateTrade("BTCUSDT", i, ts, "1.00000001", "1", False, i, i, ts, ts, "websocket") for i in (1, 2)]
+          quotes = [BookQuote("BTCUSDT", i, "1", "1", "2", "1", ts) for i in (1, 2)]
+          save_micro(engine, trades + trades, quotes + quotes)
+          assert len(recent_micro(engine, "BTCUSDT", 10, "trades")) == 2
+          assert len(recent_micro(engine, "BTCUSDT", 10, "quotes")) == 2
+          prune_micro(engine, ts - 1000, 1)
+          assert recent_micro(engine, "BTCUSDT", 10, "trades")[0]["trade_id"] == 2
+          assert len(recent_micro(engine, "BTCUSDT", 10, "trades")) == 1
+          assert len(recent_micro(engine, "BTCUSDT", 10, "quotes")) == 1
+          assert recent_candles(engine, "BTCUSDT", 10)[0]["close"] == "1.00000001"
+          engine.dispose()
+          PY
       - if: always()
         run: docker compose logs --no-color; docker compose down -v

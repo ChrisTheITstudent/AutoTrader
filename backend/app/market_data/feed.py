@@ -11,6 +11,7 @@ from app.market_data.source import MarketSource, now_ms
 from app.market_data.storage import latest_open, save_closed
 
 logger = logging.getLogger(__name__)
+MAX_CANDLE_REPAIR = 2000
 
 
 class MarketFeed:
@@ -30,6 +31,7 @@ class MarketFeed:
         self.last_closed: dict[str, int] = {}
         self.reconnects = 0
         self.history_gap_detected = False
+        self.repaired_candles = 0
         self.had_fresh_data = False
 
     def snapshot(self, timestamp: int | None = None) -> dict[str, Any]:
@@ -54,7 +56,8 @@ class MarketFeed:
             "source": SOURCE, "enabled": self.enabled, "state": (
                 "stale" if self.state == "streaming" and not connected else self.state
             ), "connected": connected, "last_error": self.error, "reconnects": self.reconnects,
-            "history_gap_detected": self.history_gap_detected, "symbols": data,
+            "history_gap_detected": self.history_gap_detected,
+            "repaired_candles_this_run": self.repaired_candles, "symbols": data,
         }
 
     async def _audit(self, event: str, details: dict[str, Any]) -> None:
@@ -73,11 +76,33 @@ class MarketFeed:
             raise FeedError("history_not_contiguous")
         previous = await asyncio.to_thread(latest_open, self.engine, symbol)
         if previous is not None and candles[0].open_ms > previous + MINUTE_MS:
-            self.history_gap_detected = True
-            await self._audit("market.history_gap", {
-                "symbol": symbol, "previous_open_ms": previous,
-                "next_open_ms": candles[0].open_ms,
-            })
+            first = candles[0].open_ms
+            missing = (first - previous) // MINUTE_MS - 1
+            repaired: list[Candle] = []
+            if missing <= MAX_CANDLE_REPAIR:
+                for offset in range(0, missing, 1000):
+                    count = min(1000, missing - offset)
+                    start = previous + (offset + 1) * MINUTE_MS
+                    end = start + (count - 1) * MINUTE_MS
+                    page = await self.source.history_range(symbol, start, end, count)
+                    if len(page) != count or any(
+                        c.symbol != symbol or not c.closed or c.open_ms != start + i * MINUTE_MS
+                        for i, c in enumerate(page)
+                    ):
+                        break
+                    repaired.extend(page)
+            if len(repaired) == missing:
+                await asyncio.to_thread(save_closed, self.engine, repaired)
+                self.repaired_candles += len(repaired)
+                await self._audit("market.history_gap_repaired", {
+                    "symbol": symbol, "candles": missing,
+                })
+            else:
+                self.history_gap_detected = True
+                await self._audit("market.history_gap", {
+                    "symbol": symbol, "previous_open_ms": previous,
+                    "next_open_ms": first, "missing": missing,
+                })
         await asyncio.to_thread(save_closed, self.engine, candles)
         self.last_closed[symbol] = max(candles[-1].open_ms, previous or 0)
         await self._audit("market.backfill", {"symbol": symbol, "candles": len(candles)})

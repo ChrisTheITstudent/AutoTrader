@@ -1,7 +1,17 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, Integer, String, create_engine, select
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    create_engine,
+    select,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
@@ -37,6 +47,38 @@ class MarketCandle(Base):
     trades: Mapped[int] = mapped_column(BigInteger, nullable=False)
     ingested_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
     ingest_method: Mapped[str] = mapped_column(String(12), nullable=False)
+
+
+class MarketAggregateTrade(Base):
+    __tablename__ = "market_aggregate_trades"
+    __table_args__ = (Index("ix_market_aggregate_source_time", "source", "trade_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    trade_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    trade_ms: Mapped[int] = mapped_column(BigInteger)
+    price: Mapped[str] = mapped_column(String(43))
+    quantity: Mapped[str] = mapped_column(String(43))
+    buyer_maker: Mapped[bool] = mapped_column(Boolean)
+    first_id: Mapped[int] = mapped_column(BigInteger)
+    last_id: Mapped[int] = mapped_column(BigInteger)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    event_ms: Mapped[int | None] = mapped_column(BigInteger)
+    origin: Mapped[str] = mapped_column(String(12))
+
+
+class MarketBookQuote(Base):
+    __tablename__ = "market_book_quotes"
+    __table_args__ = (Index("ix_market_book_source_time", "source", "received_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    update_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    bid: Mapped[str] = mapped_column(String(43))
+    bid_quantity: Mapped[str] = mapped_column(String(43))
+    ask: Mapped[str] = mapped_column(String(43))
+    ask_quantity: Mapped[str] = mapped_column(String(43))
+    received_ms: Mapped[int] = mapped_column(BigInteger)
 
 
 def make_engine(url: str) -> Engine:

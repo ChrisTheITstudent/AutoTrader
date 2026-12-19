@@ -17,6 +17,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("AUTOTRADER_DATABASE_URL", url)
     monkeypatch.setenv("AUTOTRADER_MODE", "paper")
     monkeypatch.setenv("AUTOTRADER_MARKET_DATA_ENABLED", "false")
+    monkeypatch.setenv("AUTOTRADER_MICRO_DATA_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_STARTING_CAPITAL_AUD", "50.00")
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(config, "head")
@@ -83,3 +84,15 @@ def test_market_data_disabled_and_empty_history(client: TestClient) -> None:
     assert client.get("/api/market-data/candles?symbol=BTCUSDT").json() == []
     assert client.get("/api/market-data/candles?symbol=../orders").status_code == 422
     assert client.get("/api/market-data/candles?symbol=BTCUSDT&limit=1001").status_code == 422
+
+
+def test_micro_disabled_and_read_only(client: TestClient) -> None:
+    status = client.get("/api/market-data/micro/status").json()
+    assert status["state"] == "disabled"
+    assert status["enabled"] is False
+    assert status["connected"] is False
+    assert client.get("/api/market-data/micro/trades?symbol=BTCUSDT").json() == []
+    assert client.get("/api/market-data/micro/quotes?symbol=BTCUSDT").json() == []
+    assert client.get("/api/market-data/micro/trades?symbol=BTCUSDT&limit=1001").status_code == 422
+    assert client.get("/api/market-data/micro/other?symbol=BTCUSDT").status_code == 422
+    assert client.post("/api/market-data/micro/trades?symbol=BTCUSDT", json={}).status_code == 405

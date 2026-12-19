@@ -82,6 +82,11 @@ class FakeSource:
     async def history(self, symbol: str, limit: int) -> list[Candle]:
         return [candle(BASE), candle(BASE + MINUTE_MS)]
 
+    async def history_range(
+        self, symbol: str, start_ms: int, end_ms: int, limit: int,
+    ) -> list[Candle]:
+        return [candle(start_ms + i * MINUTE_MS) for i in range(limit)]
+
     async def stream(self, symbols: tuple[str, ...]) -> AsyncGenerator[tuple[Candle, int], None]:
         yield candle(BASE + 2 * MINUTE_MS), now_ms()
 
@@ -113,3 +118,27 @@ def test_symbol_configuration_rejects_bad_input() -> None:
         Settings(market_data_symbols=("BTCUSDT?order",))
     with pytest.raises(ValueError):
         Settings(market_data_symbols=(SYMBOL, SYMBOL))
+
+
+def test_backfill_repairs_bounded_historical_gap(tmp_path: Path) -> None:
+    engine = make_engine(f"sqlite:///{tmp_path / 'repair.db'}")
+    Base.metadata.create_all(engine)
+    save_closed(engine, [candle(BASE - 4 * MINUTE_MS)])
+    feed = MarketFeed(engine, FakeSource(), (SYMBOL,), True, 241, 15)
+    asyncio.run(feed._backfill(SYMBOL))
+    assert feed.repaired_candles == 3
+    assert feed.history_gap_detected is False
+    assert len(recent_candles(engine, SYMBOL, 10)) == 6
+    engine.dispose()
+
+
+def test_backfill_flags_gap_beyond_repair_budget(tmp_path: Path) -> None:
+    engine = make_engine(f"sqlite:///{tmp_path / 'gap.db'}")
+    Base.metadata.create_all(engine)
+    save_closed(engine, [candle(BASE - 2002 * MINUTE_MS)])
+    feed = MarketFeed(engine, FakeSource(), (SYMBOL,), True, 241, 15)
+    asyncio.run(feed._backfill(SYMBOL))
+    assert feed.repaired_candles == 0
+    assert feed.history_gap_detected
+    assert len(recent_candles(engine, SYMBOL, 10)) == 3
+    engine.dispose()

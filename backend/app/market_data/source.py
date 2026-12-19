@@ -2,13 +2,15 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any, Protocol
 
 import httpx
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
-from app.market_data.models import Candle, FeedError, integer, rest_candle, stream_candle
+from app.market_data.micro_models import AggregateTrade, BookQuote, parse_micro, parse_trade
+from app.market_data.models import MINUTE_MS, Candle, FeedError, integer, rest_candle, stream_candle
 
 REST_BASE = "https://data-api.binance.vision"
 STREAM_BASE = "wss://data-stream.binance.vision/stream"
@@ -21,6 +23,9 @@ def now_ms() -> int:
 class MarketSource(Protocol):
     async def discover(self, symbols: tuple[str, ...]) -> None: ...
     async def history(self, symbol: str, limit: int) -> list[Candle]: ...
+    async def history_range(
+        self, symbol: str, start_ms: int, end_ms: int, limit: int,
+    ) -> list[Candle]: ...
     def stream(self, symbols: tuple[str, ...]) -> AsyncGenerator[tuple[Candle, int], None]: ...
 
 
@@ -74,8 +79,49 @@ class BinancePublicSource:
         candles = [rest_candle(symbol, row, received) for row in data]
         return [candle for candle in candles if candle.closed]
 
+    async def history_range(
+        self, symbol: str, start_ms: int, end_ms: int, limit: int,
+    ) -> list[Candle]:
+        if not 1 <= limit <= 1000 or end_ms < start_ms:
+            raise FeedError("invalid_history_range")
+        rows = await self._get("/api/v3/klines", {
+            "symbol": symbol, "interval": "1m", "startTime": start_ms,
+            "endTime": end_ms + MINUTE_MS - 1, "limit": limit,
+        })
+        if not isinstance(rows, list) or len(rows) > limit:
+            raise FeedError("invalid_history_response")
+        current = now_ms()
+        return [rest_candle(symbol, row, current) for row in rows]
+
     async def stream(self, symbols: tuple[str, ...]) -> AsyncGenerator[tuple[Candle, int], None]:
         streams = "/".join(f"{symbol.lower()}@kline_1m" for symbol in symbols)
+        async with aclosing(self._messages(streams)) as messages:
+            async for message in messages:
+                yield stream_candle(message, symbols)
+
+    async def micro_stream(
+        self, symbols: tuple[str, ...],
+    ) -> AsyncGenerator[AggregateTrade | BookQuote, None]:
+        streams = "/".join(
+            f"{symbol.lower()}@{kind}"
+            for symbol in symbols for kind in ("aggTrade", "bookTicker")
+        )
+        async with aclosing(self._messages(streams)) as messages:
+            async for message in messages:
+                yield parse_micro(message, symbols, now_ms())
+
+    async def aggregate_history(
+        self, symbol: str, start_id: int, limit: int,
+    ) -> list[AggregateTrade]:
+        rows = await self._get("/api/v3/aggTrades", {
+            "symbol": symbol, "fromId": start_id, "limit": limit,
+        })
+        if not isinstance(rows, list) or len(rows) > limit:
+            raise FeedError("invalid_aggregate_history")
+        received = now_ms()
+        return [parse_trade(symbol, row, received, websocket=False) for row in rows]
+
+    async def _messages(self, streams: str) -> AsyncGenerator[Any, None]:
         try:
             async with connect(
                 f"{STREAM_BASE}?streams={streams}", ping_interval=None,
@@ -87,7 +133,7 @@ class BinancePublicSource:
                         message = json.loads(raw)
                     except ValueError as exc:
                         raise FeedError("invalid_stream_json") from exc
-                    yield stream_candle(message, symbols)
+                    yield message
         except InvalidStatus as exc:
             status = exc.response.status_code
             retry = exc.response.headers.get("Retry-After", "")
