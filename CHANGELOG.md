@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## M2 higher-resolution increment (unreleased)
+- Optional public aggregate trades and sampled top-of-book archive; exact decimal data and provenance.
+- Bounded trade-ID and candle-range recovery, explicit unrepaired gap warnings, periodic archive retention.
+- Read-only microstructure API/dashboard and deterministic PostgreSQL write/dedup/prune CI.
+- No execution, broker credentials or learning.
+
+## 0.2.0 (initial M2 accepted via PR #2)
 - Optional public spot market-data discovery, REST history and WebSocket collector.
 - Strict candle validation, exact decimal storage, gap detection, freshness and reconnect handling.
 - Read-only status/history API, market-data dashboard panel and lifecycle audit events.

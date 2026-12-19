@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Audit, Candle, MarketFeed, Status } from './types';
+import type { Audit, Candle, MarketFeed, MicroFeed, Status } from './types';
 import { formatAud } from './format';
 import './style.css';
 
@@ -24,6 +24,7 @@ function App() {
   const [status, setStatus] = useState<Status>();
   const [audit, setAudit] = useState<Audit[]>([]);
   const [feed, setFeed] = useState<MarketFeed>();
+  const [micro, setMicro] = useState<MicroFeed>();
   const [candles, setCandles] = useState<Candle[]>([]);
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [error, setError] = useState('');
@@ -36,14 +37,15 @@ function App() {
       if (loading) return;
       loading = true;
       try {
-        const [s, a, f, c] = await Promise.all([
+        const [s, a, f, c, m] = await Promise.all([
           read<Status>('/api/status', controller.signal), read<Audit[]>('/api/audit', controller.signal),
           read<MarketFeed>('/api/market-data/status', controller.signal),
           read<Candle[]>(`/api/market-data/candles?symbol=${encodeURIComponent(symbol)}&limit=20`, controller.signal),
+          read<MicroFeed>('/api/market-data/micro/status', controller.signal),
         ]);
-        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setError(''); }
+        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setError(''); }
       } catch {
-        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); }
+        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); setMicro(undefined); }
       } finally { loading = false; }
     }
     void load();
@@ -67,12 +69,23 @@ function App() {
           <p>Binance Spot • {feed.connected ? 'Fresh data' : feed.state} • Reconnects: {feed.reconnects}</p>
           {!feed.enabled && <p className="muted">Enable the read-only collector in local configuration.</p>}
           {feed.last_error && <p role="status">Last issue: {feed.last_error}</p>}
+          {feed.repaired_candles_this_run > 0 && <p>Recovered candles this run: {feed.repaired_candles_this_run}</p>}
           {feed.history_gap_detected && <p role="alert">A historical gap exceeds the automatic recovery window. Do not assume continuous coverage.</p>}
           <div className="grid">{feed.symbols.map(item => <div key={item.symbol}>
             <h3>{item.symbol}</h3><p>{item.price ?? 'No data'} <span className="muted">{item.fresh ? 'Fresh' : 'Not fresh'}</span></p>
             <p className="muted">{item.event_ms ? new Date(item.event_ms).toISOString() : 'Awaiting data'}</p>
             <button onClick={() => setSymbol(item.symbol)}>Show history</button>
           </div>)}</div>
+          {micro && <div><h3>Higher-resolution market data</h3>
+            <p>{micro.enabled ? micro.state : 'Disabled by default'} · Reconnects: {micro.reconnects}</p>
+            {micro.last_error && <p role="status">Last issue: {micro.last_error}</p>}
+            <p className="muted">Archive retention target: {micro.retention_hours} hours and {micro.row_cap_per_symbol.toLocaleString()} rows per symbol per data type; pruned periodically. Quote freshness is local receipt time.</p>
+            {micro.unrepaired_gaps_this_run > 0 && <p role="alert">Unrepaired aggregate-trade gaps this run: {micro.unrepaired_gaps_this_run}</p>}
+            <p>Recovered trades this run: {micro.repaired_trades_this_run}</p>
+            {micro.enabled && <div className="scroll"><table><thead><tr><th>Symbol</th><th>Bid</th><th>Ask</th><th>Quote receipt</th><th>Latest trade</th></tr></thead><tbody>
+              {micro.symbols.map(item => <tr key={item.symbol}><td>{item.symbol}</td><td>{item.quote?.bid ?? '—'}</td><td>{item.quote?.ask ?? '—'}</td><td>{item.quote_fresh ? 'Fresh' : 'Not fresh'}</td><td>{item.trade?.price ?? '—'} ({item.trade_fresh ? 'Fresh' : 'Not fresh'})</td></tr>)}
+            </tbody></table></div>}
+          </div>}
           <h3>{symbol} - recent closed 1-minute candles</h3><p className="muted">Prices are in the instrument quote asset, not converted to AUD.</p>
           {candles.filter(c => c.symbol === symbol).length === 0 ? <p>No stored candles.</p> :
             <div className="scroll"><table><thead><tr><th>Open time (UTC)</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Base volume</th></tr></thead>
