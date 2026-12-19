@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Integer, String, create_engine, select
+from sqlalchemy import JSON, BigInteger, DateTime, Integer, String, create_engine, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
@@ -20,6 +20,25 @@ class AuditEvent(Base):
     details: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
 
 
+class MarketCandle(Base):
+    __tablename__ = "market_candles"
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    interval: Mapped[str] = mapped_column(String(8), primary_key=True)
+    open_ms: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    close_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    open: Mapped[str] = mapped_column(String(43), nullable=False)
+    high: Mapped[str] = mapped_column(String(43), nullable=False)
+    low: Mapped[str] = mapped_column(String(43), nullable=False)
+    close: Mapped[str] = mapped_column(String(43), nullable=False)
+    volume: Mapped[str] = mapped_column(String(43), nullable=False)
+    quote_volume: Mapped[str] = mapped_column(String(43), nullable=False)
+    trades: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    ingested_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    ingest_method: Mapped[str] = mapped_column(String(12), nullable=False)
+
+
 def make_engine(url: str) -> Engine:
     if url in ("sqlite://", "sqlite:///:memory:"):
         return create_engine(url, connect_args={"check_same_thread": False},
@@ -27,11 +46,15 @@ def make_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
-def record_startup(engine: Engine) -> None:
-    # Deliberately use an allowlisted payload, never environment variables or credentials.
+def record_event(engine: Engine, event_type: str, details: dict[str, Any]) -> None:
     with Session(engine) as session, session.begin():
-        session.add(AuditEvent(occurred_at=datetime.now(UTC), event_type="system.started",
-                               details={"mode": "paper", "live_execution": False}))
+        session.add(AuditEvent(
+            occurred_at=datetime.now(UTC), event_type=event_type, details=details,
+        ))
+
+
+def record_startup(engine: Engine) -> None:
+    record_event(engine, "system.started", {"mode": "paper", "live_execution": False})
 
 
 def recent_events(engine: Engine, limit: int) -> list[dict[str, Any]]:

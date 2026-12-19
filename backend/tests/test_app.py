@@ -16,6 +16,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     url = f"sqlite:///{tmp_path / 'test.db'}"
     monkeypatch.setenv("AUTOTRADER_DATABASE_URL", url)
     monkeypatch.setenv("AUTOTRADER_MODE", "paper")
+    monkeypatch.setenv("AUTOTRADER_MARKET_DATA_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_STARTING_CAPITAL_AUD", "50.00")
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(config, "head")
@@ -72,3 +73,13 @@ def test_missing_migration_fails_closed(tmp_path: Path) -> None:
     with pytest.raises(Exception, match="audit_events"):
         with TestClient(app):
             pass
+
+
+def test_market_data_disabled_and_empty_history(client: TestClient) -> None:
+    feed = client.get("/api/market-data/status").json()
+    assert feed["enabled"] is False
+    assert feed["connected"] is False
+    assert feed["state"] == "disabled"
+    assert client.get("/api/market-data/candles?symbol=BTCUSDT").json() == []
+    assert client.get("/api/market-data/candles?symbol=../orders").status_code == 422
+    assert client.get("/api/market-data/candles?symbol=BTCUSDT&limit=1001").status_code == 422

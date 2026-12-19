@@ -24,3 +24,9 @@
 - Owner Windows smoke test PASS on reviewed head fc7332c9a80bda1257b124d22afb6b89d5289c24. Docker 29.7.2 built both images, PostgreSQL healthy, dashboard HTTP 200, startup audit persisted, paper mode and both execution flags false. Disposable test containers and volume removed.
 - Confirmed main default/private, AI review recorded, all three CI jobs succeeded. Owner explicitly authorised merge; PR #1 merged as 77159ab12ab2f428b9104a362d0e1cf5e21641cf. Branch protection unverified. No trading or funds committed.
 - M2 started on feature/m2-market-data.
+
+## 2026-12-19 - M2 initial implementation
+
+- Implemented optional public Binance Spot REST discovery/backfill and combined WebSocket one-minute kline feed. BTCUSDT/ETHUSDT only by default; no credential routes or private API calls. Normalised data, idempotent closed bar persistence, bounded history, freshness, reconnect backoff and state audit events. Introduced migration 0002, status/history APIs and dashboard monitoring.
+- Updated locked dependencies and Compose settings; CI explicitly tests offline default. Development connected smoke test passed: public discovery, REST history, WebSocket messages, migrated SQLite persisted both symbols, status streaming and fresh; execution stayed disabled. No exchange account contacted and no real funds used.
+- M2 tests and self-review cover strict parsing, timestamp/decimal validation, duplicate bars, stale events, gaps, read-only endpoints and fail-closed defaults. Remaining limitations: provider single point of failure, one-minute data only, no archive-completeness or retention guarantee, no Windows M2 connected verification, no influence/learning engine.

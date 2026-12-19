@@ -1,6 +1,7 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -9,6 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.db import make_engine, recent_events, record_startup
+from app.market_data.feed import MarketFeed
+from app.market_data.source import BinancePublicSource
+from app.market_data.storage import recent_candles
 
 logger = logging.getLogger(__name__)
 
@@ -16,17 +20,29 @@ logger = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
     engine = make_engine(config.database_url)
+    feed = MarketFeed(
+        engine, BinancePublicSource(), config.market_data_symbols,
+        config.market_data_enabled, config.market_data_history_limit,
+        config.market_data_stale_seconds,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        task: asyncio.Task[None] | None = None
         try:
             # Schema is managed by Alembic. Fail closed if migrations have not run.
             record_startup(engine)
+            if config.market_data_enabled:
+                task = asyncio.create_task(feed.run())
             yield
         finally:
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
             engine.dispose()
 
-    app = FastAPI(title="AutoTrader AI", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="AutoTrader AI", version="0.2.0", lifespan=lifespan)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -39,16 +55,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok", "database": "ok"}
 
     @app.get("/api/status")
-    def status() -> dict[str, Any]:
+    async def status() -> dict[str, Any]:
         return {
-            "milestone": "M1",
+            "milestone": "M2",
             "mode": config.mode,
             "live_execution_enabled": False,
             "paper_execution_enabled": False,
             "starting_capital_aud": str(config.starting_capital_aud),
             "capital_is_configured_not_funded": True,
             "markets": ["crypto", "us_equities", "asx", "etf", "forex", "commodities"],
-            "market_data_connected": False,
+            "market_data_connected": feed.snapshot()["connected"],
             "learning_enabled": False,
         }
 
@@ -59,5 +75,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except SQLAlchemyError:
             logger.warning("audit_read_failed")
             raise HTTPException(status_code=503, detail="Audit unavailable") from None
+
+    @app.get("/api/market-data/status")
+    async def market_data_status() -> dict[str, Any]:
+        return feed.snapshot()
+
+    @app.get("/api/market-data/candles")
+    def market_candles(
+        symbol: Annotated[str, Query(pattern=r"^[A-Z0-9]{5,20}$")],
+        limit: Annotated[int, Query(ge=1, le=1000)] = 120,
+    ) -> list[dict[str, Any]]:
+        try:
+            return recent_candles(engine, symbol, limit)
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Market data unavailable") from None
 
     return app
