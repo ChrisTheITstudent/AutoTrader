@@ -78,3 +78,12 @@
 - Initial five-minute development probe recorded 150 polls and 100% indicative and trade-based AUD coverage. Archive verification passed but depth reached only 94%. BTCUSDT exhausted the verified region and correctly stopped publishing while it fetched a new snapshot.
 - Added a bounded proactive snapshot refresh while the original book remains sequence-valid. Verify the replacement against buffered updates and switch at the same update ID. An actual sequence gap still invalidates the book. The refresh path never invents levels.
 - Split endurance captures into balanced segments of up to five minutes to handle busy periods without raising limits. Verify each file, then evaluate IDs and candles across the entire observation window. Extended local tests to 137 passing, including stale and future snapshots, wrong-symbol rejection, timeouts and a gap crossing a segment boundary. CI run 50540079184 passed on the earlier revision. Recheck all jobs after this change.
+
+## 2026-12-20 - Operational verification and sustained reliability
+
+- Revalidated PR #8 review, head 9d8d9c5f2fc9a11c3cf0145477b64b4b0f5a3880 and all three original successful CI jobs in run 50540386487. Merged using the expected head as dd10d67a351a4218a8c7abd69ae256ff099550f7.
+- PR #8 recorded high aggregate readiness but no primary outage. Added repeated isolated loss and recovery tests using real sampled observations, per-symbol venue readiness and explicit reasons for failed qualification. Hardened Kraken metadata expiry during slow requests.
+- The initial developer run reconnected after a missing close between backfill and streaming. Added bounded single-minute repair with exact interval validation and retry-delay preservation. Started a second 30-minute run with this change. Record final endurance evidence on the operational PR.
+- Added a Windows evidence runner and tests for changed checkouts, failed subprocesses, safety flags, coverage, segment boundaries and recovery timing. Windows subprocess behaviour is simulated locally. The owner PC is still required.
+- Corrected a test fixture that changed a trade timestamp while reusing its ID, which the regression guard correctly rejected. Added the scripts package marker to resolve duplicate mypy module discovery. Ruff, mypy, 161 Python tests and the dashboard test and build passed locally. FastAPI TestClient still emits its deprecation warning.
+- No schema migration, new dependency, broker access, execution, learning, risk change or paid service.

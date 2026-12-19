@@ -1,6 +1,12 @@
 # Changelog
 
-## M2 AUD reliability and historical coverage (unreleased)
+## M2 operational verification (unreleased)
+
+- Verify isolated primary loss and recovery for both symbols in repeated five-minute periods.
+- Explain per-venue readiness, refresh Kraken metadata before expiry and repair a single missed candle close on the active stream.
+- Add an isolated Windows runner with commit checks, locked dependencies and local JSON evidence.
+
+## M2 AUD reliability and historical coverage (merged via #8)
 
 - Add optional sampled Kraken bid and ask references, source labels and separate trade health checks.
 - Add migration 0007, v2 quote archives, strict closed-minute verification and bounded historical repair.

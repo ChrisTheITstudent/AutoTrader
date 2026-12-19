@@ -70,7 +70,7 @@ export type ReferenceFeed = {
     selected: { source: string; venue_symbol: string; price: string; trade_ms: number; quote_asset: string } | null;
     backup_ready: boolean;
     backup_venues: Array<{
-      source: string; state: string; fresh: boolean; eligible: boolean;
+      source: string; state: string; fresh: boolean; eligible: boolean; qualification: string;
       last_agreement_ms: number | null; trade_ms: number | null; received_ms: number | null;
       price: string | null; venue_symbol: string | null; failures: number; error: string | null;
     }>;

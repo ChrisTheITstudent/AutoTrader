@@ -107,6 +107,24 @@ class MarketFeed:
         self.last_closed[symbol] = max(candles[-1].open_ms, previous or 0)
         await self._audit("market.backfill", {"symbol": symbol, "candles": len(candles)})
 
+    async def _bridge_one_minute(self, previous: int, candle: Candle, event_ms: int) -> None:
+        """Repair a single missed close without advancing the stream on partial evidence."""
+        symbol = candle.symbol
+        self.prices.pop(symbol, None)
+        missing = previous + MINUTE_MS
+        if candle.open_ms != missing + MINUTE_MS or candle.close_ms > event_ms:
+            raise FeedError("stream_history_gap")
+        async with asyncio.timeout(min(5.0, self.stale_ms / 1000)):
+            rows = await self.source.history_range(symbol, missing, missing, 1)
+        if (len(rows) != 1 or rows[0].symbol != symbol or rows[0].open_ms != missing
+                or not rows[0].closed or rows[0].close_ms >= now_ms()):
+            raise FeedError("stream_history_gap")
+        await asyncio.to_thread(save_closed, self.engine, rows, "rest")
+        self.repaired_candles += 1
+        await self._audit("market.stream_gap_repaired", {"symbol": symbol, "open_ms": missing})
+        if not -5000 <= now_ms() - event_ms <= self.stale_ms:
+            raise FeedError("stale_or_future_event")
+
     async def accept(self, candle: Candle, event_ms: int) -> None:
         current = now_ms()
         if candle.symbol not in self.symbols:
@@ -117,7 +135,7 @@ class MarketFeed:
         if candle.closed:
             previous = self.last_closed.get(candle.symbol)
             if previous is not None and candle.open_ms > previous + MINUTE_MS:
-                raise FeedError("stream_history_gap")
+                await self._bridge_one_minute(previous, candle, event_ms)
             await asyncio.to_thread(save_closed, self.engine, [candle], "websocket")
             self.last_closed[candle.symbol] = max(candle.open_ms, previous or 0)
         if existing is None or event_ms >= existing[1]:

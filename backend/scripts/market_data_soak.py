@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import platform
 import tempfile
 import time
 from collections import Counter
@@ -19,9 +20,12 @@ from app.db import make_engine
 from app.main import create_app
 from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
+from scripts.reference_drill import Exercises
 
 
-def collect(client: TestClient) -> dict[str, Any]:
+def collect(
+    client: TestClient, exercises: Exercises | None = None, started: float = 0,
+) -> dict[str, Any]:
     status = client.get("/api/status").json()
     if (
         status["mode"] != "paper" or status["live_execution_enabled"]
@@ -35,6 +39,9 @@ def collect(client: TestClient) -> dict[str, Any]:
     reference = client.get("/api/market-data/reference/status").json()
     if reference["execution_data_available_from_fallback"]:
         raise RuntimeError("Reference execution safeguard failed")
+    if exercises is not None:
+        exercises.sample(reference, time.time_ns() // 1_000_000,
+                         int((time.monotonic() - started) * 1000))
     return {
         "reference": bool(reference["reference_available"]),
         "secondary_ready": bool(reference["redundancy_ready"]),
@@ -59,6 +66,7 @@ def collect(client: TestClient) -> dict[str, Any]:
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
         "candle_gap_flag": candles["history_gap_detected"],
+        "repaired_candles": candles["repaired_candles_this_run"],
         "candle_reconnects": candles["reconnects"],
         "micro_reconnects": micro["reconnects"],
         "depth_refreshes": sum(item["refreshes"] for item in depth["symbols"]),
@@ -173,6 +181,10 @@ def main() -> int:
                     break
                 time.sleep(2)
             started, cpu_started = time.monotonic(), time.process_time()
+            exercises = Exercises(
+                args.seconds, settings.market_data_stale_seconds * 1000,
+                settings.reference_max_deviation_bps,
+            )
             measured = (*components, "kraken_ready", "okx_ready", "aud_trade", "aud_quote")
             midpoint_polls = 0
             healthy = dict.fromkeys(measured, 0)
@@ -182,7 +194,7 @@ def main() -> int:
             polls = 0
             peak_db_bytes = 0
             while time.monotonic() - started < args.seconds:
-                latest = collect(client)
+                latest = collect(client, exercises, started)
                 sampled_at = time.monotonic()
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
@@ -199,7 +211,14 @@ def main() -> int:
             passed = warmed and all(healthy[name] * 100 >= 95 * polls for name in components)
             sampling_ok = polls >= args.seconds * 0.95 / 2
             passed = passed and sampling_ok
+            drills = exercises.report()
             result = {
+                "stale_seconds": settings.market_data_stale_seconds,
+                "deviation_bps": settings.reference_max_deviation_bps,
+                "system": platform.system(), "python": platform.python_version(),
+                "capture_start_ms": capture_start, "reference_drills": drills,
+                "drills_passed": all(d["passed"] for period in drills for d in period.values()),
+                "healthy_polls": healthy,
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
                 "midpoint_selected_polls": midpoint_polls,
                 "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
@@ -232,8 +251,12 @@ def main() -> int:
             and result["trade_only_aud_gate_passed"]
             and latest["unrepaired_trade_gaps"] == 0
         )
+        result["operational_passed"] = (
+            result["passed"] and result["drills_passed"] and args.seconds >= 1800
+            and all(item["full_minutes_complete"] is True for item in reports.values())
+        )
         print(json.dumps(result, indent=2))
-        return 0 if result["passed"] else 1
+        return 0 if result["passed"] and result["drills_passed"] else 1
 
 
 if __name__ == "__main__":
