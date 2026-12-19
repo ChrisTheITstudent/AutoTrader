@@ -1,0 +1,5 @@
+# Project-specific development protocol
+
+Automate routine file creation, edits, refactoring, scripts, tests, commits, branches, PR creation, troubleshooting and documentation. Same-step verification is optional, but required checks must pass before merging. Provide copyable commands for unavoidable owner actions. Review all PRs before merging; AI self-review is not independent human review. Record scope, tests, review findings and skipped checks. Do not claim a formal independent approval that was not obtained.
+
+Obtain owner approval for real-money activation, risk-limit increases, leverage, borrowing, recurring costs, purchases, major architecture or scope changes, destructive production operations, data sharing, critical security changes and additional broker permissions. Routine reviewed changes may merge when repository permissions and checks permit. Never circumvent protections. Keep secrets out of Git and logs. Use conventional commits and small cohesive changes. No direct changes to main except initial repository bootstrap; configure branch protections where available on the account plan.
