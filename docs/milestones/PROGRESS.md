@@ -3,8 +3,8 @@
 | ID | Milestone | Status |
 |---|---|---|
 | M0 | Requirements and architecture | Baseline documented |
-| M1 | Repository and development environment | In progress; foundation published to private GitHub PR #1; CI/owner runtime verification pending |
-| M2 | Market data infrastructure | Not started |
+| M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
+| M2 | Market data infrastructure | In progress; public spot data collector |
 | M3 | Paper trading engine | Not started |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |

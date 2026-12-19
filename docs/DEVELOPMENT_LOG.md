@@ -18,3 +18,9 @@
 - Local Python 3.12 environment: clean install, Ruff, mypy, 11 pytest tests passed. Local Node 24: frontend one unit test and TypeScript/Vite build passed. CI targets Node 22. Original npm audit found 2 critical and 1 moderate dependency vulnerabilities; updated Vitest from 3 to 5.1.2 and Vite to compatible 6.4.6. Clean npm ci, test and production build passed; npm audit reported zero known vulnerabilities.
 - Generated universal hashed Python runtime/development locks and npm lockfile. Fresh locked Python install, Ruff, mypy and 11 tests passed. pip-audit against locked development requirements reported no known vulnerabilities. Integrated locked installs and dependency scans into CI, locked Docker build dependencies, set job timeouts, and asserted paper-only flags in Compose smoke check. No change to financial scope, capital, mode or risk policy.
 - Remaining: validate CI for hardened commit, confirm default branch settings and branch protection availability, verify owner's Windows runtime. GitHub review required before merge; container image digests/security scans and full production security controls remain future hardening. No live execution.
+
+## 2026-12-19 - M1 accepted
+
+- Owner Windows smoke test PASS on reviewed head fc7332c9a80bda1257b124d22afb6b89d5289c24. Docker 29.7.2 built both images, PostgreSQL healthy, dashboard HTTP 200, startup audit persisted, paper mode and both execution flags false. Disposable test containers and volume removed.
+- Confirmed main default/private, AI review recorded, all three CI jobs succeeded. Owner explicitly authorised merge; PR #1 merged as 77159ab12ab2f428b9104a362d0e1cf5e21641cf. Branch protection unverified. No trading or funds committed.
+- M2 started on feature/m2-market-data.
