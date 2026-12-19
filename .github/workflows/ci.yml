@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: ruff check .
-      - run: mypy app
+      - run: mypy app scripts/market_archive.py scripts/market_data_soak.py
       - run: python -m pytest
       - run: pip-audit --require-hashes -r requirements-dev.lock
   frontend:
@@ -121,6 +121,15 @@ jobs:
           rows = reference_history(engine, "BTCUSDT", 10)
           assert len(rows) == 2 and {r["source"] for r in rows} == {"kraken_spot", "okx_spot"}
           assert recent_candles(engine, "BTCUSDT", 10)[0]["close"] == "1.00000001"
+          from app.market_data.archive import capture, inspect, replay
+          end = now_ms() + 1
+          raw = capture(engine, "BTCUSDT", ts - 1000, end)
+          assert raw == capture(engine, "BTCUSDT", ts - 1000, end)
+          assert inspect(raw)["events"] == 7
+          events = list(replay(raw))
+          assert len(events) == 7
+          assert {e["kind"] for e in events} == {"trade", "depth", "quote", "aud", "candle", "reference"}
+          assert list(replay(raw, through_ms=ts - 1)) == []
           engine.dispose()
           PY
       - if: always()

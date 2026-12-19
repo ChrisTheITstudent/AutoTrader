@@ -1,6 +1,11 @@
 # Changelog
 
-## M2 streaming redundancy increment (unreleased)
+## M2 archive and endurance increment (unreleased)
+- Export deterministic, time-bounded market snapshots and verify the full segment before offline replay.
+- Check per-symbol replay, internal data gaps, missed polls and longest outages during endurance validation.
+- Revalidate OKX metadata before the deadline on healthy connections and reconnect on failures.
+
+## M2 streaming redundancy increment (accepted via PR #6)
 - Independent public OKX spot aggregate-trade stream alongside Kraken REST; separate metadata, heartbeat/backoff and source-specific provenance.
 - Venue-specific agreement, sticky qualified backup, cross-backup disagreement circuit breaker and safe recovery; never execution failover.
 - Per-venue diagnostics, sampled cache isolation, updated operational soak and fault tests.

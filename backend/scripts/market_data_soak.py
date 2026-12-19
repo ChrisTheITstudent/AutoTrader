@@ -10,9 +10,13 @@ from typing import Any
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
+from app.db import make_engine
 from app.main import create_app
+from app.market_data.archive import capture, replay, save
+from app.market_data.models import FeedError
 
 
 def collect(client: TestClient) -> dict[str, Any]:
@@ -47,6 +51,7 @@ def collect(client: TestClient) -> dict[str, Any]:
         "aud": bool(aud["fresh"] and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
+        "candle_gap_flag": candles["history_gap_detected"],
         "candle_reconnects": candles["reconnects"],
         "micro_reconnects": micro["reconnects"],
         "depth_resyncs": sum(item["resyncs"] for item in depth["symbols"]),
@@ -64,6 +69,34 @@ def temporary_db_bytes(directory: Path) -> int:
             # SQLite can delete its transient journal between glob and stat.
             continue
     return total
+
+
+def check_archives(settings: Settings, directory: Path, start: int, end: int) -> dict[str, Any]:
+    """Round-trip both symbols after collector shutdown. No network access here."""
+    engine = make_engine(settings.database_url)
+    reports = {}
+    try:
+        for symbol in settings.market_data_symbols:
+            path = directory / f"{symbol}.atmarket"
+            try:
+                raw = capture(engine, symbol, start, end)
+                info = save(path, raw)
+                stored = path.read_bytes()
+                count = sum(1 for _ in replay(stored))
+                counts = info["counts"]
+                required = {"binance_spot/" + key for key in ("trade", "candle", "depth", "quote")}
+                streams_present = required.issubset(counts) and any(
+                    key.endswith("/reference") for key in counts
+                )
+                reports[symbol] = {
+                    **info, "bytes": len(stored), "streams_present": streams_present,
+                    "verified": stored == raw and count == info["events"],
+                }
+            except (OSError, ValueError, FeedError, SQLAlchemyError) as exc:
+                reports[symbol] = {"verified": False, "error": type(exc).__name__}
+    finally:
+        engine.dispose()
+    return reports
 
 
 def main() -> int:
@@ -88,6 +121,7 @@ def main() -> int:
         })
         settings = Settings()
         command.upgrade(Config("alembic.ini"), "head")
+        capture_start = time.time_ns() // 1_000_000
         with TestClient(create_app(settings)) as client:
             components = ("candles", "micro", "depth", "aud", "reference", "secondary_ready")
             warmup_until = time.monotonic() + args.warmup_seconds
@@ -102,31 +136,59 @@ def main() -> int:
             started, cpu_started = time.monotonic(), time.process_time()
             measured = (*components, "kraken_ready", "okx_ready")
             healthy = dict.fromkeys(measured, 0)
+            streak = dict.fromkeys(measured, 0)
+            longest = dict.fromkeys(measured, 0)
+            last_poll, max_interval = started, 0.0
             polls = 0
             peak_db_bytes = 0
             while time.monotonic() - started < args.seconds:
                 latest = collect(client)
+                sampled_at = time.monotonic()
+                max_interval = max(max_interval, sampled_at - last_poll)
+                last_poll = sampled_at
                 polls += 1
                 for name in measured:
                     healthy[name] += int(latest[name])
+                    streak[name] = 0 if latest[name] else streak[name] + 1
+                    longest[name] = max(longest[name], streak[name])
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
                 time.sleep(2)
             elapsed = time.monotonic() - started
             pct = {name: round(count / polls * 100, 2) for name, count in healthy.items()}
-            passed = warmed and all(pct[name] >= 95 for name in components)
+            passed = warmed and all(healthy[name] * 100 >= 95 * polls for name in components)
+            sampling_ok = polls >= args.seconds * 0.95 / 2
+            passed = passed and sampling_ok
             result = {
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
                 "peak_temporary_sqlite_bytes": peak_db_bytes,
+                "sampling_coverage_passed": sampling_ok,
+                "max_poll_interval_seconds": round(max_interval, 3),
+                "longest_unhealthy_streak_polls": longest,
+                "requested_seconds": args.seconds,
+                "paper_execution_enabled": False,
+                "learning_enabled": False,
                 "final_quality_counters": {
                     key: value for key, value in latest.items() if key not in measured
                 },
                 "live_execution_enabled": False,
                 "note": "Public-only temporary data; poll-based health, not continuous proof.",
             }
-            print(json.dumps(result, indent=2))
-            return 0 if passed else 1
+        end = time.time_ns() // 1_000_000
+        reports = check_archives(settings, Path(tmp), max(capture_start, end - 3_600_000), end)
+        result["archive_replay"] = reports
+        result["archive_quality_passed"] = all(
+            item["verified"] and item["streams_present"]
+            and item["missing_internal_trade_ids"] == 0 and item["missing_internal_minutes"] == 0
+            for item in reports.values()
+        )
+        result["passed"] = (
+            passed and result["archive_quality_passed"] and not latest["candle_gap_flag"]
+            and latest["unrepaired_trade_gaps"] == 0
+        )
+        print(json.dumps(result, indent=2))
+        return 0 if result["passed"] else 1
 
 
 if __name__ == "__main__":

@@ -20,3 +20,6 @@ logs/
 # Python packaging artifacts
 *.egg-info/
 build/
+
+# Local market replay segments
+*.atmarket

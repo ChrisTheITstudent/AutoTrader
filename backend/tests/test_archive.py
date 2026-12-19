@@ -1,0 +1,230 @@
+import hashlib
+import json
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from sqlalchemy.engine import Engine
+
+from app.db import Base, make_engine
+from app.market_data import archive
+from app.market_data.archive import capture, inspect, line, replay, save
+from app.market_data.micro_models import AggregateTrade, BookQuote
+from app.market_data.micro_storage import save_micro
+from app.market_data.models import Candle
+from app.market_data.storage import save_closed
+
+TS = 1_800_000_000_000
+SYM = "BTCUSDT"
+
+
+@pytest.fixture
+def engine(tmp_path: Path) -> Iterator[Engine]:
+    db = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    Base.metadata.create_all(db)
+    try:
+        yield db
+    finally:
+        db.dispose()
+
+
+def trade(i: int, received: int, symbol: str = SYM) -> AggregateTrade:
+    return AggregateTrade(symbol, i, TS, "1.00000001", "2", False, i, i, received, None, "rest")
+
+
+def test_determinism_time_window_and_delayed_recovery(engine: Engine) -> None:
+    save_micro(
+        engine,
+        [
+            trade(4, TS + 4),
+            trade(1, TS + 1),
+            trade(2, TS + 1),
+            trade(5, TS + 5),
+            trade(6, TS + 2, "ETHUSDT"),
+        ],
+        [BookQuote(SYM, 3, "1", "2", "3", "4", TS + 1)],
+    )
+    raw = capture(engine, SYM, TS + 1, TS + 5)
+    assert raw == capture(engine, SYM, TS + 1, TS + 5)
+    assert inspect(raw)["missing_internal_trade_ids"] == 1
+    assert list(replay(raw, through_ms=TS)) == []
+    assert [e["kind"] for e in replay(raw, through_ms=TS + 1)] == ["quote", "trade", "trade"]
+    events = list(replay(raw))
+    assert [e["data"]["trade_id"] for e in events[1:]] == [1, 2, 4]
+    assert events[-1]["data"]["price"] == "1.00000001"
+    assert events[-1]["data"]["trade_ms"] == TS
+    assert events[-1]["available_ms"] == TS + 4
+
+
+def test_candles_gated_by_ingestion_and_gap(engine: Engine, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("app.market_data.storage.time.time_ns", lambda: (TS + 200_000) * 1_000_000)
+    save_closed(
+        engine,
+        [
+            Candle(SYM, t, t + 59999, "1", "2", "1", "2", "1", "1", 2, True)
+            for t in (TS, TS + 120_000)
+        ],
+    )
+    raw = capture(engine, SYM, TS, TS + 300_000)
+    assert inspect(raw)["missing_internal_minutes"] == 1
+    assert list(replay(raw, through_ms=TS + 199_999)) == []
+    assert len(list(replay(raw, through_ms=TS + 200_000))) == 2
+
+
+def test_binance_exchange_clock_ahead_of_receipt(engine: Engine):
+    item = AggregateTrade(SYM, 1, TS, "1", "1", True, 1, 1, TS, TS + 500, "websocket")
+    save_micro(engine, [item], [])
+    raw = capture(engine, SYM, TS, TS + 501)
+    assert list(replay(raw, through_ms=TS + 499)) == []
+    assert list(replay(raw))[0]["available_ms"] == TS + 500
+
+
+def test_publish_once_and_replay_after_database_loss(engine: Engine, tmp_path: Path):
+    save_micro(engine, [trade(1, TS)], [])
+    raw = capture(engine, SYM, TS, TS + 1)
+    path = tmp_path / "data" / "test.atmarket"
+    assert save(path, raw)["events"] == 1
+    with pytest.raises(FileExistsError):
+        save(path, raw)
+    Base.metadata.drop_all(engine)
+    assert list(replay(path.read_bytes())) == list(replay(raw))
+    assert list(path.parent.iterdir()) == [path]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "corrupt",
+        "truncated",
+        "duplicate",
+        "reverse",
+        "early",
+        "bad_price",
+        "wrong_symbol",
+        "extra_field",
+        "unknown_version",
+    ],
+)
+def test_reject_before_emitting_any_event(engine: Engine, fault: str) -> None:
+    save_micro(engine, [trade(1, TS), trade(2, TS + 1)], [])
+    raw = capture(engine, SYM, TS, TS + 2)
+    meta, first, second, trailer = raw.splitlines(keepends=True)
+    if fault == "corrupt":
+        raw = raw.replace(b"1.00000001", b"1.00000002")
+    elif fault == "truncated":
+        raw = raw[:-1]
+    else:
+        event = json.loads(second)
+        if fault == "early":
+            event["available_ms"] = TS
+        elif fault == "bad_price":
+            event["data"]["price"] = "-1"
+        elif fault == "wrong_symbol":
+            event["data"]["symbol"] = "ETHUSDT"
+        elif fault == "extra_field":
+            event["data"]["extra"] = "unexpected"
+        elif fault == "unknown_version":
+            meta = meta.replace(b"market.v1", b"market.v2")
+        second = line(event)
+        if fault == "duplicate":
+            second = first
+        if fault == "reverse":
+            first, second = second, first
+        body = meta + first + second
+        raw = body + line({"count": 2, "sha256": hashlib.sha256(body).hexdigest()})
+    with pytest.raises(ValueError):
+        next(replay(raw))
+
+
+def test_limits_never_silently_truncate(engine: Engine, monkeypatch: pytest.MonkeyPatch):
+    with pytest.raises(ValueError):
+        capture(engine, SYM, TS, TS + 1)
+    save_micro(engine, [trade(1, TS), trade(2, TS)], [])
+    for symbol, end in (("UNSUPPORTED", TS + 1), (SYM, TS), (SYM, TS + 3_600_001)):
+        with pytest.raises(ValueError):
+            capture(engine, symbol, TS, end)
+    monkeypatch.setattr(archive, "MAX_EVENTS", 1)
+    with pytest.raises(ValueError, match="Split"):
+        capture(engine, SYM, TS, TS + 1)
+    monkeypatch.setattr(archive, "MAX_BYTES", 100)
+    with pytest.raises(ValueError):
+        capture(engine, SYM, TS, TS + 1)
+
+
+def test_cli_offline_round_trip_and_refusal_to_overwrite(
+    engine: Engine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from scripts.market_archive import main
+
+    save_micro(engine, [trade(1, TS), trade(2, TS + 1)], [])
+    output = tmp_path / "test.atmarket"
+    monkeypatch.setenv("AUTOTRADER_DATABASE_URL", str(engine.url))
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "market_archive",
+            "export",
+            str(output),
+            "--symbol",
+            SYM,
+            "--end-ms",
+            str(TS + 2),
+        ],
+    )
+    assert main() == 0
+    first = json.loads(capsys.readouterr().out)
+    assert main() == 1
+    assert "already exists" in capsys.readouterr().err
+    monkeypatch.setenv("AUTOTRADER_DATABASE_URL", "invalid://must-never-connect")
+    monkeypatch.setattr("sys.argv", ["market_archive", "verify", str(output)])
+    assert main() == 0 and json.loads(capsys.readouterr().out) == first
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "market_archive",
+            "replay",
+            str(output),
+            "--through-ms",
+            str(TS),
+        ],
+    )
+    assert main() == 0
+    assert json.loads(capsys.readouterr().out)["data"]["trade_id"] == 1
+    output.write_bytes(output.read_bytes()[:-10])
+    assert main() == 1
+    assert capsys.readouterr().out == ""
+
+
+def test_soak_archive_requires_observations_for_each_symbol(engine: Engine, tmp_path: Path):
+    from app.config import Settings
+    from scripts.market_data_soak import check_archives
+
+    save_micro(engine, [trade(1, TS)], [])
+    result = check_archives(Settings(database_url=str(engine.url)), tmp_path, TS, TS + 1)
+    assert result[SYM]["verified"]
+    assert not result[SYM]["streams_present"]
+    assert result["ETHUSDT"]["verified"] is False
+    assert not (tmp_path / "ETHUSDT.atmarket").exists()
+
+
+def test_invalid_depth_never_replayed(engine: Engine):
+    from app.market_data.depth_storage import save_depth
+
+    sample = {
+        "symbol": SYM,
+        "update_id": 2,
+        "event_ms": TS,
+        "received_ms": TS + 1,
+        "bids": [["2", "1"], ["3", "1"]],
+        "asks": [["4", "1"]],
+        "known_bid_levels": 2,
+        "known_ask_levels": 1,
+        "snapshot_limit_per_side": 1000,
+        "display_levels_per_side": 20,
+    }
+    save_depth(engine, sample, TS + 2)
+    with pytest.raises(ValueError):
+        capture(engine, SYM, TS, TS + 3)
