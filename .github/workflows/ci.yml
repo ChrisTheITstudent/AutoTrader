@@ -42,6 +42,7 @@ jobs:
     timeout-minutes: 10
     env:
       POSTGRES_PASSWORD: ci-only-not-a-secret
+      AUTOTRADER_MARKET_DATA_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify PostgreSQL-backed services
@@ -49,6 +50,8 @@ jobs:
           docker compose up --build -d
           curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:8000/api/health
           curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:5173/api/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["live_execution_enabled"] is False; assert s["paper_execution_enabled"] is False; assert s["mode"] == "paper"'
+          curl --fail http://127.0.0.1:5173/api/market-data/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          curl --fail 'http://127.0.0.1:5173/api/market-data/candles?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/
       - if: always()
         run: docker compose logs --no-color; docker compose down -v

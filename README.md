@@ -1,6 +1,6 @@
 # AutoTrader AI
 
-Private, personal-use autonomous trading research platform. M1 is a paper-only foundation, not a working trading bot. The configured AUD 50 is not a funded balance. No market feeds, order execution, learning or real broker access exist yet. Never expose the development service to the internet.
+Private, personal-use autonomous trading research platform. M1 is the accepted paper-only foundation. M2 introduces an optional public market-data collector, not a working trading bot. The configured AUD 50 is not a funded balance. No order execution, learning or authenticated broker access exists. Never expose the development service to the internet.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
 
@@ -28,6 +28,16 @@ Open http://127.0.0.1:5173. API docs: http://127.0.0.1:8000/docs. SQLite is a lo
 
 Copy `.env.example` to `.env`, replace the password with a random URL-safe password (letters/digits; never commit it), then `docker compose up --build -d`. Open the same local dashboard address. Stop with `docker compose down`; do not delete the database volume unless intended. Requires Docker already available at no additional cost. Ports are loopback-only; the database is not published.
 
+## Market data (M2, optional)
+
+The default is offline and paper-only. For read-only public market data, set the following before launching the backend in PowerShell:
+
+```powershell
+$env:AUTOTRADER_MARKET_DATA_ENABLED = "true"
+```
+
+For Compose, set `AUTOTRADER_MARKET_DATA_ENABLED=true` in the local `.env` file, then recreate the containers with `docker compose up --build -d`. No exchange API key, account, deposit or trading permission is needed. Availability of the public provider is network- and region-dependent; leave disabled if unavailable rather than bypassing restrictions. The dashboard shows BTCUSDT and ETHUSDT prices in USDT, live freshness status and completed one-minute candles. This is not a trading signal. The local API is `GET /api/market-data/status` and `GET /api/market-data/candles?symbol=BTCUSDT&limit=100`. Disable the feed by removing the flag or setting it false and restarting.
+
 ## Tests
 
 Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.
@@ -37,6 +47,7 @@ Backend: `cd backend`, then activate the virtual environment or use its Python e
 - [Requirements](docs/requirements/M0.md)
 - [Architecture and decisions](docs/architecture/M0.md)
 - [Development protocol](CONTRIBUTING.md)
+- [M2 market data design and acceptance](docs/milestones/M2.md)
 - [Milestone tracker](docs/milestones/PROGRESS.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
 - [Security policy](SECURITY.md)
