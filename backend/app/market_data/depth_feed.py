@@ -1,0 +1,187 @@
+"""Public depth workers isolate symbols and never publish a desynchronised book."""
+import asyncio
+import logging
+import time
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+from typing import Any, Protocol
+
+from sqlalchemy.engine import Engine
+
+from app.db import record_event
+from app.market_data.depth_models import DepthDelta, DepthSnapshot, LocalBook
+from app.market_data.depth_storage import prune_depth, save_depth
+from app.market_data.models import FeedError
+from app.market_data.source import now_ms
+
+logger = logging.getLogger(__name__)
+SAMPLE_SECONDS = 5
+MAX_SNAPSHOT_ATTEMPTS = 3
+
+
+class DepthSource(Protocol):
+    async def depth_snapshot(self, symbol: str) -> DepthSnapshot: ...
+    def depth_stream(self, symbol: str) -> AsyncGenerator[DepthDelta, None]: ...
+
+
+async def audit(engine: Engine, event: str, detail: dict[str, Any]) -> None:
+    try:
+        await asyncio.to_thread(record_event, engine, event, detail)
+    except Exception:
+        logger.warning("depth_audit_unavailable")
+
+
+class DepthWorker:
+    def __init__(
+        self, engine: Engine, source: DepthSource, symbol: str, stale_ms: int, enabled: bool,
+    ) -> None:
+        self.engine, self.source, self.symbol = engine, source, symbol
+        self.stale_ms = stale_ms
+        self.state = "starting" if enabled else "disabled"
+        self.book: LocalBook | None = None
+        self.error: str | None = None
+        self.resyncs = 0
+        self.sequence_gaps = 0
+        self.samples = 0
+
+    def snapshot(self, current_ms: int) -> dict[str, Any]:
+        observation = (
+            self.book.observation(current_ms, self.stale_ms)
+            if self.state == "streaming" and self.book else None
+        )
+        return {
+            "symbol": self.symbol,
+            "state": "stale" if self.state == "streaming" and observation is None else self.state,
+            "fresh": observation is not None,
+            "book": observation,
+            "last_error": self.error,
+            "resyncs": self.resyncs,
+            "sequence_gaps_this_run": self.sequence_gaps,
+            "samples_this_run": self.samples,
+        }
+
+    async def cycle(self) -> None:
+        self.book = None
+        self.state = "synchronising"
+        self.error = None
+        await audit(self.engine, "depth.synchronising", {"symbol": self.symbol})
+        last_sample = 0.0
+        ready = False
+        started = time.monotonic()
+        try:
+            # Read the first streamed event before accessing the snapshot. The socket's
+            # bounded queue/backpressure retains subsequent updates during the REST request.
+            async with aclosing(self.source.depth_stream(self.symbol)) as stream:
+                first = await anext(stream)
+                for attempt in range(MAX_SNAPSHOT_ATTEMPTS):
+                    snapshot = await self.source.depth_snapshot(self.symbol)
+                    if snapshot.symbol != self.symbol:
+                        raise FeedError("unexpected_depth_symbol")
+                    if snapshot.last_id >= first.first_id - 1:
+                        break
+                    if attempt + 1 < MAX_SNAPSHOT_ATTEMPTS:
+                        await asyncio.sleep(1)
+                else:
+                    raise FeedError("depth_snapshot_too_old")
+                book = LocalBook(snapshot)
+
+                async def consume(event: DepthDelta) -> None:
+                    nonlocal last_sample, ready
+                    if not book.apply(event):
+                        return
+                    observed = book.observation(now_ms(), self.stale_ms)
+                    if observed is None:
+                        if ready or time.monotonic() - started > 30:
+                            raise FeedError("stale_depth_event")
+                        return
+                    if not ready:
+                        self.book, self.state, ready = book, "streaming", True
+                        await audit(self.engine, "depth.ready", {
+                            "symbol": self.symbol, "update_id": book.last_id,
+                        })
+                    current = time.monotonic()
+                    if current - last_sample >= SAMPLE_SECONDS:
+                        await asyncio.to_thread(save_depth, self.engine, observed, now_ms())
+                        self.samples += 1
+                        last_sample = current
+
+                await consume(first)
+                async for event in stream:
+                    await consume(event)
+                raise FeedError("depth_stream_ended")
+        finally:
+            # Includes exceptions, cancellation, stream end and snapshot failure.
+            self.book = None
+            self.state = "synchronising"
+
+    async def run(self) -> None:
+        delay = 5.0
+        while True:
+            started = time.monotonic()
+            try:
+                await self.cycle()
+            except asyncio.CancelledError:
+                self.state = "stopped"
+                raise
+            except Exception as exc:
+                self.state = "reconnecting"
+                self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
+                self.resyncs += 1
+                if self.error == "depth_sequence_gap":
+                    self.sequence_gaps += 1
+                if time.monotonic() - started > 60:
+                    delay = 5.0
+                wait = max(delay, exc.retry_after if isinstance(exc, FeedError) else 0)
+                await audit(self.engine, "depth.reconnecting", {
+                    "symbol": self.symbol, "reason": self.error, "retry_seconds": wait,
+                })
+                logger.warning("depth_feed_retry: %s", self.error)
+                await asyncio.sleep(wait)
+                delay = min(delay * 2, 60)
+
+
+class DepthFeed:
+    def __init__(
+        self, engine: Engine, source: DepthSource, symbols: tuple[str, ...], enabled: bool,
+        stale_seconds: int, retention_hours: int, row_cap: int,
+    ) -> None:
+        self.engine, self.enabled = engine, enabled
+        self.retention_ms = retention_hours * 3_600_000
+        self.row_cap = row_cap
+        self.workers = [
+            DepthWorker(engine, source, symbol, stale_seconds * 1000, enabled)
+            for symbol in symbols
+        ]
+
+    def snapshot(self) -> dict[str, Any]:
+        timestamp = now_ms()
+        symbols = [worker.snapshot(timestamp) for worker in self.workers]
+        return {
+            "enabled": self.enabled,
+            "connected": self.enabled and all(item["fresh"] for item in symbols),
+            "sample_seconds": SAMPLE_SECONDS,
+            "retention_hours": self.retention_ms // 3_600_000,
+            "row_cap_per_symbol": self.row_cap,
+            "symbols": symbols,
+        }
+
+    async def maintenance(self) -> None:
+        while True:
+            try:
+                removed = await asyncio.to_thread(
+                    prune_depth, self.engine, now_ms() - self.retention_ms, self.row_cap
+                )
+                if removed:
+                    await audit(self.engine, "depth.retention_pruned", {"rows": removed})
+            except Exception as exc:
+                await audit(self.engine, "depth.retention_failed", {"reason": type(exc).__name__})
+                logger.warning("depth_retention_failed: %s", type(exc).__name__)
+            await asyncio.sleep(60)
+
+    async def run(self) -> None:
+        if not self.enabled:
+            return
+        async with asyncio.TaskGroup() as group:
+            group.create_task(self.maintenance())
+            for worker in self.workers:
+                group.create_task(worker.run())

@@ -19,6 +19,10 @@ class Settings(BaseSettings):
 
     market_data_enabled: bool = False
     micro_data_enabled: bool = False
+    depth_data_enabled: bool = False
+    aud_reference_enabled: bool = False
+    depth_retention_hours: int = Field(default=24, ge=1, le=168)
+    depth_row_cap: int = Field(default=10_000, ge=1000, le=50_000)
     micro_retention_hours: int = Field(default=24, ge=1, le=168)
     micro_row_cap: int = Field(default=100_000, ge=1000, le=250_000)
     market_data_symbols: tuple[str, ...] = ("BTCUSDT", "ETHUSDT")
@@ -36,6 +40,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_micro_config(self) -> "Settings":
+        if self.aud_reference_enabled and not self.market_data_enabled:
+            raise ValueError("AUD reference requires market data enabled")
+        if self.depth_data_enabled and not self.market_data_enabled:
+            raise ValueError("Depth collection requires market data enabled")
         if self.micro_data_enabled and not self.market_data_enabled:
             raise ValueError("Microstructure collection requires market data enabled")
         return self

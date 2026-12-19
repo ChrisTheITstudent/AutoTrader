@@ -40,13 +40,34 @@ For Compose, set `AUTOTRADER_MARKET_DATA_ENABLED=true` in the local `.env` file,
 
 ### Optional higher-resolution data
 
-With the primary collector enabled, additionally set `$env:AUTOTRADER_MICRO_DATA_ENABLED = "true"` in the backend PowerShell session, or set `AUTOTRADER_MICRO_DATA_ENABLED=true` in the local Compose `.env` and recreate services. This enables aggregate trades and sampled best bid/ask only. No live execution or exchange account is involved. Use both switches false for fully offline operation. Read-only endpoints:
+With the primary collector enabled, additionally set `$env:AUTOTRADER_MICRO_DATA_ENABLED = "true"` in the backend PowerShell session, or set `AUTOTRADER_MICRO_DATA_ENABLED=true` in the local Compose `.env` and recreate services. This enables aggregate trades and sampled best bid/ask only. No live execution or exchange account is involved. Set all collection switches false for fully offline operation. Read-only endpoints:
 
 - `GET /api/market-data/micro/status`
 - `GET /api/market-data/micro/trades?symbol=BTCUSDT&limit=100`
 - `GET /api/market-data/micro/quotes?symbol=BTCUSDT&limit=100`
 
 The new higher-resolution cache automatically removes aged/excess rows (default retention target 24 hours, 100,000 rows per symbol per data type, periodic cleanup). Change `AUTOTRADER_MICRO_RETENTION_HOURS` and `AUTOTRADER_MICRO_ROW_CAP` within documented bounds if needed. It is not a permanent archive. Candles and audit events are untouched. No cleanup occurs when collection is disabled. Do not interpret fresh local receipt of book updates as verified exchange-time freshness.
+
+### Optional depth and AUD reference
+
+With primary collection enabled, optionally set `AUTOTRADER_DEPTH_DATA_ENABLED=true` and/or `AUTOTRADER_AUD_REFERENCE_ENABLED=true` (PowerShell: `$env:AUTOTRADER_DEPTH_DATA_ENABLED = "true"`, `$env:AUTOTRADER_AUD_REFERENCE_ENABLED = "true"`; Compose: local `.env`). Defaults false. Depth is the known region of a sequence-validated snapshot, not the full exchange book; sample top 20 every approximately five seconds. Retention targets `AUTOTRADER_DEPTH_RETENTION_HOURS` (default 24) and `AUTOTRADER_DEPTH_ROW_CAP` (10,000). The AUD reference uses Kraken public USDT/AUD recent trade data, an indicative cross-venue approximation for BTCUSDT/ETHUSDT only, suppressed when either input is stale. No account or trade access.
+
+Read-only endpoints:
+- `GET /api/market-data/depth/status`
+- `GET /api/market-data/depth/history?symbol=BTCUSDT&limit=20`
+- `GET /api/market-data/coverage?symbol=BTCUSDT&minutes=240`
+- `GET /api/market-data/aud/status`
+- `GET /api/market-data/aud/history?limit=20`
+
+### Optional Windows/local market-data soak
+
+Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.market_data_soak --seconds 1800 --warmup-seconds 60
+```
+
+Useful for host/network validation; failure means investigate provider connectivity and quality, not bypass location restrictions or use a funded account. No automatic trading is possible.
 
 ## Tests
 

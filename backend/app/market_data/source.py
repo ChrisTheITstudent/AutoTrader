@@ -9,6 +9,13 @@ import httpx
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
+from app.market_data.depth_models import (
+    SNAPSHOT_LIMIT,
+    DepthDelta,
+    DepthSnapshot,
+    parse_delta,
+    parse_snapshot,
+)
 from app.market_data.micro_models import AggregateTrade, BookQuote, parse_micro, parse_trade
 from app.market_data.models import MINUTE_MS, Candle, FeedError, integer, rest_candle, stream_candle
 
@@ -63,6 +70,12 @@ class BinancePublicSource:
             if isinstance(item, dict) and item.get("status") == "TRADING"
             and item.get("isSpotTradingAllowed") is True
         }
+        for row in data["symbols"]:
+            if (
+                isinstance(row, dict) and row.get("symbol") in ("BTCUSDT", "ETHUSDT")
+                and row.get("quoteAsset") != "USDT"
+            ):
+                raise FeedError("unexpected_quote_asset")
         if not set(symbols).issubset(available):
             raise FeedError("instrument_not_available", 300)
 
@@ -120,6 +133,15 @@ class BinancePublicSource:
             raise FeedError("invalid_aggregate_history")
         received = now_ms()
         return [parse_trade(symbol, row, received, websocket=False) for row in rows]
+
+    async def depth_snapshot(self, symbol: str) -> DepthSnapshot:
+        data = await self._get("/api/v3/depth", {"symbol": symbol, "limit": SNAPSHOT_LIMIT})
+        return parse_snapshot(symbol, data)
+
+    async def depth_stream(self, symbol: str) -> AsyncGenerator[DepthDelta, None]:
+        async with aclosing(self._messages(f"{symbol.lower()}@depth@100ms")) as messages:
+            async for message in messages:
+                yield parse_delta(symbol, message, now_ms())
 
     async def _messages(self, streams: str) -> AsyncGenerator[Any, None]:
         try:

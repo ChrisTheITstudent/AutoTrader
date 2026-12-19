@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Audit, Candle, MarketFeed, MicroFeed, Status } from './types';
+import type { Audit, AudReference, Candle, CandleCoverage, DepthFeed, MarketFeed, MicroFeed, Status } from './types';
 import { formatAud } from './format';
 import './style.css';
 
@@ -25,6 +25,9 @@ function App() {
   const [audit, setAudit] = useState<Audit[]>([]);
   const [feed, setFeed] = useState<MarketFeed>();
   const [micro, setMicro] = useState<MicroFeed>();
+  const [depth, setDepth] = useState<DepthFeed>();
+  const [aud, setAud] = useState<AudReference>();
+  const [coverage, setCoverage] = useState<CandleCoverage>();
   const [candles, setCandles] = useState<Candle[]>([]);
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [error, setError] = useState('');
@@ -37,15 +40,18 @@ function App() {
       if (loading) return;
       loading = true;
       try {
-        const [s, a, f, c, m] = await Promise.all([
+        const [s, a, f, c, m, d, fx, q] = await Promise.all([
           read<Status>('/api/status', controller.signal), read<Audit[]>('/api/audit', controller.signal),
           read<MarketFeed>('/api/market-data/status', controller.signal),
           read<Candle[]>(`/api/market-data/candles?symbol=${encodeURIComponent(symbol)}&limit=20`, controller.signal),
           read<MicroFeed>('/api/market-data/micro/status', controller.signal),
+          read<DepthFeed>('/api/market-data/depth/status', controller.signal),
+          read<AudReference>('/api/market-data/aud/status', controller.signal),
+          read<CandleCoverage>(`/api/market-data/coverage?symbol=${encodeURIComponent(symbol)}&minutes=240`, controller.signal),
         ]);
-        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setError(''); }
+        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setDepth(d); setCoverage(q); setAud(fx); setError(''); }
       } catch {
-        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); setMicro(undefined); }
+        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); setMicro(undefined); setDepth(undefined); setCoverage(undefined); setAud(undefined); }
       } finally { loading = false; }
     }
     void load();
@@ -55,6 +61,7 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem('autotrader.widgets.v2', JSON.stringify(visible)); } catch { /* optional */ }
   }, [visible]);
+  const activeDepth = depth?.symbols.find(item => item.symbol === symbol);
   return <main>
     <header><div><p className="eyebrow">PRIVATE WORKSPACE / M2</p><h1>AutoTrader AI</h1></div><span className="pill">PAPER RESEARCH</span></header>
     <p className="notice">Live trading, simulated execution and learning disabled. Public data collection only.</p>
@@ -76,6 +83,13 @@ function App() {
             <p className="muted">{item.event_ms ? new Date(item.event_ms).toISOString() : 'Awaiting data'}</p>
             <button onClick={() => setSymbol(item.symbol)}>Show history</button>
           </div>)}</div>
+          {aud && <div><h3>Indicative AUD reference</h3>
+            <p>{aud.enabled ? aud.fresh && aud.rate ? `1 USDT ≈ ${formatAud(aud.rate.aud_per_usdt)} · Kraken public last trade` : aud.state : 'Disabled by default'}</p>
+            {aud.last_error && <p role="status">{aud.last_error}</p>}
+            {aud.enabled && aud.fresh && aud.rate && <p className="muted">Exchange trade: {new Date(aud.rate.trade_ms).toISOString()}</p>}
+            {aud.enabled && <ul>{aud.symbols.map(item => <li key={item.symbol}>{item.symbol}: {item.indicative_aud === null ? 'Unavailable (stale or unsupported reference)' : formatAud(item.indicative_aud)}</li>)}</ul>}
+            <p className="muted">Cross-venue approximation, not a tradable price or broker conversion rate. Suppressed when either input is stale.</p>
+          </div>}
           {micro && <div><h3>Higher-resolution market data</h3>
             <p>{micro.enabled ? micro.state : 'Disabled by default'} · Reconnects: {micro.reconnects}</p>
             {micro.last_error && <p role="status">Last issue: {micro.last_error}</p>}
@@ -86,7 +100,28 @@ function App() {
               {micro.symbols.map(item => <tr key={item.symbol}><td>{item.symbol}</td><td>{item.quote?.bid ?? '—'}</td><td>{item.quote?.ask ?? '—'}</td><td>{item.quote_fresh ? 'Fresh' : 'Not fresh'}</td><td>{item.trade?.price ?? '—'} ({item.trade_fresh ? 'Fresh' : 'Not fresh'})</td></tr>)}
             </tbody></table></div>}
           </div>}
-          <h3>{symbol} - recent closed 1-minute candles</h3><p className="muted">Prices are in the instrument quote asset, not converted to AUD.</p>
+          {depth && <div><h3>Sequence-validated order book</h3>
+            <p>{depth.enabled ? depth.connected ? 'All symbols fresh' : 'Not all symbols fresh' : 'Disabled by default'}</p>
+            <p className="muted">Only the known snapshot region is tracked. Top 20 levels per side are sampled about every {depth.sample_seconds} seconds; not a complete order book or execution quote.</p>
+            {depth.enabled && <>
+              <div className="grid">{depth.symbols.map(item => <div key={item.symbol}>
+                <h4>{item.symbol}</h4><p>{item.state} · Resyncs: {item.resyncs} · Sequence gaps: {item.sequence_gaps_this_run}</p>
+                {item.last_error && <p role="status">{item.last_error}</p>}
+                <button onClick={() => setSymbol(item.symbol)}>Show depth</button>
+              </div>)}</div>
+              {activeDepth?.book && activeDepth.fresh ? <div className="scroll">
+                <h4>{symbol} - known best levels</h4><p className="muted">Exchange event: {new Date(activeDepth.book.event_ms).toISOString()}</p>
+                <table><thead><tr><th>Bid price</th><th>Bid quantity</th><th>Ask price</th><th>Ask quantity</th></tr></thead>
+                <tbody>{activeDepth.book.bids.map((bid, i) => <tr key={bid[0]}><td>{bid[0]}</td><td>{bid[1]}</td><td>{activeDepth.book?.asks[i]?.[0] ?? '—'}</td><td>{activeDepth.book?.asks[i]?.[1] ?? '—'}</td></tr>)}</tbody></table>
+              </div> : <p>No fresh sequence-validated order book for {symbol}.</p>}
+            </>}
+          </div>}
+          {coverage?.symbol === symbol && <div><h3>{symbol} - stored candle coverage (last 4 hours)</h3>
+            <p>{coverage.stored_candles} / {coverage.expected_candles} closed candles stored · {coverage.missing_candles} missing.</p>
+            {!coverage.complete_in_window && <p role="status">Incomplete window; missing intervals can include periods before collection started. Do not assume uninterrupted history.</p>}
+            {coverage.missing_ranges.slice(0, 5).map(range => <p className="muted" key={range.start_ms}>{new Date(range.start_ms).toISOString()} to {new Date(range.end_exclusive_ms).toISOString()} (exclusive): {range.missing_candles} missing</p>)}
+          </div>}
+          <h3>{symbol} - recent closed 1-minute candles</h3><p className="muted">Stored candles are in the original quote asset. AUD reference above is indicative only.</p>
           {candles.filter(c => c.symbol === symbol).length === 0 ? <p>No stored candles.</p> :
             <div className="scroll"><table><thead><tr><th>Open time (UTC)</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Base volume</th></tr></thead>
               <tbody>{candles.filter(c => c.symbol === symbol).map(c => <tr key={c.open_ms}><td>{new Date(c.open_ms).toISOString()}</td><td>{c.open}</td><td>{c.high}</td><td>{c.low}</td><td>{c.close}</td><td>{c.volume}</td></tr>)}</tbody>

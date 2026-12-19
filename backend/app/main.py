@@ -10,10 +10,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.db import make_engine, recent_events, record_startup
+from app.market_data.aud_reference import AudReference, KrakenPublicAudSource, recent_rates
+from app.market_data.coverage import candle_coverage
+from app.market_data.depth_feed import DepthFeed
+from app.market_data.depth_storage import recent_depth
 from app.market_data.feed import MarketFeed
 from app.market_data.micro_feed import MicroFeed
 from app.market_data.micro_storage import recent_micro
-from app.market_data.source import BinancePublicSource
+from app.market_data.source import BinancePublicSource, now_ms
 from app.market_data.storage import recent_candles
 
 logger = logging.getLogger(__name__)
@@ -34,6 +38,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config.market_data_stale_seconds, config.micro_retention_hours, config.micro_row_cap,
     )
 
+    depth = DepthFeed(
+        engine, source, config.market_data_symbols, config.depth_data_enabled,
+        config.market_data_stale_seconds, config.depth_retention_hours, config.depth_row_cap,
+    )
+
+    aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         tasks: list[asyncio.Task[None]] = []
@@ -44,6 +55,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(feed.run()))
             if config.micro_data_enabled:
                 tasks.append(asyncio.create_task(micro.run()))
+            if config.depth_data_enabled:
+                tasks.append(asyncio.create_task(depth.run()))
+            if config.aud_reference_enabled:
+                tasks.append(asyncio.create_task(aud.run()))
             yield
         finally:
             for task in tasks:
@@ -115,5 +130,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return recent_micro(engine, symbol, limit, kind)
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="Market data unavailable") from None
+
+    @app.get("/api/market-data/depth/status")
+    async def depth_status() -> dict[str, Any]:
+        return depth.snapshot()
+
+    @app.get("/api/market-data/depth/history")
+    def depth_history(
+        symbol: Annotated[str, Query(pattern=r"^[A-Z0-9]{5,20}$")],
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> list[dict[str, Any]]:
+        try:
+            return recent_depth(engine, symbol, limit)
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Market data unavailable") from None
+
+    @app.get("/api/market-data/coverage")
+    def coverage(
+        symbol: Annotated[str, Query(pattern=r"^[A-Z0-9]{5,20}$")],
+        minutes: Annotated[int, Query(ge=1, le=10_080)] = 240,
+    ) -> dict[str, Any]:
+        try:
+            return candle_coverage(engine, symbol, minutes, now_ms())
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Market data unavailable") from None
+
+    @app.get("/api/market-data/aud/status")
+    async def aud_status() -> dict[str, Any]:
+        return aud.snapshot(feed.snapshot()["symbols"])
+
+    @app.get("/api/market-data/aud/history")
+    def aud_history(
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> list[dict[str, Any]]:
+        try:
+            return recent_rates(engine, limit)
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="AUD reference unavailable") from None
 
     return app
