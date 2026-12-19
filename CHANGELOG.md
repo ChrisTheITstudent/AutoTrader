@@ -1,6 +1,11 @@
 # Changelog
 
-## M2 redundant reference increment (unreleased)
+## M2 streaming redundancy increment (unreleased)
+- Independent public OKX spot aggregate-trade stream alongside Kraken REST; separate metadata, heartbeat/backoff and source-specific provenance.
+- Venue-specific agreement, sticky qualified backup, cross-backup disagreement circuit breaker and safe recovery; never execution failover.
+- Per-venue diagnostics, sampled cache isolation, updated operational soak and fault tests.
+
+## M2 redundant reference increment (accepted via PR #5)
 - Independent public Kraken same-instrument last-trade reference; explicit venue mapping, exact price and timestamp provenance.
 - Bounded agreement-qualified failover, disagreement suppression, expiry and recovery hysteresis.
 - Separate cache, read-only status/history, dashboard indicators, offline PostgreSQL CI test and expanded soak criteria.

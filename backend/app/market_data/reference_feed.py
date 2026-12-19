@@ -3,6 +3,8 @@
 import asyncio
 import logging
 import time
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any, Protocol
 
 from sqlalchemy.engine import Engine
@@ -12,14 +14,13 @@ from app.market_data.kraken_reference import SecondarySource
 from app.market_data.models import FeedError
 from app.market_data.reference_models import (
     AGREEMENT_TTL_MS,
-    MAX_COMPARISON_SKEW_MS,
     PAIRS,
     PRIMARY,
     SECONDARY,
+    TERTIARY,
     PriceObservation,
     ReferenceDecision,
     ReferencePolicy,
-    deviation_bps,
     fresh,
 )
 from app.market_data.reference_storage import save_reference
@@ -116,6 +117,89 @@ class SecondaryWorker:
             await asyncio.sleep(wait)
 
 
+class StreamingSource(Protocol):
+    async def discover(self, symbol: str) -> None: ...
+    def stream(self, symbol: str) -> AsyncGenerator[PriceObservation, None]: ...
+
+
+class StreamingWorker:
+    """A separate fault domain: latest observation in memory, one sampled write/second."""
+
+    def __init__(self, engine: Engine, source: StreamingSource, symbol: str) -> None:
+        self.engine, self.source, self.symbol = engine, source, symbol
+        self.observation: PriceObservation | None = None
+        self.state = "starting"
+        self.error: str | None = None
+        self.failures = 0
+
+    def available(self, current: int, stale_ms: int) -> PriceObservation | None:
+        return (
+            self.observation
+            if self.state == "observing" and fresh(self.observation, current, stale_ms)
+            else None
+        )
+
+    async def accept(self, item: PriceObservation, persist: bool) -> None:
+        if item.source != TERTIARY or item.symbol != self.symbol:
+            raise FeedError("invalid_tertiary_provenance")
+        old = self.observation
+        if old and (
+            item.trade_ms < old.trade_ms or item.trade_id < old.trade_id
+            or (item.trade_id == old.trade_id
+                and (item.price != old.price or item.trade_ms != old.trade_ms))
+        ):
+            raise FeedError("tertiary_trade_regressed")
+        if persist:
+            removed = await asyncio.to_thread(save_reference, self.engine, item)
+            if removed:
+                await audit(
+                    self.engine, "reference.retention_pruned",
+                    {"source": TERTIARY, "symbol": self.symbol, "rows": removed},
+                )
+        if self.state != "observing":
+            await audit(
+                self.engine, "reference.secondary_observing",
+                {"symbol": self.symbol, "source": TERTIARY},
+            )
+        self.observation, self.state, self.error = item, "observing", None
+
+    async def run(self) -> None:
+        delay = float(POLL_SECONDS)
+        while True:
+            wait = float(POLL_SECONDS)
+            try:
+                self.state = "verifying"
+                await self.source.discover(self.symbol)
+                last_saved = -float("inf")
+                # Refresh metadata after a bounded session, even on an otherwise healthy stream.
+                async with asyncio.timeout(METADATA_RECHECK_SECONDS):
+                    async with aclosing(self.source.stream(self.symbol)) as stream:
+                        async for item in stream:
+                            stamp = time.monotonic()
+                            persist = stamp - last_saved >= 1
+                            await self.accept(item, persist)
+                            if persist:
+                                last_saved = stamp
+                            if fresh(item, now_ms(), 15_000):
+                                delay = float(POLL_SECONDS)
+                raise FeedError("okx_stream_closed")
+            except asyncio.CancelledError:
+                self.state = "stopped"
+                raise
+            except Exception as exc:
+                self.state = "reconnecting"
+                self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
+                self.failures += 1
+                wait = max(delay, exc.retry_after if isinstance(exc, FeedError) else 0)
+                await audit(
+                    self.engine, "reference.secondary_retry",
+                    {"source": TERTIARY, "symbol": self.symbol, "reason": self.error,
+                     "retry_seconds": wait},
+                )
+                delay = min(delay * 2, 60)
+            await asyncio.sleep(wait)
+
+
 class RedundantReferenceFeed:
     def __init__(
         self,
@@ -126,6 +210,7 @@ class RedundantReferenceFeed:
         enabled: bool,
         primary_stale_seconds: int,
         max_deviation_bps: int,
+        tertiary: StreamingSource | None = None,
     ) -> None:
         self.engine, self.primary, self.enabled = engine, primary, enabled
         self.symbols = symbols
@@ -135,6 +220,10 @@ class RedundantReferenceFeed:
             symbol: SecondaryWorker(engine, secondary, symbol)
             for symbol in symbols
             if symbol in PAIRS
+        }
+        self.tertiary_workers = {
+            symbol: StreamingWorker(engine, tertiary, symbol)
+            for symbol in symbols if symbol in PAIRS and tertiary is not None
         }
         self.policies = {
             symbol: ReferencePolicy(symbol, self.primary_stale_ms, max_deviation_bps)
@@ -174,13 +263,18 @@ class RedundantReferenceFeed:
         for symbol, policy in self.policies.items():
             worker = self.workers.get(symbol)
             secondary = worker.available(current, self.primary_stale_ms) if worker else None
-            decision = policy.evaluate(current, primaries.get(symbol), secondary)
+            third = self.tertiary_workers.get(symbol)
+            tertiary = third.available(current, self.primary_stale_ms) if third else None
+            decision = policy.evaluate(current, primaries.get(symbol), secondary, tertiary)
             previous = self.decisions.get(symbol)
             self.decisions[symbol] = decision
             self.evaluated_ms[symbol] = current
-            if previous is None or (previous.state, previous.reason) != (
-                decision.state,
-                decision.reason,
+            if previous is None or (
+                previous.state, previous.reason,
+                previous.selected.source if previous.selected else None
+            ) != (
+                decision.state, decision.reason,
+                decision.selected.source if decision.selected else None
             ):
                 self.transitions += 1
                 if decision.state == "fallback" and (
@@ -196,6 +290,9 @@ class RedundantReferenceFeed:
                         "to": decision.state,
                         "reason": decision.reason,
                         "selected_source": decision.selected.source if decision.selected else None,
+                        "previous_source": (
+                            previous.selected.source if previous and previous.selected else None
+                        ),
                         "last_agreement_ms": decision.last_agreement_ms,
                         "divergence_bps": decision.divergence_bps,
                     },
@@ -209,42 +306,51 @@ class RedundantReferenceFeed:
             worker = self.workers.get(symbol)
             secondary = worker.available(current, self.primary_stale_ms) if worker else None
             primary = primaries.get(symbol)
+            third = self.tertiary_workers.get(symbol)
+            tertiary = third.available(current, self.primary_stale_ms) if third else None
+            policy = self.policies[symbol]
+            observations = policy.observations(current, primary, secondary, tertiary)
+            disagreement, _ = policy.compare(observations)
+            current_backups: dict[str, PriceObservation] = {
+                item.source: item for item in observations if item.source != PRIMARY
+            }
             decision = self.decisions.get(symbol)
-            # GET requests don't mutate selection state; fail closed if worker/evaluator stalls.
-            valid = bool(
-                self.enabled
-                and decision
-                and decision.selected
+            # GET requests do not mutate policy; invalidate on any new disagreement or outage.
+            evaluation_fresh = (
+                symbol in self.evaluated_ms
                 and 0 <= current - self.evaluated_ms[symbol] <= DECISION_MAX_AGE_MS
-                and fresh(decision.selected, current, self.primary_stale_ms)
+            )
+            valid = bool(
+                self.enabled and decision and decision.selected and evaluation_fresh
+                and not disagreement and fresh(decision.selected, current, self.primary_stale_ms)
                 and (
                     (decision.selected.source == PRIMARY and primary is not None)
                     or (
-                        decision.selected.source == SECONDARY
-                        and secondary is not None
-                        and decision.last_agreement_ms is not None
-                        and 0 <= current - decision.last_agreement_ms <= AGREEMENT_TTL_MS
+                        policy.eligible(current, current_backups.get(decision.selected.source))
+                        and policy.eligible(current, decision.selected)
                     )
                 )
             )
-            if (
-                valid
-                and primary
-                and secondary
-                and (
-                    abs(primary.trade_ms - secondary.trade_ms) <= MAX_COMPARISON_SKEW_MS
-                    and deviation_bps(primary.price, secondary.price) > self.max_deviation_bps
-                )
-            ):
-                valid = False
-            if valid and decision and decision.selected and decision.selected.source == SECONDARY:
-                anchor = self.policies[symbol].anchor_price
-                if (
-                    not secondary
-                    or not anchor
-                    or (deviation_bps(anchor, secondary.price) > self.max_deviation_bps)
-                ):
-                    valid = False
+            backup_venues = []
+            for source, venue in ((SECONDARY, worker), (TERTIARY, third)):
+                if venue is None:
+                    continue
+                sample = venue.observation
+                anchor = policy.agreements.get(source)
+                backup_venues.append({
+                    "source": source,
+                    "state": venue.state if self.enabled else "disabled",
+                    "fresh": source in current_backups and self.enabled,
+                    "eligible": self.enabled and evaluation_fresh and not disagreement
+                    and policy.eligible(current, current_backups.get(source)),
+                    "last_agreement_ms": anchor[0] if anchor else None,
+                    "trade_ms": sample.trade_ms if sample else None,
+                    "received_ms": sample.received_ms if sample else None,
+                    "price": sample.price if sample else None,
+                    "venue_symbol": sample.venue_symbol if sample else None,
+                    "failures": venue.failures,
+                    "error": venue.error,
+                })
             if not self.enabled:
                 state, reason = "disabled", "opt_in_required"
             elif decision is None:
@@ -261,6 +367,8 @@ class RedundantReferenceFeed:
                     "selected": decision.public()["selected"] if valid and decision else None,
                     "primary_fresh": primary is not None,
                     "secondary_fresh": secondary is not None,
+                    "backup_ready": any(item["eligible"] for item in backup_venues),
+                    "backup_venues": backup_venues,
                     "secondary": worker.observation
                     and {
                         "source": worker.observation.source,
@@ -282,6 +390,7 @@ class RedundantReferenceFeed:
             "enabled": self.enabled,
             "reference_available": self.enabled
             and all(item["selected"] is not None for item in data),
+            "redundancy_ready": self.enabled and all(item["backup_ready"] for item in data),
             "execution_data_available_from_fallback": False,
             "max_deviation_bps": self.max_deviation_bps,
             "agreement_ttl_seconds": AGREEMENT_TTL_MS // 1000,
@@ -310,3 +419,5 @@ class RedundantReferenceFeed:
             group.create_task(self.evaluate_forever())
             for worker in self.workers.values():
                 group.create_task(worker.run())
+            for stream_worker in self.tertiary_workers.values():
+                group.create_task(stream_worker.run())

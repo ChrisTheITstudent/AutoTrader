@@ -1,6 +1,6 @@
 # M2 infrastructure acceptance matrix
 
-M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. Owner approved merge of PR #4; PR #5 is a candidate, not approved.
+M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PR #5 accepted; PR #6 streaming backup candidate, not approved.
 
 | Gate | Current evidence / remaining task |
 |---|---|
@@ -8,10 +8,10 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 | Higher-resolution trade and top-of-book collection | Accepted #3. Aggregate trades and sampled quotes, not individual executions. |
 | Sequence-validated depth and resync | Accepted #4. Known-region sampled top-20, not full raw depth archive. |
 | Stored candle coverage and native quote/AUD provenance | Accepted #4. Reference is indicative, not a conversion. |
-| Independent same-instrument provider | #5 candidate; verify instrument identity, freshness, provenance, retention. |
-| Failover / recovery / disagreement | #5 candidate; deterministic simulated faults and stale/recovery tests; always reference-only, never venue execution substitution. |
-| Migrated SQLite and PostgreSQL persistence, offline CI | #5 local tests and remote CI must pass; migration 0006 tested against existing schema. |
-| Operational runtime and redundancy readiness | Run 30-minute public-only soak on owner Windows/network; 95% poll health for each component, including secondary ready; if unmet, investigate without lowering safety thresholds. |
+| Independent same-instrument provider | #5 accepted; #6 adds OKX spot stream, per-venue qualification, source-specific cache. |
+| Failover / recovery / disagreement | #5 accepted; #6 adds independently qualified backups, backup loss/switch, reconnect, cross-backup disagreement tests; always reference-only, never venue execution substitution. |
+| Migrated SQLite and PostgreSQL persistence, offline CI | Migration 0006 accepted via #5; #6 uses existing schema, local/remote CI gate tests source isolation. |
+| Operational runtime and redundancy readiness | Run 30-minute public-only soak on owner Windows/network; 95% poll health for each component, including at least one explicitly qualified backup for every configured symbol; individual venue metrics are diagnostic; if unmet, investigate without lowering safety thresholds. |
 | Archive and replay expectations | Sampled/bounded archives are not complete. Specify raw archival coverage needed for backtest and replay before declaring scalp-ready; no complete tick/depth history claim. |
 | Broader provider and market coverage | Other quote currencies, ASX/US shares, ETFs, commodities, forex planned under M12; no coverage claim for them. |
 | Audit and production hardening | Lifecycle audit events exist; tamper evidence, backup restoration, authentication and operational monitoring remain future M11 requirements. |

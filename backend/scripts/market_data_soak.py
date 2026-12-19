@@ -31,11 +31,13 @@ def collect(client: TestClient) -> dict[str, Any]:
         raise RuntimeError("Reference execution safeguard failed")
     return {
         "reference": bool(reference["reference_available"]),
-        "secondary_ready": all(
-            item["secondary_fresh"] and item["last_agreement_ms"] is not None
-            and 0 <= time.time() * 1000 - item["last_agreement_ms"]
-            <= reference["agreement_ttl_seconds"] * 1000
-            and item["state"] == "primary"
+        "secondary_ready": bool(reference["redundancy_ready"]),
+        "kraken_ready": all(
+            any(v["source"] == "kraken_spot" and v["eligible"] for v in item["backup_venues"])
+            for item in reference["symbols"]
+        ),
+        "okx_ready": all(
+            any(v["source"] == "okx_spot" and v["eligible"] for v in item["backup_venues"])
             for item in reference["symbols"]
         ),
         "reference_fallback_entries": reference["fallback_entries_this_run"],
@@ -51,6 +53,17 @@ def collect(client: TestClient) -> dict[str, Any]:
         "depth_sequence_gaps": sum(item["sequence_gaps_this_run"] for item in depth["symbols"]),
         "unrepaired_trade_gaps": micro["unrepaired_gaps_this_run"],
     }
+
+
+def temporary_db_bytes(directory: Path) -> int:
+    total = 0
+    for path in directory.glob("soak.db*"):
+        try:
+            total += path.stat().st_size
+        except FileNotFoundError:
+            # SQLite can delete its transient journal between glob and stat.
+            continue
+    return total
 
 
 def main() -> int:
@@ -87,28 +100,27 @@ def main() -> int:
                     break
                 time.sleep(2)
             started, cpu_started = time.monotonic(), time.process_time()
-            healthy = dict.fromkeys(components, 0)
+            measured = (*components, "kraken_ready", "okx_ready")
+            healthy = dict.fromkeys(measured, 0)
             polls = 0
             peak_db_bytes = 0
             while time.monotonic() - started < args.seconds:
                 latest = collect(client)
                 polls += 1
-                for name in components:
+                for name in measured:
                     healthy[name] += int(latest[name])
-                peak_db_bytes = max(peak_db_bytes, sum(
-                    path.stat().st_size for path in Path(tmp).glob("soak.db*")
-                ))
+                peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
                 time.sleep(2)
             elapsed = time.monotonic() - started
             pct = {name: round(count / polls * 100, 2) for name, count in healthy.items()}
-            passed = warmed and all(value >= 95 for value in pct.values())
+            passed = warmed and all(pct[name] >= 95 for name in components)
             result = {
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
                 "peak_temporary_sqlite_bytes": peak_db_bytes,
                 "final_quality_counters": {
-                    key: value for key, value in latest.items() if key not in components
+                    key: value for key, value in latest.items() if key not in measured
                 },
                 "live_execution_enabled": False,
                 "note": "Public-only temporary data; poll-based health, not continuous proof.",
