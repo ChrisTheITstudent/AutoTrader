@@ -86,9 +86,10 @@ function App() {
             <button onClick={() => setSymbol(item.symbol)}>Show history</button>
           </div>)}</div>
           {aud && <div><h3>Indicative AUD reference</h3>
-            <p>{aud.enabled ? aud.fresh && aud.rate ? `1 USDT ≈ ${formatAud(aud.rate.aud_per_usdt)} · Kraken public last trade` : aud.state : 'Disabled by default'}</p>
+            <p>{aud.enabled ? aud.fresh && aud.selected_aud_per_usdt ? `1 USDT ≈ ${aud.selected_aud_per_usdt} AUD · Kraken ${aud.basis === 'last_trade' ? 'last trade' : 'bid/ask midpoint (indicative only)'}` : aud.state : 'Disabled by default'}</p>
             {aud.last_error && <p role="status">{aud.last_error}</p>}
-            {aud.enabled && aud.fresh && aud.rate && <p className="muted">Exchange trade: {new Date(aud.rate.trade_ms).toISOString()}</p>}
+            {aud.enabled && aud.selected_event_ms !== null && <p className="muted">Exchange time {new Date(aud.selected_event_ms).toISOString()}</p>}
+            {aud.enabled && <p className="muted">Last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state}</p>}
             {aud.enabled && <ul>{aud.symbols.map(item => <li key={item.symbol}>{item.symbol}: {item.indicative_aud === null ? 'Unavailable (stale or unsupported reference)' : formatAud(item.indicative_aud)}</li>)}</ul>}
             <p className="muted">Cross-venue approximation, not a tradable price or broker conversion rate. Suppressed when either input is stale.</p>
           </div>}

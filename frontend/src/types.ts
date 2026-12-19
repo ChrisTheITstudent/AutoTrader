@@ -52,6 +52,9 @@ export type CandleCoverage = {
 };
 
 export type AudReference = {
+  basis: 'last_trade' | 'quote_midpoint' | 'disagreement' | 'unavailable';
+  selected_aud_per_usdt: string | null; selected_event_ms: number | null;
+  trade_fresh: boolean; quote_fresh: boolean; quote_state: string;
   enabled: boolean; fresh: boolean; state: string; last_error: string | null;
   source: string; pair: string; rate: { aud_per_usdt: string; trade_ms: number; received_ms: number } | null;
   symbols: Array<{ symbol: string; indicative_aud: string | null; price_event_ms: number | null }>;

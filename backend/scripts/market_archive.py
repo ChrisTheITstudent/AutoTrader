@@ -26,6 +26,8 @@ def main() -> int:
     for name in ("verify", "replay"):
         cmd = commands.add_parser(name)
         cmd.add_argument("path", type=Path)
+        if name == "verify":
+            cmd.add_argument("--require-full-minutes", action="store_true")
         if name == "replay":
             cmd.add_argument("--through-ms", type=int)
     args = parser.parse_args()
@@ -47,6 +49,8 @@ def main() -> int:
                     print(json.dumps(event, sort_keys=True, separators=(",", ":")))
                 return 0
         print(json.dumps(info, sort_keys=True, indent=2))
+        if args.action == "verify" and args.require_full_minutes:
+            return 0 if info["full_minutes_complete"] is True else 1
         return 0
     except FileExistsError:
         print("Destination already exists. Choose a new path.", file=sys.stderr)

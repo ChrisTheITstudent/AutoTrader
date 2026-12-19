@@ -52,6 +52,8 @@ The new higher-resolution cache automatically removes aged/excess rows (default 
 
 With primary collection enabled, optionally set `AUTOTRADER_DEPTH_DATA_ENABLED=true` and/or `AUTOTRADER_AUD_REFERENCE_ENABLED=true` (PowerShell: `$env:AUTOTRADER_DEPTH_DATA_ENABLED = "true"`, `$env:AUTOTRADER_AUD_REFERENCE_ENABLED = "true"`; Compose: local `.env`). Defaults false. Depth is the known region of a sequence-validated snapshot, not the full exchange book; sample top 20 every approximately five seconds. Retention targets `AUTOTRADER_DEPTH_RETENTION_HOURS` (default 24) and `AUTOTRADER_DEPTH_ROW_CAP` (10,000). The AUD reference uses Kraken public USDT/AUD recent trade data, an indicative cross-venue approximation for BTCUSDT/ETHUSDT only, suppressed when either input is stale. No account or trade access.
 
+Run Alembic through 0007 before starting the updated service. With AUD and market data enabled, set `AUTOTRADER_AUD_QUOTE_ENABLED=true` to opt into Kraken public USDT/AUD bid and ask sampling. The default is off. The dashboard prefers a recent trade, labels any midpoint fallback and suppresses conflicting inputs. Use `basis`, `selected_aud_per_usdt` and `selected_event_ms` together. The original `rate` holds trade data only. Check `trade_fresh` before using it. The [archive guide](docs/milestones/M2_REPLAY.md) documents strict coverage checks and manual repair.
+
 Read-only endpoints:
 - `GET /api/market-data/depth/status`
 - `GET /api/market-data/depth/history?symbol=BTCUSDT&limit=20`

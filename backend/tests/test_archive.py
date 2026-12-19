@@ -228,3 +228,42 @@ def test_invalid_depth_never_replayed(engine: Engine):
     save_depth(engine, sample, TS + 2)
     with pytest.raises(ValueError):
         capture(engine, SYM, TS, TS + 3)
+
+
+def test_quote_archive_bounds_and_provenance(engine: Engine) -> None:
+    from app.market_data.aud_quote import AudQuote, save_quote
+
+    quote = AudQuote(TS, TS + 5, "1.5", "1.501", "10", "3")
+    save_quote(engine, quote)
+    save_quote(engine, quote)
+    with pytest.raises(ValueError, match="No symbol"):
+        capture(engine, SYM, TS, TS + 10)
+    save_micro(engine, [trade(1, TS + 1)], [])
+    assert inspect(capture(engine, SYM, TS, TS + 5))["format"] == archive.FORMAT
+    raw = capture(engine, SYM, TS, TS + 10)
+    info = inspect(raw)
+    assert info["format"] == archive.QUOTE_FORMAT
+    assert info["full_minutes_complete"] is None
+    assert info["counts"]["kraken_spot/aud_quote"] == 1
+    assert len(list(replay(raw, through_ms=TS + 4))) == 1
+    assert list(replay(raw))[-1]["data"]["ask"] == "1.501"
+    assert info["availability_spans"]["kraken_spot/aud_quote"]["leading_ms"] == 5
+
+
+def test_strict_closed_minutes(engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    from scripts.market_archive import main
+
+    monkeypatch.setattr("app.market_data.storage.time.time_ns", lambda: (TS + 120001) * 1000000)
+    save_closed(engine, [
+        Candle(SYM, TS + 60000, TS + 119999, "1", "2", "1", "2", "1", "1", 2, True)
+    ])
+    path = tmp_path / "window.atmarket"
+    monkeypatch.setattr("sys.argv", ["archive", "verify", str(path), "--require-full-minutes"])
+    path.write_bytes(capture(engine, SYM, TS, TS + 180000))
+    info = inspect(path.read_bytes())
+    assert info["missing_internal_minutes"] == 0
+    assert info["missing_open_ms"] == [TS, TS + 120000]
+    assert main() == 1
+    path.write_bytes(capture(engine, SYM, TS + 1, TS + 179999))
+    assert inspect(path.read_bytes())["expected_full_minutes"] == 1
+    assert main() == 0

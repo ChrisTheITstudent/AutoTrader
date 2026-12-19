@@ -48,7 +48,12 @@ def collect(client: TestClient) -> dict[str, Any]:
         "candles": bool(candles["connected"]),
         "micro": bool(micro["connected"]),
         "depth": bool(depth["connected"]),
-        "aud": bool(aud["fresh"] and all(
+        "aud_trade": bool(aud["basis"] == "last_trade" and len(aud["symbols"]) == 2 and all(
+            item["indicative_aud"] is not None for item in aud["symbols"]
+        )),
+        "aud_quote": aud["quote_fresh"],
+        "midpoint_selected": aud["basis"] == "quote_midpoint",
+        "aud": bool(aud["fresh"] and len(aud["symbols"]) == 2 and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
         "candle_gap_flag": candles["history_gap_detected"],
@@ -114,6 +119,7 @@ def main() -> int:
             "AUTOTRADER_MARKET_DATA_ENABLED": "true",
             "AUTOTRADER_MICRO_DATA_ENABLED": "true",
             "AUTOTRADER_DEPTH_DATA_ENABLED": "true",
+            "AUTOTRADER_AUD_QUOTE_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
             "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
@@ -134,7 +140,8 @@ def main() -> int:
                     break
                 time.sleep(2)
             started, cpu_started = time.monotonic(), time.process_time()
-            measured = (*components, "kraken_ready", "okx_ready")
+            measured = (*components, "kraken_ready", "okx_ready", "aud_trade", "aud_quote")
+            midpoint_polls = 0
             healthy = dict.fromkeys(measured, 0)
             streak = dict.fromkeys(measured, 0)
             longest = dict.fromkeys(measured, 0)
@@ -147,6 +154,7 @@ def main() -> int:
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
+                midpoint_polls += int(latest["midpoint_selected"])
                 for name in measured:
                     healthy[name] += int(latest[name])
                     streak[name] = 0 if latest[name] else streak[name] + 1
@@ -160,6 +168,8 @@ def main() -> int:
             passed = passed and sampling_ok
             result = {
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
+                "midpoint_selected_polls": midpoint_polls,
+                "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
                 "peak_temporary_sqlite_bytes": peak_db_bytes,
@@ -179,12 +189,14 @@ def main() -> int:
         reports = check_archives(settings, Path(tmp), max(capture_start, end - 3_600_000), end)
         result["archive_replay"] = reports
         result["archive_quality_passed"] = all(
-            item["verified"] and item["streams_present"]
+            item["verified"] and item["streams_present"] and not item["missing_open_ms"]
+            and "kraken_spot/aud_quote" in item["counts"]
             and item["missing_internal_trade_ids"] == 0 and item["missing_internal_minutes"] == 0
             for item in reports.values()
         )
         result["passed"] = (
             passed and result["archive_quality_passed"] and not latest["candle_gap_flag"]
+            and result["trade_only_aud_gate_passed"]
             and latest["unrepaired_trade_gaps"] == 0
         )
         print(json.dumps(result, indent=2))

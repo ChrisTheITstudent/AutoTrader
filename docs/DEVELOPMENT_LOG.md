@@ -65,3 +65,10 @@
 - Found an OKX planned refresh previously counted as an outage. Refresh now starts on an active stream within 30 seconds of expiry. Rejection or missed deadline still closes the worker session. Added positive and negative tests.
 - Extended soak diagnostics with polling coverage, outage streaks, per-symbol archive round trips and quality checks. Launched separate developer baseline and candidate endurance runs in disposable SQLite databases. Final figures and CI recorded on the PR. Windows owner-host validation and raw order book history remain open.
 - Local validation passed 113 backend tests, Ruff, mypy, frontend test and build. Added PostgreSQL archive replay and deterministic capture checks to CI. No live trading, simulated execution, account access, paid services or learning enabled.
+
+## 2026-12-20 - AUD reference and historical completeness
+
+- Revalidated approved PR #7 head 9dd1cb5cd8f74f1850afc4e3ca826753c37b057d, recorded review and three successful jobs of run 50532784516. Merged using the approved SHA as 39de3512f807cc7ae585650829b6ced36174c59e.
+- Sparse USDT/AUD trades motivated a separate optional bid/ask feed. Preserved trade freshness limits and the trade-only operational gate. Added status provenance, sampled transition auditing, bounded SQL retention and dashboard labels. Fixed invalidation timing so socket closure cannot leave quotes active during the close handshake.
+- Added strict leading, interior and trailing minute checks, observation spans, v1 and v2 replay and an audited missing-minute repair command. A temporary SQLite public BTCUSDT repair recovered 60 of 60 missing minutes. Offline tests cover invalid pages, no overwrite, idempotency and delayed availability.
+- Local Python 3.12 passed Ruff, strict mypy, 131 tests and migration 0006 to 0007, schema comparison, rollback and re-upgrade. The existing FastAPI TestClient deprecation warning remains. Frontend unit test and production build passed. Extended PostgreSQL CI to replay distinct quote and trade events. Developer endurance evidence belongs on the PR. Owner Windows verification remains open. Execution and learning stay disabled.
