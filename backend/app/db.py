@@ -111,18 +111,37 @@ class MarketAudReference(Base):
     aud_per_usdt: Mapped[str] = mapped_column(String(43))
 
 
+class MarketVenueReference(Base):
+    __tablename__ = "market_venue_references"
+    __table_args__ = (Index("ix_market_venue_reference_time", "source", "symbol", "trade_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    trade_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    venue_symbol: Mapped[str] = mapped_column(String(20))
+    base_asset: Mapped[str] = mapped_column(String(12))
+    quote_asset: Mapped[str] = mapped_column(String(12))
+    kind: Mapped[str] = mapped_column(String(20))
+    trade_ms: Mapped[int] = mapped_column(BigInteger)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    price: Mapped[str] = mapped_column(String(43))
+
+
 def make_engine(url: str) -> Engine:
     if url in ("sqlite://", "sqlite:///:memory:"):
-        return create_engine(url, connect_args={"check_same_thread": False},
-                             poolclass=StaticPool)
+        return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
     return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 def record_event(engine: Engine, event_type: str, details: dict[str, Any]) -> None:
     with Session(engine) as session, session.begin():
-        session.add(AuditEvent(
-            occurred_at=datetime.now(UTC), event_type=event_type, details=details,
-        ))
+        session.add(
+            AuditEvent(
+                occurred_at=datetime.now(UTC),
+                event_type=event_type,
+                details=details,
+            )
+        )
 
 
 def record_startup(engine: Engine) -> None:
@@ -137,6 +156,12 @@ def recent_events(engine: Engine, limit: int) -> list[dict[str, Any]]:
             timestamp = event.occurred_at
             if timestamp.tzinfo is None:  # SQLite stores naive UTC timestamps.
                 timestamp = timestamp.replace(tzinfo=UTC)
-            result.append({"id": event.id, "occurred_at": timestamp.isoformat(),
-                           "event_type": event.event_type, "details": event.details})
+            result.append(
+                {
+                    "id": event.id,
+                    "occurred_at": timestamp.isoformat(),
+                    "event_type": event.event_type,
+                    "details": event.details,
+                }
+            )
         return result

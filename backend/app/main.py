@@ -15,8 +15,11 @@ from app.market_data.coverage import candle_coverage
 from app.market_data.depth_feed import DepthFeed
 from app.market_data.depth_storage import recent_depth
 from app.market_data.feed import MarketFeed
+from app.market_data.kraken_reference import KrakenPublicPriceSource
 from app.market_data.micro_feed import MicroFeed
 from app.market_data.micro_storage import recent_micro
+from app.market_data.reference_feed import RedundantReferenceFeed
+from app.market_data.reference_storage import reference_history
 from app.market_data.source import BinancePublicSource, now_ms
 from app.market_data.storage import recent_candles
 
@@ -28,22 +31,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = make_engine(config.database_url)
     source = BinancePublicSource()
     feed = MarketFeed(
-        engine, source, config.market_data_symbols,
-        config.market_data_enabled, config.market_data_history_limit,
+        engine,
+        source,
+        config.market_data_symbols,
+        config.market_data_enabled,
+        config.market_data_history_limit,
         config.market_data_stale_seconds,
     )
 
     micro = MicroFeed(
-        engine, source, config.market_data_symbols, config.micro_data_enabled,
-        config.market_data_stale_seconds, config.micro_retention_hours, config.micro_row_cap,
+        engine,
+        source,
+        config.market_data_symbols,
+        config.micro_data_enabled,
+        config.market_data_stale_seconds,
+        config.micro_retention_hours,
+        config.micro_row_cap,
     )
 
     depth = DepthFeed(
-        engine, source, config.market_data_symbols, config.depth_data_enabled,
-        config.market_data_stale_seconds, config.depth_retention_hours, config.depth_row_cap,
+        engine,
+        source,
+        config.market_data_symbols,
+        config.depth_data_enabled,
+        config.market_data_stale_seconds,
+        config.depth_retention_hours,
+        config.depth_row_cap,
     )
 
     aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled)
+
+    reference = RedundantReferenceFeed(
+        engine,
+        micro,
+        KrakenPublicPriceSource(),
+        config.market_data_symbols,
+        config.redundant_reference_enabled,
+        config.market_data_stale_seconds,
+        config.reference_max_deviation_bps,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -59,6 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(depth.run()))
             if config.aud_reference_enabled:
                 tasks.append(asyncio.create_task(aud.run()))
+            if config.redundant_reference_enabled:
+                tasks.append(asyncio.create_task(reference.run()))
             yield
         finally:
             for task in tasks:
@@ -167,5 +195,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return recent_rates(engine, limit)
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="AUD reference unavailable") from None
+
+    @app.get("/api/market-data/reference/status")
+    async def reference_status() -> dict[str, Any]:
+        return reference.snapshot()
+
+    @app.get("/api/market-data/reference/history")
+    def secondary_history(
+        symbol: Annotated[str, Query(pattern=r"^[A-Z0-9]{5,20}$")],
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> list[dict[str, Any]]:
+        try:
+            return reference_history(engine, symbol, limit)
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Reference history unavailable") from None
 
     return app

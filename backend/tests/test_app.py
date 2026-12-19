@@ -20,6 +20,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("AUTOTRADER_MICRO_DATA_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_DEPTH_DATA_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_AUD_REFERENCE_ENABLED", "false")
+    monkeypatch.setenv("AUTOTRADER_REDUNDANT_REFERENCE_ENABLED", "false")
     monkeypatch.setenv("AUTOTRADER_STARTING_CAPITAL_AUD", "50.00")
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(config, "head")
@@ -118,3 +119,15 @@ def test_aud_reference_disabled_and_read_only(client: TestClient) -> None:
     assert client.get("/api/market-data/aud/history").json() == []
     assert client.get("/api/market-data/aud/history?limit=101").status_code == 422
     assert client.post("/api/market-data/aud/history", json={}).status_code == 405
+
+
+def test_redundant_reference_disabled_and_read_only(client: TestClient) -> None:
+    status = client.get("/api/market-data/reference/status").json()
+    assert status["enabled"] is False and status["reference_available"] is False
+    assert status["execution_data_available_from_fallback"] is False
+    assert all(item["selected"] is None for item in status["symbols"])
+    assert client.get("/api/market-data/reference/history?symbol=BTCUSDT").json() == []
+    response = client.get("/api/market-data/reference/history?symbol=BTCUSDT&limit=101")
+    assert response.status_code == 422
+    response = client.post("/api/market-data/reference/history?symbol=BTCUSDT", json={})
+    assert response.status_code == 405

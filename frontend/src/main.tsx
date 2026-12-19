@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Audit, AudReference, Candle, CandleCoverage, DepthFeed, MarketFeed, MicroFeed, Status } from './types';
+import type { Audit, AudReference, Candle, CandleCoverage, DepthFeed, MarketFeed, MicroFeed, ReferenceFeed, Status } from './types';
 import { formatAud } from './format';
 import './style.css';
 
@@ -27,6 +27,7 @@ function App() {
   const [micro, setMicro] = useState<MicroFeed>();
   const [depth, setDepth] = useState<DepthFeed>();
   const [aud, setAud] = useState<AudReference>();
+  const [reference, setReference] = useState<ReferenceFeed>();
   const [coverage, setCoverage] = useState<CandleCoverage>();
   const [candles, setCandles] = useState<Candle[]>([]);
   const [symbol, setSymbol] = useState('BTCUSDT');
@@ -40,7 +41,7 @@ function App() {
       if (loading) return;
       loading = true;
       try {
-        const [s, a, f, c, m, d, fx, q] = await Promise.all([
+        const [s, a, f, c, m, d, fx, q, r] = await Promise.all([
           read<Status>('/api/status', controller.signal), read<Audit[]>('/api/audit', controller.signal),
           read<MarketFeed>('/api/market-data/status', controller.signal),
           read<Candle[]>(`/api/market-data/candles?symbol=${encodeURIComponent(symbol)}&limit=20`, controller.signal),
@@ -48,10 +49,11 @@ function App() {
           read<DepthFeed>('/api/market-data/depth/status', controller.signal),
           read<AudReference>('/api/market-data/aud/status', controller.signal),
           read<CandleCoverage>(`/api/market-data/coverage?symbol=${encodeURIComponent(symbol)}&minutes=240`, controller.signal),
+          read<ReferenceFeed>('/api/market-data/reference/status', controller.signal),
         ]);
-        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setDepth(d); setCoverage(q); setAud(fx); setError(''); }
+        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setDepth(d); setCoverage(q); setAud(fx); setReference(r); setError(''); }
       } catch {
-        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); setMicro(undefined); setDepth(undefined); setCoverage(undefined); setAud(undefined); }
+        if (!controller.signal.aborted) { setError('API unavailable. Displayed data may be stale.'); setFeed(undefined); setMicro(undefined); setDepth(undefined); setCoverage(undefined); setAud(undefined); setReference(undefined); }
       } finally { loading = false; }
     }
     void load();
@@ -89,6 +91,20 @@ function App() {
             {aud.enabled && aud.fresh && aud.rate && <p className="muted">Exchange trade: {new Date(aud.rate.trade_ms).toISOString()}</p>}
             {aud.enabled && <ul>{aud.symbols.map(item => <li key={item.symbol}>{item.symbol}: {item.indicative_aud === null ? 'Unavailable (stale or unsupported reference)' : formatAud(item.indicative_aud)}</li>)}</ul>}
             <p className="muted">Cross-venue approximation, not a tradable price or broker conversion rate. Suppressed when either input is stale.</p>
+          </div>}
+          {reference && <div><h3>Independent price reference</h3>
+            <p>{reference.enabled ? reference.reference_available ? 'References available' : 'Not all references available' : 'Disabled by default'}</p>
+            <p className="muted">Reference only, never an execution price. Kraken fallback does not replace Binance candles, trades, quotes or depth.</p>
+            {reference.enabled && <>
+              <p>Maximum deviation: {reference.max_deviation_bps} bps · Fallback entries: {reference.fallback_entries_this_run}</p>
+              <div className="grid">{reference.symbols.map(item => <div key={item.symbol}>
+                <h4>{item.symbol}</h4><p>{item.state} · {item.reason.replaceAll('_', ' ')}</p>
+                {item.selected && <p>{item.selected.price} {item.selected.quote_asset} · {item.selected.source} ({item.selected.venue_symbol}) · {new Date(item.selected.trade_ms).toISOString()}</p>}
+                <p>Binance: {item.primary_fresh ? 'Fresh' : 'Not fresh'} · Kraken: {item.secondary_fresh ? 'Fresh' : item.secondary_state}</p>
+                <p className="muted">Last agreement: {item.last_agreement_ms === null ? 'None' : new Date(item.last_agreement_ms).toISOString()} · Difference: {item.divergence_bps ?? 'Unavailable'} bps</p>
+                {item.secondary_error && <p role="status">Kraken issue: {item.secondary_error}</p>}
+              </div>)}</div>
+            </>}
           </div>}
           {micro && <div><h3>Higher-resolution market data</h3>
             <p>{micro.enabled ? micro.state : 'Disabled by default'} · Reconnects: {micro.reconnects}</p>
