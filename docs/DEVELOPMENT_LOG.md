@@ -111,3 +111,9 @@
 - Additional direct trade checks returned invalid pair or missing product responses from Bitget, Luno, Gate, Bitstamp and Coinbase. Gemini returned no trades and Bybit was inaccessible. No new source qualified from those responses.
 - Added optional, flushed local minute checkpoints and separate counts for transport health, trade freshness, backup selections and missing coverage. No credentials, migrations, fee changes, risk changes or execution. No change to the Windows acceptance decision.
 - Ruff, strict mypy and 200 backend tests passed. The existing FastAPI TestClient warning remains. Record the new public developer run on the follow-up PR. Windows acceptance remains open.
+
+## 20 December 2026 (Brisbane) - PR #11 merge and PR #12 verification
+
+- Rechecked owner-approved a72deecf476d4fb1d5afd057d13a0ab73837c904 against db8b5b94ba469a742908aee0910bdbd25e52eeff, the recorded self-review and original successful run 50561503010. Merged as 407a32cddece5e0c3878a6477afe839f5e9b7494. Retargeted PR #12 to main.
+- The first complete Linux run on 86c10e013a6db21de796e915d34bf31c92bfa222 passed with 1,742/1,790 trade-backed AUD polls, 24/24 reference drills and verified BTC and ETH replay. Two five-minute windows fell below 95%. No change to thresholds. Started a separate hour using the same collector. Keep results separate on #12.
+- Enabled journaling in the Windows wrapper and independently reconciled AUD outcome, venue freshness, selection and observation totals. Verified the earlier complete report against the new reconciliation function. Local Ruff, strict mypy and 207 tests passed. Windows tests simulate the host and subprocesses. A real clean Windows run on merged main is still required.

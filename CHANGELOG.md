@@ -4,7 +4,7 @@
 
 - Classify gaps in trade-backed AUD coverage and optionally preserve local minute checkpoints for interrupted developer checks.
 
-## M2 AUD trade detection (unreleased)
+## M2 AUD trade detection (PR #11)
 
 - Add an optional Kraken trade stream, cross-transport identity checks and first-receipt measurements. Show matched latency and connection state on the dashboard.
 - Add OKX to opt-in public AUD venues. Reconcile transport counts and five-minute coverage in owner verification.
