@@ -1,6 +1,11 @@
 # Changelog
 
-## M2 independent AUD reference trades (unreleased)
+## M2 AUD trade detection (unreleased)
+
+- Add an optional Kraken trade stream, cross-transport identity checks and first-receipt measurements. Show matched latency and connection state on the dashboard.
+- Add OKX to opt-in public AUD venues. Reconcile transport counts and five-minute coverage in owner verification.
+
+## M2 independent AUD reference trades (PR #10)
 
 - Opt into three additional public USDT/AUD venues, display provenance and suppress unsupported or conflicting prices.
 - Preserve native trade identities in migration 0008 and v3 archives. Continue reading v1 and v2.

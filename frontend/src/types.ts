@@ -51,9 +51,16 @@ export type CandleCoverage = {
   missing_ranges: Array<{ start_ms: number; end_exclusive_ms: number; missing_candles: number }>;
 };
 
-export type AudVenue = 'kraken_spot' | 'btc_markets' | 'independent_reserve' | 'coinjar';
+export type AudVenue = 'kraken_spot' | 'btc_markets' | 'independent_reserve' | 'coinjar' | 'okx_spot';
 
 export type AudReference = {
+  stream_state: string;
+  trade_transport: 'rest' | 'stream' | null;
+  detection: {
+    updates: number; matched: number; stream_first: number;
+    stream_age_p50_ms: number | null; stream_age_p95_ms: number | null;
+    rest_minus_stream_p50_ms: number | null;
+  };
   selected_source: AudVenue | null;
   venues: Array<{
     source: AudVenue; state: string; fresh: boolean; last_error: string | null;

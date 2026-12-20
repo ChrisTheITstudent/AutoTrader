@@ -2,7 +2,8 @@
 import asyncio
 import json
 import logging
-from dataclasses import asdict, dataclass
+from contextlib import aclosing
+from dataclasses import asdict
 from decimal import Decimal, InvalidOperation, localcontext
 from typing import Any, Protocol
 
@@ -15,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.db import MarketAudReference, record_event
 from app.market_data.aud_quote import MAX_AGE, QuoteFeed
+from app.market_data.aud_stream import AudRate as AudRate
+from app.market_data.aud_stream import Detection, same_trade, stream_trades
 from app.market_data.aud_venues import (
     MAX_RECEIPT_AGE_MS,
     MAX_TRADE_AGE_MS,
@@ -32,14 +35,6 @@ FX_PAIR = "USDTAUD"
 RETENTION_MS = 7 * 24 * 3_600_000
 ROW_CAP = 10_000
 SUPPORTED_SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT"))
-
-
-@dataclass(frozen=True, slots=True)
-class AudRate:
-    trade_id: int
-    trade_ms: int
-    received_ms: int
-    aud_per_usdt: str
 
 
 def parse_aud_reference(payload: Any, received_ms: int) -> AudRate:
@@ -100,6 +95,11 @@ def save_rate(engine: Engine, rate: AudRate) -> None:
         session.execute(factory(model).on_conflict_do_nothing(
             index_elements=["source", "pair", "trade_id"]
         ), [{"source": FX_SOURCE, "pair": FX_PAIR, **asdict(rate)}])
+        stored = session.get(model,(FX_SOURCE, FX_PAIR, rate.trade_id))
+        if stored is None or stored.trade_ms != rate.trade_ms or (
+            Decimal(stored.aud_per_usdt) != Decimal(rate.aud_per_usdt)
+        ):
+            raise FeedError("conflicting_kraken_trade")
         session.execute(delete(model).where(
             model.source == FX_SOURCE, model.pair == FX_PAIR,
             model.trade_ms < rate.received_ms - RETENTION_MS,
@@ -127,7 +127,15 @@ def recent_rates(engine: Engine, limit: int) -> list[dict[str, Any]]:
 
 class AudReference:
     def __init__(self, engine: Engine, source: AudSource, enabled: bool,
-                 quote_enabled: bool = False, venues_enabled: bool = False) -> None:
+                 quote_enabled: bool = False, venues_enabled: bool = False,
+                 stream_enabled: bool = False) -> None:
+        self.stream_enabled = enabled and stream_enabled
+        self.stream_state = "starting" if self.stream_enabled else "disabled"
+        self.stream_rate: AudRate | None = None
+        self.detection = Detection()
+        self.highest: AudRate | None = None
+        self.lock = asyncio.Lock()
+        self.conflict_id = -1
         self.venues = [VenueWorker(engine, s) for s in VENUES] if enabled and venues_enabled else []
         self.quotes = QuoteFeed(engine, enabled and quote_enabled)
         self.engine, self.source, self.enabled = engine, source, enabled
@@ -139,9 +147,17 @@ class AudReference:
         self, prices: list[dict[str, Any]], timestamp: int | None = None,
     ) -> dict[str, Any]:
         current = now_ms() if timestamp is None else timestamp
-        rate = self.rate
+        options = [
+            (item, name) for item, name, status in (
+                (self.rate,"rest",self.state), (self.stream_rate,"stream",self.stream_state)
+            ) if status == "observing" and item and (
+                self.highest is None or same_trade(item,self.highest)
+            )
+        ]
+        rate, transport = max(options, key=lambda pair:pair[0].received_ms,
+                              default=(self.highest or self.rate,None))
         trade_fresh = bool(
-            self.enabled and self.state == "observing" and rate
+            self.enabled and transport and rate
             and -5000 <= current - rate.trade_ms <= MAX_TRADE_AGE_MS
             and 0 <= current - rate.received_ms <= MAX_RECEIPT_AGE_MS
         )
@@ -183,6 +199,9 @@ class AudReference:
                 best = max(backups, key=lambda item: item.trade_ms)
                 basis, selected = "last_trade", best.aud_per_usdt
                 stamp, selected_source = best.trade_ms, best.source
+        if self.highest and self.highest.trade_id <= self.conflict_id:
+            basis, selected, stamp, selected_source = "disagreement", None, None, None
+            trade_fresh = False
         fresh = selected is not None
         tolerance = MAX_AGE if basis == "quote_midpoint" else MAX_TRADE_AGE_MS
         converted = []
@@ -209,6 +228,8 @@ class AudReference:
             ),
             "selected_source": selected_source, "venues": diagnostics,
             "trade_fresh": trade_fresh, "trade_state": self.state,
+            "trade_transport": transport if trade_fresh else None,
+            "stream_state": self.stream_state, "detection": self.detection.report(),
             "quote_fresh": quote_fresh, "quote_state": self.quotes.state,
             "quote": asdict(quote) if quote else None, "max_quote_age_ms": MAX_AGE,
             "basis": basis, "selected_aud_per_usdt": selected, "selected_event_ms": stamp,
@@ -225,7 +246,7 @@ class AudReference:
 
     async def monitor_basis(self) -> None:
         previous = None
-        while self.quotes.enabled or self.venues:
+        while self.quotes.enabled or self.venues or self.stream_enabled:
             status = self.snapshot([])
             key = (status["basis"], status["selected_source"])
             if key != previous:
@@ -237,6 +258,54 @@ class AudReference:
                 previous = key
             await asyncio.sleep(1)
 
+    async def accept(self, rate: AudRate, transport: str, snapshot: bool = False) -> None:
+        async with self.lock:
+            old = self.rate if transport == "rest" else self.stream_rate
+            if old and (rate.trade_id < old.trade_id or rate.trade_ms < old.trade_ms):
+                raise FeedError("aud_reference_regressed")
+            high = self.highest
+            if high and rate.trade_id == high.trade_id and not same_trade(rate, high):
+                self.conflict_id = high.trade_id
+                raise FeedError("conflicting_kraken_trade")
+            if high and rate.trade_id > high.trade_id and rate.trade_ms < high.trade_ms:
+                raise FeedError("aud_reference_regressed")
+            if old and transport == "stream" and old.trade_id == rate.trade_id:
+                if not same_trade(rate,old):
+                    raise FeedError("conflicting_kraken_trade")
+                return
+            await asyncio.to_thread(save_rate, self.engine, rate)
+            self.detection.record(rate, transport, snapshot)
+            if not high or rate.trade_id > high.trade_id:
+                self.highest = rate
+            if transport == "rest":
+                self.rate = rate
+            else:
+                self.stream_rate = rate
+
+    async def run_stream(self) -> None:
+        delay = 5
+        while self.stream_enabled:
+            try:
+                async with aclosing(stream_trades()) as events:
+                    async for rate, snapshot in events:
+                        await self.accept(rate,"stream",snapshot)
+                        if self.stream_state != "observing":
+                            self.stream_state = "observing"
+                            await self._audit("aud_stream.observing", {"source": FX_SOURCE})
+                        if not snapshot:
+                            delay = 5
+                raise FeedError("aud_stream_ended")
+            except asyncio.CancelledError:
+                self.stream_state = "stopped"
+                raise
+            except Exception as exc:
+                self.stream_state = "retry"
+                reason = exc.reason if isinstance(exc,FeedError) else type(exc).__name__
+                wait = max(delay, exc.retry_after if isinstance(exc,FeedError) else 0)
+                await self._audit("aud_stream.retry", {"reason":reason,"delay":wait})
+                await asyncio.sleep(wait)
+                delay = min(delay*2,120)
+
     async def run(self) -> None:
         if not self.enabled:
             return
@@ -244,14 +313,10 @@ class AudReference:
             wait: float = POLL_SECONDS
             try:
                 rate = await self.source.fetch()
-                if self.rate and (rate.trade_ms, rate.trade_id) < (
-                    self.rate.trade_ms, self.rate.trade_id
-                ):
-                    raise FeedError("aud_reference_regressed")
-                await asyncio.to_thread(save_rate, self.engine, rate)
+                await self.accept(rate,"rest")
                 if self.state != "observing":
                     await self._audit("aud_reference.observing", {"source": FX_SOURCE})
-                self.rate, self.state, self.error = rate, "observing", None
+                self.state, self.error = "observing", None
             except asyncio.CancelledError:
                 self.state = "stopped"
                 raise

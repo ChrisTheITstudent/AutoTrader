@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     market_data_enabled: bool = False
     micro_data_enabled: bool = False
     depth_data_enabled: bool = False
+    aud_stream_enabled: bool = False
     aud_venues_enabled: bool = False
     aud_quote_enabled: bool = False
     aud_reference_enabled: bool = False
@@ -45,6 +46,8 @@ class Settings(BaseSettings):
     def validate_micro_config(self) -> "Settings":
         if self.redundant_reference_enabled and not self.micro_data_enabled:
             raise ValueError("Redundant reference requires primary microstructure enabled")
+        if self.aud_stream_enabled and not self.aud_reference_enabled:
+            raise ValueError("AUD stream requires AUD reference enabled")
         if self.aud_venues_enabled and not self.aud_reference_enabled:
             raise ValueError("AUD venues require AUD reference enabled")
         if self.aud_quote_enabled and not self.aud_reference_enabled:

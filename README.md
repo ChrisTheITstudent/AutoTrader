@@ -54,14 +54,16 @@ With primary collection enabled, optionally set `AUTOTRADER_DEPTH_DATA_ENABLED=t
 
 Run Alembic through 0008 before starting the updated service. With AUD and market data enabled, set `AUTOTRADER_AUD_QUOTE_ENABLED=true` to opt into Kraken public USDT/AUD bid and ask sampling. The default is off. The dashboard prefers a recent trade, labels any midpoint fallback and suppresses conflicting inputs. Use `selected_source`, `basis`, `selected_aud_per_usdt` and `selected_event_ms` together. The original `rate` holds only the Kraken trade. Check `trade_fresh` before using it. The [archive guide](docs/milestones/M2_REPLAY.md) documents strict coverage checks and manual repair.
 
-For additional public USDT/AUD trades, enable `AUTOTRADER_AUD_VENUES_ENABLED=true` alongside market data and AUD reference collection. Enable quote sampling too for midpoint corroboration. Independent Reserve, BTC Markets and CoinJar are optional and off by default. A single unconfirmed backup cannot supply a conversion. See [selection rules](docs/milestones/M2.md#independent-aud-trades).
+Set `AUTOTRADER_AUD_STREAM_ENABLED=true` alongside market data and AUD reference collection for public Kraken USDT/AUD trade updates. The dashboard shows receipt age and the median lead over REST for trades detected by both connections. Kraken counts as one venue. An active socket alone gives no freshness credit.
+
+For additional public USDT/AUD trades, enable `AUTOTRADER_AUD_VENUES_ENABLED=true` alongside market data and AUD reference collection. Enable quote sampling too for midpoint corroboration. Independent Reserve, BTC Markets, CoinJar and OKX are optional and off by default. A single unconfirmed backup cannot supply a conversion. See [selection rules](docs/milestones/M2.md#independent-aud-trades).
 
 Read-only endpoints:
 - `GET /api/market-data/depth/status`
 - `GET /api/market-data/depth/history?symbol=BTCUSDT&limit=20`
 - `GET /api/market-data/coverage?symbol=BTCUSDT&minutes=240`
 - `GET /api/market-data/aud/status`
-- `GET /api/market-data/aud/history?limit=20` defaults to Kraken. Optional `source` values are `kraken_spot`, `independent_reserve`, `btc_markets` and `coinjar`. Backup rows preserve `native_id` as text.
+- `GET /api/market-data/aud/history?limit=20` defaults to Kraken. Optional `source` values are `kraken_spot`, `independent_reserve`, `btc_markets`, `coinjar` and `okx_spot`. Backup rows preserve `native_id` as text.
 
 ### Independent price reference and failover
 

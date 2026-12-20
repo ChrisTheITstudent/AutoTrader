@@ -62,7 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled,
-                       config.aud_quote_enabled, config.aud_venues_enabled)
+                       config.aud_quote_enabled, config.aud_venues_enabled,
+                       config.aud_stream_enabled)
 
     reference = RedundantReferenceFeed(
         engine,
@@ -89,11 +90,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(depth.run()))
             if config.aud_reference_enabled:
                 tasks.append(asyncio.create_task(aud.run()))
+            if config.aud_stream_enabled:
+                tasks.append(asyncio.create_task(aud.run_stream()))
             for venue in aud.venues:
                 tasks.append(asyncio.create_task(venue.run()))
             if config.aud_quote_enabled:
                 tasks.append(asyncio.create_task(aud.quotes.run()))
-            if config.aud_quote_enabled or aud.venues:
+            if config.aud_quote_enabled or aud.venues or config.aud_stream_enabled:
                 tasks.append(asyncio.create_task(aud.monitor_basis()))
             if config.redundant_reference_enabled:
                 tasks.append(asyncio.create_task(reference.run()))

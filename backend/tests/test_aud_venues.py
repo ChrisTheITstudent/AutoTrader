@@ -124,7 +124,7 @@ def test_reject_pair_confusion_and_inactive_instruments() -> None:
 
 def test_selection_requires_independent_confirmation(engine: Engine) -> None:
     ref = AudReference(engine, KrakenPublicAudSource(), True, True, True)
-    ir, btc, _ = ref.venues
+    ir, btc, _, _ = ref.venues
     ir.state = btc.state = "observing"
     ir.trade = latest(IR, ir_payload(), TS)
     assert not ref.snapshot(PRICES, TS)["fresh"]
@@ -232,7 +232,7 @@ def test_coinjar_ids_are_venue_scoped(engine: Engine) -> None:
     assert history(engine, CJ, 1)[0]["native_id"] == history(engine, BTCM, 1)[0]["native_id"]
     assert history(engine, CJ, 1)[0]["aud_per_usdt"] == "1.503"
     ref = AudReference(engine, KrakenPublicAudSource(), True, False, True)
-    _, btc, cj = ref.venues
+    _, btc, cj, _ = ref.venues
     for worker in (btc, cj):
         worker.state = "observing"
         worker.until = time.monotonic() + 10
@@ -255,7 +255,7 @@ def test_json_small_decimals_do_not_expand_unbounded_values() -> None:
 
 def test_provider_failure_does_not_reuse_stale_samples(engine: Engine) -> None:
     ref = AudReference(engine, KrakenPublicAudSource(), True, True, True)
-    ir, btc, _ = ref.venues
+    ir, btc, _, _ = ref.venues
     ref.quotes.state = "observing"
     ref.quotes.quote = AudQuote(TS, TS, "1.5", "1.501", "10", "20")
     btc.until = time.monotonic() + 60
