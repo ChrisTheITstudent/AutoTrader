@@ -173,6 +173,14 @@ def evidence() -> dict[str, Any]:
         "operational_passed": True,
         "aud_trade_source_polls": {"kraken_spot": 790, "independent_reserve": 65},
         "midpoint_selected_polls": 45,
+        "aud_backup_fresh_polls": {"independent_reserve": 125},
+        "aud_evidence": {
+            "polls": 900,
+            "outcomes": {"primary": 790, "backup": 65, "all_observing_none_fresh": 45},
+            "backup_selected_polls": {"independent_reserve": 65},
+            "fresh_polls": {"kraken_spot": 790, "independent_reserve": 125},
+            "observing_polls": dict.fromkeys(acceptance.AUD_VENUES, 900),
+        },
         "healthy_polls": dict.fromkeys(acceptance.REQUIRED, 855)
         | {"aud": 900, "aud_stream_connected": 895},
         "aud_transport_polls": {"rest": 740, "stream": 50},
@@ -300,7 +308,7 @@ def test_windows_runner_isolation_and_evidence(
     monkeypatch.setattr(acceptance.subprocess, "run", fake)
     assert acceptance.main() == code
     assert "--require-hashes" in commands[1] and "--isolated" in commands[1]
-    assert "1800" in commands[2]
+    assert "1800" in commands[2] and "--journal" in commands[2]
     assert not Path(commands[0][-1]).exists()
     (report,) = (tmp_path / "logs").glob("m2-*.json")
     assert json.loads(report.read_text())["owner_check_passed"] is (code == 0)
@@ -314,3 +322,21 @@ def test_acceptance_reconciles_kraken_transports_and_windows():
     report = evidence()
     report["healthy_polls"]["aud_stream_connected"] = 0
     assert acceptance.assess(report) == ["aud_transport"]
+
+
+@pytest.mark.parametrize(
+    "field,key,value",
+    [
+        ("outcomes", "primary", 791),
+        ("outcomes", "unknown", 0),
+        ("backup_selected_polls", "independent_reserve", 64),
+        ("observing_polls", "kraken_spot", 789),
+        ("fresh_polls", "independent_reserve", 126),
+        ("fresh_polls", "coinjar", False),
+        ("observing_polls", "okx_spot", -1),
+    ],
+)
+def test_reject_inconsistent_evidence(field, key, value):
+    report = evidence()
+    report["aud_evidence"][field][key] = value
+    assert acceptance.assess(report) == ["aud_evidence"]

@@ -21,6 +21,7 @@ from app.db import make_engine
 from app.main import create_app
 from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
+from scripts.aud_evidence import AudEvidence, Journal
 from scripts.reference_drill import Exercises
 
 
@@ -61,6 +62,7 @@ def collect(
         "aud_trade": bool(aud["basis"] == "last_trade" and len(aud["symbols"]) == 2 and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
+        "aud_status": aud,
         "aud_quote": aud["quote_fresh"],
         "aud_stream_connected": aud["stream_state"] == "observing",
         "aud_detection": aud["detection"],
@@ -156,9 +158,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=int, default=300)
     parser.add_argument("--warmup-seconds", type=int, default=45)
+    parser.add_argument("--journal", action="store_true",
+                        help="Save private minute checkpoints and final evidence under logs")
     args = parser.parse_args()
     if not 60 <= args.seconds <= 3600 or not 15 <= args.warmup_seconds <= 120:
         parser.error("Use 60-3600 seconds and 15-120 warmup seconds")
+    journal = Journal(Path(__file__).resolve().parents[1] / "logs") if args.journal else None
+    if journal:
+        print(f"Diagnostic journal: logs/{journal.path.name}", file=sys.stderr, flush=True)
+        journal.write("start", {"requested_seconds": args.seconds, "system": platform.system()})
     with tempfile.TemporaryDirectory(prefix="autotrader-m2-soak-") as tmp:
         db = Path(tmp) / "soak.db"
         os.environ.update({
@@ -207,6 +215,8 @@ def main() -> int:
             last_poll, max_interval = started, 0.0
             polls = 0
             checkpoint = 300
+            next_save = 60
+            evidence = AudEvidence()
             peak_db_bytes = 0
             while time.monotonic() - started < args.seconds:
                 latest = collect(client, exercises, started)
@@ -214,6 +224,8 @@ def main() -> int:
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
+                elapsed_ms = int((sampled_at - started) * 1000)
+                evidence.sample(latest.pop("aud_status"), latest["aud_trade"], elapsed_ms)
                 bucket = min(int((sampled_at-started)//300), (args.seconds-1)//300)
                 while len(windows) <= bucket:
                     windows.append({"polls":0,"trade":0,"midpoint":0,"unavailable":0})
@@ -234,6 +246,13 @@ def main() -> int:
                     streak[name] = 0 if latest[name] else streak[name] + 1
                     longest[name] = max(longest[name], streak[name])
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
+                if journal and elapsed_ms >= next_save * 1000:
+                    journal.write("partial", {
+                        "elapsed_ms": elapsed_ms, "healthy_polls": healthy,
+                        "aud_evidence": evidence.report(), "detection": latest["aud_detection"],
+                        "windows": windows, "trade_sources": dict(sources),
+                    })
+                    next_save = (elapsed_ms // 60000 + 1) * 60
                 if sampled_at - started >= checkpoint:
                     print(json.dumps({
                         "detection":latest["aud_detection"],"window":windows[checkpoint//300-1],
@@ -260,6 +279,7 @@ def main() -> int:
                 "healthy_polls": healthy,
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
                 "aud_trade_source_polls": dict(sources),
+                "aud_evidence": evidence.report(),
                 "aud_transport_polls":dict(transports),
                 "aud_five_minute_windows":windows,
                 "kraken_detection":latest["aud_detection"],
@@ -300,6 +320,8 @@ def main() -> int:
             result["passed"] and result["drills_passed"] and args.seconds >= 1800
             and all(item["full_minutes_complete"] is True for item in reports.values())
         )
+        if journal:
+            journal.write("final", result)
         print(json.dumps(result, indent=2))
         return 0 if result["passed"] and result["drills_passed"] else 1
 

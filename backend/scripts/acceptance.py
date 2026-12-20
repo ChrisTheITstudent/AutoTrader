@@ -32,6 +32,52 @@ def revision() -> str:
     return commit
 
 
+AUD_VENUES = {"kraken_spot", "independent_reserve", "btc_markets", "coinjar", "okx_spot"}
+AUD_OUTCOMES = {
+    "primary",
+    "backup",
+    "disagreement",
+    "symbol_unavailable_or_unaligned",
+    "uncorroborated",
+    "all_observing_none_fresh",
+    "impaired_feed_none_fresh",
+}
+
+
+def coherent_aud_evidence(report: dict[str, Any]) -> bool:
+    """Reconcile diagnostic counters against the separately counted source polls."""
+    data = report["aud_evidence"]
+    polls = report["polls"]
+    sources = report["aud_trade_source_polls"]
+    outcomes = data["outcomes"]
+    selected = data["backup_selected_polls"]
+    fresh = data["fresh_polls"]
+    observing = data["observing_polls"]
+    for counts, allowed in (
+        (outcomes, AUD_OUTCOMES),
+        (fresh, AUD_VENUES),
+        (observing, AUD_VENUES),
+        (selected, AUD_VENUES - {"kraken_spot"}),
+        (report["aud_backup_fresh_polls"], AUD_VENUES - {"kraken_spot"}),
+    ):
+        if (
+            not isinstance(counts, dict)
+            or set(counts) - allowed
+            or any(type(n) is not int or not 0 <= n <= polls for n in counts.values())
+        ):
+            return False
+    return bool(
+        type(data["polls"]) is int
+        and data["polls"] == polls == sum(outcomes.values())
+        and outcomes.get("primary", 0) == sources.get("kraken_spot", 0)
+        and outcomes.get("backup", 0) == sum(selected.values())
+        and selected == {k: v for k, v in sources.items() if k != "kraken_spot"}
+        and report["aud_backup_fresh_polls"]
+        == {k: v for k, v in fresh.items() if k != "kraken_spot"}
+        and all(sources.get(k, 0) <= fresh.get(k, 0) <= observing.get(k, 0) for k in AUD_VENUES)
+    )
+
+
 def assess(report: dict[str, Any]) -> list[str]:
     """Check raw counts and archive evidence independently of the summary booleans."""
     reasons: list[str] = []
@@ -54,12 +100,14 @@ def assess(report: dict[str, Any]) -> list[str]:
         reasons.append("sampling")
     sources = report["aud_trade_source_polls"]
     if (
-        set(sources) - {"kraken_spot", "independent_reserve", "btc_markets", "coinjar", "okx_spot"}
+        set(sources) - AUD_VENUES
         or any(type(value) is not int or value < 0 for value in sources.values())
         or sum(sources.values()) != report["healthy_polls"]["aud_trade"]
         or sum(sources.values()) + report["midpoint_selected_polls"] > polls
     ):
         reasons.append("aud_provenance")
+    if not coherent_aud_evidence(report):
+        reasons.append("aud_evidence")
     transports = report["aud_transport_polls"]
     connected = report["healthy_polls"]["aud_stream_connected"]
     if (
@@ -187,6 +235,7 @@ def execute() -> dict[str, Any]:
                 str(python),
                 "-m",
                 "scripts.market_data_soak",
+                "--journal",
                 "--seconds",
                 "1800",
                 "--warmup-seconds",
