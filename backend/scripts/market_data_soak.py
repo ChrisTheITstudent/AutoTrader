@@ -62,6 +62,9 @@ def collect(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
         "aud_quote": aud["quote_fresh"],
+        "aud_stream_connected": aud["stream_state"] == "observing",
+        "aud_detection": aud["detection"],
+        "aud_transport": aud["trade_transport"],
         "aud_trade_source": aud["selected_source"] if aud["basis"] == "last_trade" else None,
         "aud_backup_fresh": [v["source"] for v in aud["venues"] if v["fresh"]],
         "aud_disagreement": aud["basis"] == "disagreement",
@@ -166,6 +169,7 @@ def main() -> int:
             "AUTOTRADER_DEPTH_DATA_ENABLED": "true",
             "AUTOTRADER_AUD_QUOTE_ENABLED": "true",
             "AUTOTRADER_AUD_VENUES_ENABLED": "true",
+            "AUTOTRADER_AUD_STREAM_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
             "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
@@ -190,8 +194,11 @@ def main() -> int:
                 args.seconds, settings.market_data_stale_seconds * 1000,
                 settings.reference_max_deviation_bps,
             )
-            measured = (*components, "kraken_ready", "okx_ready", "aud_trade", "aud_quote")
+            measured = (*components, "kraken_ready", "okx_ready", "aud_trade",
+                        "aud_quote", "aud_stream_connected")
             midpoint_polls = disagreements = 0
+            windows: list[dict[str, int]] = []
+            transports: Counter[str] = Counter()
             sources: Counter[str] = Counter()
             backup_fresh: Counter[str] = Counter()
             healthy = dict.fromkeys(measured, 0)
@@ -207,10 +214,20 @@ def main() -> int:
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
+                bucket = min(int((sampled_at-started)//300), (args.seconds-1)//300)
+                while len(windows) <= bucket:
+                    windows.append({"polls":0,"trade":0,"midpoint":0,"unavailable":0})
+                window = windows[bucket]
+                window["polls"] += 1
+                window["trade"] += int(latest["aud_trade"])
+                window["midpoint"] += int(latest["midpoint_selected"] and latest["aud"])
+                window["unavailable"] += int(not latest["aud"])
                 backup_fresh.update(latest["aud_backup_fresh"])
                 disagreements += int(latest["aud_disagreement"])
                 if latest["aud_trade"]:
                     sources[latest["aud_trade_source"]] += 1
+                    if latest["aud_trade_source"] == "kraken_spot":
+                        transports[latest["aud_transport"]] += 1
                 midpoint_polls += int(latest["midpoint_selected"])
                 for name in measured:
                     healthy[name] += int(latest[name])
@@ -219,6 +236,7 @@ def main() -> int:
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
                 if sampled_at - started >= checkpoint:
                     print(json.dumps({
+                        "detection":latest["aud_detection"],"window":windows[checkpoint//300-1],
                         "partial_seconds": checkpoint, "polls": polls,
                         "healthy_polls": healthy, "aud_trade_sources": dict(sources),
                         "aud_backup_fresh": dict(backup_fresh),
@@ -242,6 +260,9 @@ def main() -> int:
                 "healthy_polls": healthy,
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
                 "aud_trade_source_polls": dict(sources),
+                "aud_transport_polls":dict(transports),
+                "aud_five_minute_windows":windows,
+                "kraken_detection":latest["aud_detection"],
                 "aud_backup_fresh_polls": dict(backup_fresh),
                 "aud_disagreement_polls": disagreements,
                 "midpoint_selected_polls": midpoint_polls,

@@ -54,12 +54,38 @@ def assess(report: dict[str, Any]) -> list[str]:
         reasons.append("sampling")
     sources = report["aud_trade_source_polls"]
     if (
-        set(sources) - {"kraken_spot", "independent_reserve", "btc_markets", "coinjar"}
+        set(sources) - {"kraken_spot", "independent_reserve", "btc_markets", "coinjar", "okx_spot"}
         or any(type(value) is not int or value < 0 for value in sources.values())
         or sum(sources.values()) != report["healthy_polls"]["aud_trade"]
         or sum(sources.values()) + report["midpoint_selected_polls"] > polls
     ):
         reasons.append("aud_provenance")
+    transports = report["aud_transport_polls"]
+    connected = report["healthy_polls"]["aud_stream_connected"]
+    if (
+        set(transports) - {"rest", "stream"}
+        or any(type(n) is not int or n < 0 for n in transports.values())
+        or sum(transports.values()) != sources.get("kraken_spot", 0)
+        or type(connected) is not int
+        or not 0 < connected <= polls
+        or transports.get("stream", 0) > connected
+    ):
+        reasons.append("aud_transport")
+    windows = report["aud_five_minute_windows"]
+    if (
+        len(windows) != 6
+        or any(
+            set(w) != {"polls", "trade", "midpoint", "unavailable"}
+            or any(type(n) is not int or n < 0 for n in w.values())
+            or not 0 < w["polls"] == w["trade"] + w["midpoint"] + w["unavailable"]
+            for w in windows
+        )
+        or sum(w["polls"] for w in windows) != polls
+        or sum(w["trade"] for w in windows) != sum(sources.values())
+        or sum(w["midpoint"] for w in windows) > report["midpoint_selected_polls"]
+        or sum(w["unavailable"] for w in windows) != polls - report["healthy_polls"]["aud"]
+    ):
+        reasons.append("aud_windows")
     for key in REQUIRED:
         count = report["healthy_polls"][key]
         if type(count) is not int or not 95 * polls <= 100 * count <= 100 * polls:
@@ -100,6 +126,7 @@ def assess(report: dict[str, Any]) -> list[str]:
             or item["counts"].get("independent_reserve/aud_venue", 0) < 1
             or item["counts"].get("btc_markets/aud_venue", 0) < 1
             or item["counts"].get("coinjar/aud_venue", 0) < 1
+            or item["counts"].get("okx_spot/aud_venue", 0) < 1
             or item["expected_full_minutes"] < 29
             or item["full_minutes_complete"] is not True
             or item["missing_open_ms"]

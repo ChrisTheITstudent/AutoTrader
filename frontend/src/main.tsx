@@ -89,6 +89,11 @@ function App() {
             <p>{aud.enabled ? aud.fresh && aud.selected_aud_per_usdt ? `1 USDT ≈ ${aud.selected_aud_per_usdt} AUD · ${audVenueName(aud.selected_source)} ${aud.basis === 'last_trade' ? 'last trade' : 'bid/ask midpoint (indicative only)'}` : aud.state : 'Disabled by default'}</p>
             {aud.last_error && <p role="status">{aud.last_error}</p>}
             {aud.enabled && aud.selected_event_ms !== null && <p className="muted">Exchange time {new Date(aud.selected_event_ms).toISOString()}</p>}
+            {aud.enabled && aud.stream_state !== 'disabled' && <>
+              <p className="muted">Kraken stream {aud.stream_state} · Latest fresh Kraken receipt {aud.trade_transport?.toUpperCase() ?? '--'}</p>
+              <p className="muted">Stream age at receipt (median / p95) {aud.detection.stream_age_p50_ms ?? '--'} / {aud.detection.stream_age_p95_ms ?? '--'} ms · {aud.detection.updates} updates</p>
+              <p className="muted">Stream arrived first for {aud.detection.stream_first} of {aud.detection.matched} matched trades · Median stream lead {aud.detection.rest_minus_stream_p50_ms ?? '--'} ms</p>
+            </>}
             {aud.enabled && <p className="muted">Kraken last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state}</p>}
             {aud.enabled && aud.venues.length > 0 && <ul>{aud.venues.map(venue =>
               <li key={venue.source}>

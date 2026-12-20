@@ -23,7 +23,7 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 - Verify both symbols have primary and backup observations and sampled AUD quotes. Any missing full candle minute, internal aggregate ID gap or failed archive round trip fails the soak. A window containing no full minute gives no evidence of candle completeness.
 - A developer run cannot close owner-host acceptance. Record the commit, environment, duration, health, missing ranges, outages and availability of qualified backup references. Investigate failed gates before closing M2.
 
-- The soak opts into all three independent trade feeds. Verify `aud_trade_source_polls` sums to the healthy trade-only poll count. Midpoint-only polls receive no credit. Inspect `aud_backup_fresh_polls` and `aud_disagreement_polls` separately. A fresh but uncorroborated backup is excluded. Checkpoint lines on stderr every five minutes are partial diagnostics only.
+- The soak opts into all four additional trade feeds. Verify `aud_trade_source_polls` sums to the healthy trade-only poll count. Midpoint-only polls receive no credit. Inspect `aud_backup_fresh_polls` and `aud_disagreement_polls` separately. A fresh but uncorroborated backup is excluded. Checkpoint lines on stderr every five minutes are partial diagnostics only.
 - Windows verification also requires a replayed trade observation from each additional provider in both symbol archives. Stored stale observations prove collection only. They cannot satisfy freshness gates. Distinguish drill results for BTC and ETH price selection from observed AUD failover.
 
 ## Operational acceptance on the owner's Windows PC
@@ -56,3 +56,9 @@ A separate copy of the reference policy starts without agreements in each of six
 Each symbol needs at least three successful fallback samples during the simulated loss, zero unavailable loss samples and primary recovery after the existing five-second hold within 30 seconds of restoring input. A missed exercise fails verification. The 30-second diagnostic bound and minimum sample count apply to tests only. Check the actual fallback counters independently. Each period reports eligible polls by venue, simultaneous availability, uncovered polls and reasons. A backup can be connected but its trades too old to use.
 
 The existing 95% health gates remain, including trade-only AUD. A standard 30-minute run requires at least 855 polls. Check `passed` for collector and archive results, `drills_passed` for isolated recovery, and `operational_passed` for a full developer run. Only the Windows wrapper reports `owner_check_passed`. A clean developer run leaves owner verification open.
+
+## AUD diagnostics
+
+Reconcile six five-minute windows with total polls, usable trades, usable midpoint conversions and unavailable conversions on Windows. Midpoint selection can exceed usable midpoint conversions when a symbol price is stale. Require stream observation during the run. REST and stream counts must sum to Kraken selections. Read the matched sample size alongside latency. No matched IDs means latency is unknown. Keep the existing aggregate gates and examine weak windows separately.
+
+For a longer developer check, run `python -m scripts.market_data_soak --seconds 3600 --warmup-seconds 60` from backend in the development environment. Inspect all twelve periods and both symbol archives. A developer pass leaves the independent Windows run above outstanding.

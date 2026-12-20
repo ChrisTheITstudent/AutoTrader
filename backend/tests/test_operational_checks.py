@@ -173,7 +173,13 @@ def evidence() -> dict[str, Any]:
         "operational_passed": True,
         "aud_trade_source_polls": {"kraken_spot": 790, "independent_reserve": 65},
         "midpoint_selected_polls": 45,
-        "healthy_polls": dict.fromkeys(acceptance.REQUIRED, 855),
+        "healthy_polls": dict.fromkeys(acceptance.REQUIRED, 855)
+        | {"aud": 900, "aud_stream_connected": 895},
+        "aud_transport_polls": {"rest": 740, "stream": 50},
+        "aud_five_minute_windows": [
+            {"polls": 150, "trade": 142 + i % 2, "midpoint": 8 - i % 2, "unavailable": 0}
+            for i in range(6)
+        ],
         "live_execution_enabled": False,
         "paper_execution_enabled": False,
         "learning_enabled": False,
@@ -204,6 +210,7 @@ def evidence() -> dict[str, Any]:
                     "kraken_spot/aud_quote": 4,
                     "btc_markets/aud_venue": 1,
                     "coinjar/aud_venue": 2,
+                    "okx_spot/aud_venue": 1,
                     "independent_reserve/aud_venue": 2,
                 },
                 "expected_full_minutes": 30,
@@ -297,3 +304,13 @@ def test_windows_runner_isolation_and_evidence(
     assert not Path(commands[0][-1]).exists()
     (report,) = (tmp_path / "logs").glob("m2-*.json")
     assert json.loads(report.read_text())["owner_check_passed"] is (code == 0)
+
+
+def test_acceptance_reconciles_kraken_transports_and_windows():
+    report = evidence()
+    report["aud_transport_polls"]["stream"] += 1
+    report["aud_five_minute_windows"][1]["trade"] += 1
+    assert set(acceptance.assess(report)) == {"aud_transport", "aud_windows"}
+    report = evidence()
+    report["healthy_polls"]["aud_stream_connected"] = 0
+    assert acceptance.assess(report) == ["aud_transport"]

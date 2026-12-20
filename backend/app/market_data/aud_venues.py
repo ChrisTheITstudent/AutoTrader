@@ -24,7 +24,11 @@ from app.market_data.source import now_ms
 IR = "independent_reserve"
 BTCM = "btc_markets"
 CJ = "coinjar"
-VENUES = (IR, BTCM, CJ)
+OKX = "okx_spot"
+VENUES = (IR, BTCM, CJ, OKX)
+OKX_BASE = "https://www.okx.com/api/v5/"
+OKX_MARKET = OKX_BASE + "public/instruments?instType=SPOT&instId=USDT-AUD"
+OKX_TRADES = OKX_BASE + "market/trades?instId=USDT-AUD&limit=10"
 CJ_MARKET = "https://api.exchange.coinjar.com/products/USDT-AUD"
 CJ_TRADES = "https://data.exchange.coinjar.com/products/USDT-AUD/trades?limit=10"
 PAIR = "USDTAUD"
@@ -92,6 +96,10 @@ def latest(source: str, payload: Any, received: int) -> VenueTrade:
             ):
                 raise FeedError("wrong_aud_pair")
             rows = payload["Trades"]
+        elif source == OKX:
+            if payload["code"] != "0":
+                raise FeedError("aud_okx_error", 60)
+            rows = payload["data"]
         elif source in (BTCM, CJ):
             rows = payload
         else:
@@ -109,6 +117,17 @@ def latest(source: str, payload: Any, received: int) -> VenueTrade:
                     received,
                     numeric_text(row["SecondaryCurrencyTradePrice"]),
                     numeric_text(row["PrimaryCurrencyAmount"]),
+                )
+            elif source == OKX:
+                if (
+                    row["instId"] != "USDT-AUD"
+                    or row["side"] not in ("buy", "sell")
+                    or row.get("source") != "0"
+                    or not re.fullmatch(r"[0-9]{13}", row["ts"])
+                ):
+                    raise FeedError("invalid_okx_aud_trade")
+                trade = VenueTrade(
+                    source, PAIR, row["tradeId"], int(row["ts"]), received, row["px"], row["sz"]
                 )
             elif source == CJ:
                 if type(row["tid"]) is not int:
@@ -148,6 +167,22 @@ def verify_market(markets: Any) -> None:
         for k, v in {"baseAssetName": "USDT", "quoteAssetName": "AUD", "status": "Online"}.items()
     ):
         raise FeedError("inactive_aud_market", 300)
+
+
+def verify_okx(product: Any) -> None:
+    try:
+        (row,) = product["data"]
+        expected = {
+            "instId": "USDT-AUD",
+            "baseCcy": "USDT",
+            "quoteCcy": "AUD",
+            "instType": "SPOT",
+            "state": "live",
+        }
+        if product["code"] != "0" or any(row[k] != v for k, v in expected.items()):
+            raise FeedError("inactive_aud_market", 300)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise FeedError("invalid_aud_product", 300) from exc
 
 
 def verify_coinjar(product: Any) -> None:
@@ -225,7 +260,7 @@ class VenueWorker:
         self.until = 0.0
 
     def available(self, now: int) -> VenueTrade | None:
-        if self.source in (BTCM, CJ) and time.monotonic() >= self.until:
+        if self.source in (BTCM, CJ, OKX) and time.monotonic() >= self.until:
             return None
         return (
             self.trade
@@ -234,18 +269,25 @@ class VenueWorker:
         )
 
     async def poll(self, client: httpx.AsyncClient) -> None:
-        if self.source in (BTCM, CJ) and time.monotonic() >= self.until - 30:
+        if self.source in (BTCM, CJ, OKX) and time.monotonic() >= self.until - 30:
             if self.source == BTCM:
                 verify_market(await fetch(client, BTC_BASE))
+            elif self.source == OKX:
+                verify_okx(await fetch(client, OKX_MARKET))
             else:
                 verify_coinjar(await fetch(client, CJ_MARKET))
             self.until = time.monotonic() + 1800
-        url = {IR: IR_URL, CJ: CJ_TRADES, BTCM: BTC_BASE + "/USDT-AUD/trades?limit=10"}[self.source]
+        url = {
+            OKX: OKX_TRADES,
+            IR: IR_URL,
+            CJ: CJ_TRADES,
+            BTCM: BTC_BASE + "/USDT-AUD/trades?limit=10",
+        }[self.source]
         payload = await fetch(client, url)
         trade = latest(self.source, payload, now_ms())
         if self.trade and (
             trade.trade_ms < self.trade.trade_ms
-            or (self.source in (BTCM, CJ) and trade.identity < self.trade.identity)
+            or (self.source in (BTCM, CJ, OKX) and trade.identity < self.trade.identity)
         ):
             raise FeedError("regressed_aud_trade")
         await asyncio.to_thread(save_trade, self.engine, trade)

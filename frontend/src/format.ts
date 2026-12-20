@@ -1,7 +1,7 @@
 import type { AudVenue } from './types';
 
 const venues: Record<AudVenue, string> = {
-  kraken_spot: 'Kraken', independent_reserve: 'Independent Reserve', btc_markets: 'BTC Markets', coinjar: 'CoinJar',
+  kraken_spot: 'Kraken', independent_reserve: 'Independent Reserve', btc_markets: 'BTC Markets', coinjar: 'CoinJar', okx_spot: 'OKX',
 };
 
 export function audVenueName(source: AudVenue | null): string {
