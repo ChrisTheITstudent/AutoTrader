@@ -25,6 +25,17 @@ def integer(value: Any) -> int:
     return value
 
 
+def numeric_text(value: Any) -> str:
+    """Render JSON decimals exactly, bounding size before expanding an exponent."""
+    if isinstance(value, Decimal):
+        if not value.is_finite() or not -18 <= value.adjusted() <= 23:
+            raise FeedError("invalid_decimal")
+        if len(value.as_tuple().digits) > 42:
+            raise FeedError("invalid_decimal")
+        return decimal_text(format(value,"f"), positive=True)
+    return decimal_text(str(value), positive=True)
+
+
 def decimal_text(value: Any, *, positive: bool = False) -> str:
     if not isinstance(value, str) or not DECIMAL_PATTERN.fullmatch(value):
         raise FeedError("invalid_decimal")

@@ -15,6 +15,13 @@ from sqlalchemy.orm import Session
 
 from app.db import MarketAudReference, record_event
 from app.market_data.aud_quote import MAX_AGE, QuoteFeed
+from app.market_data.aud_venues import (
+    MAX_RECEIPT_AGE_MS,
+    MAX_TRADE_AGE_MS,
+    POLL_SECONDS,
+    VENUES,
+    VenueWorker,
+)
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.source import now_ms
@@ -22,9 +29,6 @@ from app.market_data.source import now_ms
 logger = logging.getLogger(__name__)
 FX_SOURCE = "kraken_spot"
 FX_PAIR = "USDTAUD"
-POLL_SECONDS = 30
-MAX_TRADE_AGE_MS = 300_000
-MAX_RECEIPT_AGE_MS = 65_000
 RETENTION_MS = 7 * 24 * 3_600_000
 ROW_CAP = 10_000
 SUPPORTED_SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT"))
@@ -123,7 +127,8 @@ def recent_rates(engine: Engine, limit: int) -> list[dict[str, Any]]:
 
 class AudReference:
     def __init__(self, engine: Engine, source: AudSource, enabled: bool,
-                 quote_enabled: bool = False) -> None:
+                 quote_enabled: bool = False, venues_enabled: bool = False) -> None:
+        self.venues = [VenueWorker(engine, s) for s in VENUES] if enabled and venues_enabled else []
         self.quotes = QuoteFeed(engine, enabled and quote_enabled)
         self.engine, self.source, self.enabled = engine, source, enabled
         self.rate: AudRate | None = None
@@ -152,6 +157,32 @@ class AudReference:
                         basis, selected, stamp = "disagreement", None, None
         elif quote_fresh and quote:
             basis, selected, stamp = "quote_midpoint", format(quote.midpoint, "f"), quote.event_ms
+        selected_source = FX_SOURCE if selected is not None else None
+        backups = []
+        diagnostics = []
+        for worker in self.venues:
+            sample = worker.available(current)
+            if sample:
+                backups.append(sample)
+            diagnostics.append({
+                "source": worker.source, "state": worker.state, "fresh": sample is not None,
+                "last_error": worker.error, "trade": asdict(worker.trade) if worker.trade else None,
+            })
+        if backups:
+            values = [Decimal(sample.aud_per_usdt) for sample in backups]
+            if trade_fresh and rate:
+                values.append(Decimal(rate.aud_per_usdt))
+            if quote_fresh and quote:
+                values.append(quote.midpoint)
+            with localcontext() as ctx:
+                ctx.prec = 60
+                conflict = (max(values) - min(values)) * 100 > min(values)
+            if conflict or basis == "disagreement":
+                basis, selected, stamp, selected_source = "disagreement", None, None, None
+            elif not trade_fresh and len(values) >= 2:
+                best = max(backups, key=lambda item: item.trade_ms)
+                basis, selected = "last_trade", best.aud_per_usdt
+                stamp, selected_source = best.trade_ms, best.source
         fresh = selected is not None
         tolerance = MAX_AGE if basis == "quote_midpoint" else MAX_TRADE_AGE_MS
         converted = []
@@ -176,6 +207,7 @@ class AudReference:
                 basis if basis == "disagreement" else
                 "stale" if self.state == "observing" else self.state
             ),
+            "selected_source": selected_source, "venues": diagnostics,
             "trade_fresh": trade_fresh, "trade_state": self.state,
             "quote_fresh": quote_fresh, "quote_state": self.quotes.state,
             "quote": asdict(quote) if quote else None, "max_quote_age_ms": MAX_AGE,
@@ -193,14 +225,16 @@ class AudReference:
 
     async def monitor_basis(self) -> None:
         previous = None
-        while self.quotes.enabled:
+        while self.quotes.enabled or self.venues:
             status = self.snapshot([])
-            if status["basis"] != previous:
+            key = (status["basis"], status["selected_source"])
+            if key != previous:
                 await self._audit("aud_reference.basis", {
                     "previous": previous, "basis": status["basis"],
+                    "selected_source": status["selected_source"],
                     "selected_event_ms": status["selected_event_ms"],
                 })
-                previous = status["basis"]
+                previous = key
             await asyncio.sleep(1)
 
     async def run(self) -> None:

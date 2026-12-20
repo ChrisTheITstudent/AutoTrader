@@ -48,6 +48,7 @@ jobs:
       AUTOTRADER_REDUNDANT_REFERENCE_ENABLED: "false"
       AUTOTRADER_AUD_REFERENCE_ENABLED: "false"
       AUTOTRADER_AUD_QUOTE_ENABLED: "false"
+      AUTOTRADER_AUD_VENUES_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify PostgreSQL-backed services
@@ -62,7 +63,7 @@ jobs:
           curl --fail http://127.0.0.1:5173/api/market-data/depth/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
           curl --fail 'http://127.0.0.1:5173/api/market-data/depth/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
-          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled"'
+          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled" and s["venues"] == []'
           curl --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["redundancy_ready"] and not s["execution_data_available_from_fallback"]'
           curl --fail 'http://127.0.0.1:5173/api/market-data/reference/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
@@ -79,6 +80,7 @@ jobs:
           from app.market_data.source import now_ms
           from app.market_data.depth_storage import save_depth, recent_depth, prune_depth
           from app.market_data.coverage import candle_coverage
+          from app.market_data.aud_venues import VenueTrade, IR, BTCM, CJ, save_trade, history
           from app.market_data.aud_quote import AudQuote, save_quote
           from app.market_data.aud_reference import AudRate, save_rate, recent_rates
           from app.market_data.reference_models import PriceObservation
@@ -107,6 +109,11 @@ jobs:
           assert prune_depth(engine, ts - 1000, 1) == 1
           assert recent_depth(engine, "BTCUSDT", 1)[0]["bids"][0][0] == "1.00000001"
           assert candle_coverage(engine, "BTCUSDT", 2, start + MINUTE_MS)["stored_candles"] == 1
+          for source, native_id in [(IR, "11111111-2222-3333-4444-555555555555"), (BTCM, "123"), (CJ, "123")]:
+              observation = VenueTrade(source, "USDTAUD", native_id, ts, ts, "1.501", "10")
+              save_trade(engine, observation)
+              save_trade(engine, observation)
+              assert [item["native_id"] for item in history(engine, source, 10)] == [native_id]
           sample = AudQuote(ts, ts, "1.50", "1.501", "100", "200")
           save_quote(engine, sample)
           save_quote(engine, sample)
@@ -130,10 +137,10 @@ jobs:
           end = now_ms() + 1
           raw = capture(engine, "BTCUSDT", ts - 1000, end)
           assert raw == capture(engine, "BTCUSDT", ts - 1000, end)
-          assert inspect(raw)["events"] == 8
+          assert inspect(raw)["events"] == 11 and inspect(raw)["format"] == "autotrader.market.v3"
           events = list(replay(raw))
-          assert len(events) == 8
-          assert {e["kind"] for e in events} == {"trade", "depth", "quote", "aud", "aud_quote", "candle", "reference"}
+          assert len(events) == 11
+          assert {e["kind"] for e in events} == {"trade", "depth", "quote", "aud", "aud_quote", "aud_venue", "candle", "reference"}
           assert list(replay(raw, through_ms=ts - 1)) == []
           engine.dispose()
           PY

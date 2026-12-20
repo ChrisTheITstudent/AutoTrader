@@ -15,19 +15,22 @@ from sqlalchemy.engine import Engine
 
 from app.db import Base
 from app.market_data.aud_quote import AudQuote
+from app.market_data.aud_venues import VenueTrade
 from app.market_data.depth_models import TOP_LEVELS, levels
 from app.market_data.micro_models import identifier, parse_trade
 from app.market_data.models import SOURCE, Candle, FeedError, decimal_text, integer
 from app.market_data.reference_models import BACKUP_SOURCES, PAIRS, PriceObservation
 
 FORMAT = "autotrader.market.v1"
+VENUE_FORMAT = "autotrader.market.v3"
 QUOTE_FORMAT = "autotrader.market.v2"
 MAX_EVENTS = 50_000
 MAX_BYTES = 32 * 1024 * 1024
 MAX_WINDOW = 3_600_000
 # Replay availability is the latest applicable receipt, sampling or exchange timestamp.
-FX = {"aud", "aud_quote"}
+FX = {"aud", "aud_quote", "aud_venue"}
 STREAMS = {
+    "aud_venue": ("aud_venue_trades", "native_id", ("received_ms", "trade_ms")),
     "aud_quote": ("market_aud_quotes", "event_ms", ("received_ms", "event_ms")),
     "candle": ("market_candles", "open_ms", ("ingested_ms", "close_ms")),
     "trade": ("market_aggregate_trades", "trade_id", ("received_ms", "trade_ms", "event_ms")),
@@ -61,6 +64,9 @@ def header(symbol: str, start: int, end: int) -> Row:
 
 def validate(kind: str, row: Row, symbol: str) -> None:
     require(set(row) == set(table_for(kind).columns.keys()))
+    if kind == "aud_venue":
+        VenueTrade(**row)
+        return
     if kind in FX:
         require(row["source"] == "kraken_spot" and row["pair"] == "USDTAUD")
         if kind == "aud_quote":
@@ -134,7 +140,8 @@ def event_key(event: Row, meta: Row) -> tuple[int, str, str, int]:
     stamp = max(integer(row[k]) for k in clocks if not (k == "event_ms" and row[k] is None))
     require(meta["start_ms"] <= stamp < meta["end_ms"])
     require(integer(event["available_ms"]) == stamp)
-    return stamp, kind, row["source"], identifier(row[identity])
+    key = VenueTrade(**row).identity if kind == "aud_venue" else identifier(row[identity])
+    return stamp, kind, row["source"], key
 
 
 def capture(engine: Engine, symbol: str, start: int, end: int) -> bytes:
@@ -175,7 +182,9 @@ def capture(engine: Engine, symbol: str, start: int, end: int) -> bytes:
                 records.append((key, encoded))
     if not records or all(key[1] in FX for key, _ in records):
         raise ValueError("No symbol observations in this window")
-    if any(key[1] == "aud_quote" for key, _ in records):
+    if any(key[1] == "aud_venue" for key, _ in records):
+        meta["format"] = VENUE_FORMAT
+    elif any(key[1] == "aud_quote" for key, _ in records):
         meta["format"] = QUOTE_FORMAT
     body = line(meta) + b"".join(encoded for _, encoded in sorted(records))
     trailer = line({"count": len(records), "sha256": hashlib.sha256(body).hexdigest()})
@@ -216,7 +225,7 @@ def inspect(raw: bytes) -> Row:
         lines = raw.splitlines(keepends=True)
         meta = json.loads(lines[0])
         expected_header = header(meta["symbol"], meta["start_ms"], meta["end_ms"])
-        require(meta["format"] in (FORMAT, QUOTE_FORMAT))
+        require(meta["format"] in (FORMAT, QUOTE_FORMAT, VENUE_FORMAT))
         expected_header["format"] = meta["format"]
         require(lines[0] == line(expected_header))
         digest = hashlib.sha256(raw[: -len(lines[-1])]).hexdigest()
@@ -251,7 +260,11 @@ def inspect(raw: bytes) -> Row:
             if kind == "candle":
                 candles.append(identity)
         require(any(kind not in FX for kind, _, _ in seen))
-        require(any(kind == "aud_quote" for kind, _, _ in seen) == (meta["format"] == QUOTE_FORMAT))
+        kinds = {kind for kind, _, _ in seen}
+        version = VENUE_FORMAT if "aud_venue" in kinds else (
+            QUOTE_FORMAT if "aud_quote" in kinds else FORMAT
+        )
+        require(meta["format"] == version)
         return {
             **meta,
             "sha256": digest,

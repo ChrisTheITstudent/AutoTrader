@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import Settings
 from app.db import make_engine, recent_events, record_startup
 from app.market_data.aud_reference import AudReference, KrakenPublicAudSource, recent_rates
+from app.market_data.aud_venues import VENUES, history
 from app.market_data.coverage import candle_coverage
 from app.market_data.depth_feed import DepthFeed
 from app.market_data.depth_storage import recent_depth
@@ -61,7 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled,
-                       config.aud_quote_enabled)
+                       config.aud_quote_enabled, config.aud_venues_enabled)
 
     reference = RedundantReferenceFeed(
         engine,
@@ -88,8 +89,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(depth.run()))
             if config.aud_reference_enabled:
                 tasks.append(asyncio.create_task(aud.run()))
+            for venue in aud.venues:
+                tasks.append(asyncio.create_task(venue.run()))
             if config.aud_quote_enabled:
                 tasks.append(asyncio.create_task(aud.quotes.run()))
+            if config.aud_quote_enabled or aud.venues:
                 tasks.append(asyncio.create_task(aud.monitor_basis()))
             if config.redundant_reference_enabled:
                 tasks.append(asyncio.create_task(reference.run()))
@@ -195,9 +199,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/market-data/aud/history")
     def aud_history(
+        source: str = "kraken_spot",
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
     ) -> list[dict[str, Any]]:
         try:
+            if source in VENUES:
+                return history(engine, source, limit)
+            if source != "kraken_spot":
+                raise HTTPException(status_code=422, detail="Unsupported AUD source")
             return recent_rates(engine, limit)
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="AUD reference unavailable") from None

@@ -1,6 +1,6 @@
 # M2 infrastructure acceptance matrix
 
-M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PRs #2 through #8 accepted. Repeated recovery drills and Windows verification in review.
+M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PRs #2 through #9 accepted. Independent AUD trades in review.
 
 | Gate | Current evidence / remaining task |
 |---|---|
@@ -10,7 +10,7 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 | Stored candle coverage and native quote/AUD provenance | Accepted #4. Reference is indicative, not a conversion. |
 | Independent same-instrument provider | #5 accepted; #6 adds OKX spot stream, per-venue qualification, source-specific cache. |
 | Failover / recovery / disagreement | #5 accepted; #6 adds independently qualified backups, backup loss/switch, reconnect, cross-backup disagreement tests; always reference-only, never venue execution substitution. |
-| Migrated SQLite and PostgreSQL persistence, offline CI | 0007 adds only sampled USDT/AUD quotes. Verify duplicate insertion and replay on both engines. |
+| Migrated SQLite and PostgreSQL persistence, offline CI | 0008 adds a separate sampled USDT/AUD trade table. Verify duplicate insertion and replay on both engines. |
 | Operational runtime and redundancy readiness | Run 30-minute public-only soak on owner Windows/network; 95% poll health for each component, including at least one explicitly qualified backup for every configured symbol; individual venue metrics are diagnostic; if unmet, investigate without lowering safety thresholds. |
 | Archive and replay expectations | [Archive specification and replay tests](M2_REPLAY.md) cover observed data, source isolation, delayed arrivals and integrity. Raw tick and depth replay remains outside current coverage. |
 | Broader provider and market coverage | Other quote currencies, ASX/US shares, ETFs, commodities, forex planned under M12; no coverage claim for them. |
@@ -22,6 +22,9 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 - Preserve the 95% trade-only AUD threshold. Check `trade_only_aud_gate_passed` as well as combined indicative AUD health. An indicative midpoint cannot rescue a failed trade gate. Inspect `midpoint_selected_polls` and quote freshness separately.
 - Verify both symbols have primary and backup observations and sampled AUD quotes. Any missing full candle minute, internal aggregate ID gap or failed archive round trip fails the soak. A window containing no full minute gives no evidence of candle completeness.
 - A developer run cannot close owner-host acceptance. Record the commit, environment, duration, health, missing ranges, outages and availability of qualified backup references. Investigate failed gates before closing M2.
+
+- The soak opts into all three independent trade feeds. Verify `aud_trade_source_polls` sums to the healthy trade-only poll count. Midpoint-only polls receive no credit. Inspect `aud_backup_fresh_polls` and `aud_disagreement_polls` separately. A fresh but uncorroborated backup is excluded. Checkpoint lines on stderr every five minutes are partial diagnostics only.
+- Windows verification also requires a replayed trade observation from each additional provider in both symbol archives. Stored stale observations prove collection only. They cannot satisfy freshness gates. Distinguish drill results for BTC and ETH price selection from observed AUD failover.
 
 ## Operational acceptance on the owner's Windows PC
 

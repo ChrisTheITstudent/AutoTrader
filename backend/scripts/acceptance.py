@@ -52,6 +52,14 @@ def assess(report: dict[str, Any]) -> list[str]:
     polls = report["polls"]
     if type(polls) is not int or not 855 <= polls <= 900:
         reasons.append("sampling")
+    sources = report["aud_trade_source_polls"]
+    if (
+        set(sources) - {"kraken_spot", "independent_reserve", "btc_markets", "coinjar"}
+        or any(type(value) is not int or value < 0 for value in sources.values())
+        or sum(sources.values()) != report["healthy_polls"]["aud_trade"]
+        or sum(sources.values()) + report["midpoint_selected_polls"] > polls
+    ):
+        reasons.append("aud_provenance")
     for key in REQUIRED:
         count = report["healthy_polls"][key]
         if type(count) is not int or not 95 * polls <= 100 * count <= 100 * polls:
@@ -89,6 +97,9 @@ def assess(report: dict[str, Any]) -> list[str]:
             item["verified"] is not True
             or item["streams_present"] is not True
             or item["counts"].get("kraken_spot/aud_quote", 0) < 1
+            or item["counts"].get("independent_reserve/aud_venue", 0) < 1
+            or item["counts"].get("btc_markets/aud_venue", 0) < 1
+            or item["counts"].get("coinjar/aud_venue", 0) < 1
             or item["expected_full_minutes"] < 29
             or item["full_minutes_complete"] is not True
             or item["missing_open_ms"]
