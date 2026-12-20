@@ -103,3 +103,11 @@
 - The preceding 30-minute run recorded 90.18% trade-only availability. Retained the 95% requirement, 300-second trade age, 65-second receipt age, quote rules and disagreement checks. Added a public Kraken v2 trade subscription alongside REST and verified matching native IDs. Inspected the public OKX spot instrument and recent trades. Its newest observation was hours old during discovery. No liquidity assumption.
 - Added first-receipt matching, freshness and conflict tests, source and transport diagnostics, dashboard timing, five-minute windows, Windows evidence reconciliation and PostgreSQL replay coverage for OKX. Same schema, dependencies and default-off configuration. No execution or learning.
 - Local checks passed with 196 backend tests, two frontend tests, Ruff, mypy and production build. The existing FastAPI TestClient deprecation warning remains. Started a one-hour public Linux run with isolated reference loss drills. Record the final metrics on the pull request. The owner Windows check remains open.
+
+## 20 December 2026 (Brisbane) - M2 endurance diagnostics
+
+- Confirmed PR #10 merged at db8b5b94ba469a742908aee0910bdbd25e52eeff with the approved head and original three successful jobs. Left PR #11 unchanged. This follow-up depends on its reviewed tree.
+- The earlier 40-minute partial checkpoint had 1,195 trade-backed polls including 57 CoinJar selections. The stream led REST for 32 matched IDs by a median 13.071 seconds. The interrupted run and subsequent missing temporary log cannot establish a completed hour.
+- Additional direct trade checks returned invalid pair or missing product responses from Bitget, Luno, Gate, Bitstamp and Coinbase. Gemini returned no trades and Bybit was inaccessible. No new source qualified from those responses.
+- Added optional, flushed local minute checkpoints and separate counts for transport health, trade freshness, backup selections and missing coverage. No credentials, migrations, fee changes, risk changes or execution. No change to the Windows acceptance decision.
+- Ruff, strict mypy and 200 backend tests passed. The existing FastAPI TestClient warning remains. Record the new public developer run on the follow-up PR. Windows acceptance remains open.

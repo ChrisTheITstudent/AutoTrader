@@ -62,3 +62,17 @@ The existing 95% health gates remain, including trade-only AUD. A standard 30-mi
 Reconcile six five-minute windows with total polls, usable trades, usable midpoint conversions and unavailable conversions on Windows. Midpoint selection can exceed usable midpoint conversions when a symbol price is stale. Require stream observation during the run. REST and stream counts must sum to Kraken selections. Read the matched sample size alongside latency. No matched IDs means latency is unknown. Keep the existing aggregate gates and examine weak windows separately.
 
 For a longer developer check, run `python -m scripts.market_data_soak --seconds 3600 --warmup-seconds 60` from backend in the development environment. Inspect all twelve periods and both symbol archives. A developer pass leaves the independent Windows run above outstanding.
+
+## Diagnosing extended AUD runs
+
+From backend with the development environment active, run the following for a separate developer check.
+
+```shell
+python -m scripts.market_data_soak --seconds 3600 --warmup-seconds 60 --journal
+```
+
+The optional journal writes a unique JSON Lines file to backend/logs, excluded from Git and Docker. Keep it private. Each complete line contains a start marker, a cumulative partial snapshot after a minute boundary, or the final report after archive checks. A sudden shutdown can truncate the last line. Never add cumulative snapshots together, splice runs or count a partial file as a pass. Check the final operational_passed flag and process exit separately. Windows owner acceptance remains a separate check.
+
+Each measured poll receives exactly one AUD outcome. Primary and backup count usable trade conversions. The remaining outcomes classify disagreement, unavailable or misaligned symbol prices, unconfirmed fresh backups, or absence of a fresh trade with all feeds observing or at least one impaired. Observing means the worker reports that state. It cannot prove venue liquidity or distinguish every upstream outage from inactivity. The two Kraken transports count once. A fresh backup can be useful for corroboration without being selected.
+
+A gap starts on a failed trade poll and closes on a usable trade. Its observed span runs from the first to the last consecutive failed sample. An isolated miss spans zero milliseconds and still counts as a gap. A final open gap is right-censored. These diagnostics never change eligibility, sampling thresholds or the acceptance decision.

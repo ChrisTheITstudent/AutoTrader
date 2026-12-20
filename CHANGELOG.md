@@ -1,5 +1,9 @@
 # Changelog
 
+## M2 endurance diagnostics (unreleased)
+
+- Classify gaps in trade-backed AUD coverage and optionally preserve local minute checkpoints for interrupted developer checks.
+
 ## M2 AUD trade detection (unreleased)
 
 - Add an optional Kraken trade stream, cross-transport identity checks and first-receipt measurements. Show matched latency and connection state on the dashboard.
