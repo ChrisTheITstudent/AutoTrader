@@ -188,6 +188,7 @@ def test_coordinator_switches_and_fails_closed_before_evaluation(tmp_path: Path)
             OkxPublicPriceSource(),
         )
         kraken, okx = feed.workers["BTCUSDT"], feed.tertiary_workers["BTCUSDT"]
+        kraken.metadata_until = float("inf")
         kraken.observation, kraken.state = p(SECONDARY, TS), "observing"
         okx.observation, okx.state = p(TERTIARY, TS + 100), "observing"
         await feed.step(TS + 500)
@@ -259,3 +260,16 @@ def test_metadata_refresh_on_active_connection(
 
     monkeypatch.setattr(reference_feed, "METADATA_RECHECK_SECONDS", .5)
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("trade_age,receipt_age,reason", [
+    (31000, 0, "trade_stale"), (0, 16000, "receipt_stale"),
+    (-5001, 0, "clock_skew"), (0, 0, "awaiting_agreement")
+])
+def test_qualification_explains_unavailable_backup(
+    trade_age: int, receipt_age: int, reason: str,
+) -> None:
+    policy = ReferencePolicy("BTCUSDT", 15000, 100)
+    item = replace(p(SECONDARY, TS - trade_age), received_ms=TS - receipt_age)
+    assert policy.qualification(TS, item) == reason
+    assert not policy.eligible(TS, item)

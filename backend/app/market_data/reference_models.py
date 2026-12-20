@@ -104,16 +104,27 @@ class ReferencePolicy:
         return max((item[0] for item in self.agreements.values()), default=None)
 
     def eligible(self, current: int, observation: PriceObservation | None) -> bool:
+        return self.qualification(current, observation) == "qualified"
+
+    def qualification(self, current: int, observation: PriceObservation | None) -> str:
         if observation is None or observation.symbol != self.symbol:
-            return False
+            return "no_observation"
+        if not fresh(observation, current, self.primary_stale_ms):
+            if current - observation.trade_ms > SECONDARY_STALE_MS:
+                return "trade_stale"
+            if current - observation.received_ms > SECONDARY_RECEIPT_MS:
+                return "receipt_stale"
+            return "clock_skew"
         anchor = self.agreements.get(observation.source)
-        return bool(
-            anchor
-            and fresh(observation, current, self.primary_stale_ms)
-            and 0 <= current - anchor[0] <= AGREEMENT_TTL_MS
-            and observation.trade_ms >= anchor[0]
-            and deviation_bps(anchor[1], observation.price) <= self.max_deviation_bps
-        )
+        if anchor is None:
+            return "awaiting_agreement"
+        if not 0 <= current - anchor[0] <= AGREEMENT_TTL_MS:
+            return "agreement_expired"
+        if observation.trade_ms < anchor[0]:
+            return "older_than_agreement"
+        if deviation_bps(anchor[1], observation.price) > self.max_deviation_bps:
+            return "deviation_limit"
+        return "qualified"
 
     def observations(
         self, current: int, *items: PriceObservation | None

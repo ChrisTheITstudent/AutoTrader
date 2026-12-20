@@ -142,3 +142,44 @@ def test_backfill_flags_gap_beyond_repair_budget(tmp_path: Path) -> None:
     assert feed.history_gap_detected
     assert len(recent_candles(engine, SYMBOL, 10)) == 3
     engine.dispose()
+
+
+@pytest.mark.parametrize("fault", ["none", "wrong_pair", "open", "displaced", "empty", "limit"])
+def test_repair_one_stream_minute(tmp_path: Path, fault: str) -> None:
+    class Source(FakeSource):
+        async def history_range(
+            self, symbol: str, start_ms: int, end_ms: int, limit: int,
+        ) -> list[Candle]:
+            assert not feed.snapshot()["connected"]
+            assert (symbol, start_ms, end_ms, limit) == (SYMBOL, missing, missing, 1)
+            if fault == "limit":
+                raise FeedError("provider_rate_or_access_limit", 300)
+            if fault == "empty":
+                return []
+            if fault == "wrong_pair":
+                return [replace(candle(missing), symbol="ETHUSDT")]
+            if fault == "displaced":
+                return [candle(missing - MINUTE_MS)]
+            return [candle(missing, fault != "open")]
+
+    engine = make_engine(f"sqlite:///{tmp_path / 'bridge.db'}")
+    Base.metadata.create_all(engine)
+    feed = MarketFeed(engine, Source(), (SYMBOL,), True, 241, 15)
+    feed.state = "streaming"
+    missing = (now_ms() // MINUTE_MS - 2) * MINUTE_MS
+    asyncio.run(feed.accept(candle(missing - MINUTE_MS), now_ms()))
+    event = candle(missing + MINUTE_MS)
+    if fault == "none":
+        asyncio.run(feed.accept(event, now_ms()))
+        rows = recent_candles(engine, SYMBOL, 3)
+        assert [row["ingest_method"] for row in rows] == ["websocket", "rest", "websocket"]
+        assert feed.snapshot()["connected"] and feed.repaired_candles == 1
+        assert feed.last_closed[SYMBOL] == event.open_ms
+    else:
+        with pytest.raises(FeedError) as exc:
+            asyncio.run(feed.accept(event, now_ms()))
+        if fault == "limit":
+            assert exc.value.retry_after == 300
+        assert not feed.snapshot()["connected"]
+        assert latest_open(engine, SYMBOL) == feed.last_closed[SYMBOL] == missing - MINUTE_MS
+    engine.dispose()

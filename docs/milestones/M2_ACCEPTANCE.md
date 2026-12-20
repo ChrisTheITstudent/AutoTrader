@@ -1,6 +1,6 @@
 # M2 infrastructure acceptance matrix
 
-M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PRs #2 through #7 accepted. AUD and coverage changes in review.
+M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PRs #2 through #8 accepted. Repeated recovery drills and Windows verification in review.
 
 | Gate | Current evidence / remaining task |
 |---|---|
@@ -23,13 +23,33 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 - Verify both symbols have primary and backup observations and sampled AUD quotes. Any missing full candle minute, internal aggregate ID gap or failed archive round trip fails the soak. A window containing no full minute gives no evidence of candle completeness.
 - A developer run cannot close owner-host acceptance. Record the commit, environment, duration, health, missing ranges, outages and availability of qualified backup references. Investigate failed gates before closing M2.
 
-## Operational acceptance command (after reviewed PR merged)
+## Operational acceptance on the owner's Windows PC
 
-From the backend directory in a locked Python 3.12 virtual environment, on owner Windows:
+Run after the operational changes merge, from the root of a clean AutoTrader checkout on main. Keep the PC awake and connected for at least 30 minutes plus setup and replay. A free network connection to the configured public market feeds, Git, the Python launcher and 64-bit Python 3.12 are required. The commands update the local branch by fast-forward only and copy the evidence JSON to the clipboard. They never push a change or submit results.
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.market_data_soak --seconds 1800 --warmup-seconds 60 | Tee-Object -Variable soakOutput
-$soakOutput | Set-Clipboard
+if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) {
+    throw 'Use a clean AutoTrader checkout on main.'
+}
+git pull --ff-only origin main
+if ($LASTEXITCODE -ne 0) { throw 'Unable to update main.' }
+$report = py -3.12 -I backend\scripts\acceptance.py
+$checkExit = $LASTEXITCODE
+if ($report) {
+    $report | Set-Clipboard
+    $report | ConvertFrom-Json | Select-Object commit, owner_check_passed, failures
+}
+if ($checkExit -ne 0) { throw 'M2 verification did not pass. Keep the report for diagnosis.' }
 ```
 
-Uses temporary SQLite, no credentials or trading, removes temporary files, reports sample health, polling coverage, longest unhealthy streaks, CPU, peak temporary DB size, gap counters and a replay report per symbol. Record observed failures (including insufficient secondary-market trade frequency). No automated execution or learning until separately implemented and reviewed. A short developer soak is not equivalent to owner-host endurance verification.
+The runner checks the local main branch against the locally recorded origin/main before and after collection. It creates a disposable environment with hash-verified wheels, strips inherited AutoTrader and Python configuration, uses a new SQLite database and deletes temporary resources. The evidence file remains under backend/logs, excluded from Git and the Docker build. Keep it private. It contains the commit, OS family, Python version, counters, timestamps and segment checksums. It contains no raw market records. Share only the generated JSON for review. A failed setup or changed checkout can prevent report creation.
+
+Exit 0 means the local Windows evidence passed. Exit 1 means completed evidence failed a check. Exit 2 means setup or verification could not finish. A report is local evidence without cryptographic attestation. Review it against the intended merged commit before closing M2.
+
+## Recovery and sustained readiness
+
+A separate copy of the reference policy starts without agreements in each of six five-minute periods. It observes current public trades, waits for independent qualification and then withholds the primary for ten seconds starting from the arming poll. The collector continues to see all feeds. The exercise verifies sampled decisions, not physical network reconnection. It cannot change real selections or authorise execution.
+
+Each symbol needs at least three successful fallback samples during the simulated loss, zero unavailable loss samples and primary recovery after the existing five-second hold within 30 seconds of restoring input. A missed exercise fails verification. The 30-second diagnostic bound and minimum sample count apply to tests only. Check the actual fallback counters independently. Each period reports eligible polls by venue, simultaneous availability, uncovered polls and reasons. A backup can be connected but its trades too old to use.
+
+The existing 95% health gates remain, including trade-only AUD. A standard 30-minute run requires at least 855 polls. Check `passed` for collector and archive results, `drills_passed` for isolated recovery, and `operational_passed` for a full developer run. Only the Windows wrapper reports `owner_check_passed`. A clean developer run leaves owner verification open.

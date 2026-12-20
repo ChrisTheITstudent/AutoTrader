@@ -51,28 +51,35 @@ class SecondaryWorker:
         self.state = "starting"
         self.error: str | None = None
         self.failures = 0
+        self.metadata_until = 0.0
 
     def available(self, current: int, stale_ms: int) -> PriceObservation | None:
         return (
             self.observation
-            if self.state == "observing" and fresh(self.observation, current, stale_ms)
+            if self.state == "observing" and time.monotonic() < self.metadata_until
+            and fresh(self.observation, current, stale_ms)
             else None
         )
 
     async def run(self) -> None:
-        verified_at: float | None = None
         delay = float(POLL_SECONDS)
         while True:
             wait = float(POLL_SECONDS)
             try:
-                if (
-                    verified_at is None
-                    or time.monotonic() - verified_at >= METADATA_RECHECK_SECONDS
-                ):
-                    self.state = "verifying"
+                margin = min(30.0, METADATA_RECHECK_SECONDS / 2)
+                if time.monotonic() >= self.metadata_until - margin:
+                    refreshing = time.monotonic() < self.metadata_until
+                    if not refreshing:
+                        self.state = "verifying"
                     await self.source.discover(self.symbol)
-                    verified_at = time.monotonic()
+                    self.metadata_until = time.monotonic() + METADATA_RECHECK_SECONDS
+                    if refreshing:
+                        await audit(self.engine, "reference.metadata_revalidated", {
+                            "source": SECONDARY, "symbol": self.symbol,
+                        })
                 item = await self.source.fetch(self.symbol)
+                if time.monotonic() >= self.metadata_until:
+                    raise FeedError("secondary_metadata_expired")
                 if item.symbol != self.symbol or item.source != SECONDARY:
                     raise FeedError("invalid_secondary_provenance")
                 if self.observation:
@@ -102,7 +109,7 @@ class SecondaryWorker:
                 self.state = "reconnecting"
                 self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
                 self.failures += 1
-                verified_at = None
+                self.metadata_until = 0.0
                 wait = max(delay, exc.retry_after if isinstance(exc, FeedError) else 0)
                 await audit(
                     self.engine,
@@ -348,13 +355,25 @@ class RedundantReferenceFeed:
                     continue
                 sample = venue.observation
                 anchor = policy.agreements.get(source)
+                reason = policy.qualification(current, sample)
+                if not self.enabled:
+                    reason = "disabled"
+                elif venue.state != "observing":
+                    reason = venue.state
+                elif source not in current_backups and reason == "qualified":
+                    reason = "source_unavailable"
+                elif disagreement:
+                    reason = "venue_disagreement"
+                elif not evaluation_fresh:
+                    reason = "evaluation_expired"
                 backup_venues.append({
                     "source": source,
                     "state": venue.state if self.enabled else "disabled",
                     "fresh": source in current_backups and self.enabled,
-                    "eligible": self.enabled and evaluation_fresh and not disagreement
-                    and policy.eligible(current, current_backups.get(source)),
+                    "qualification": reason,
+                    "eligible": source in current_backups and reason == "qualified",
                     "last_agreement_ms": anchor[0] if anchor else None,
+                    "trade_id": sample.trade_id if sample else None,
                     "trade_ms": sample.trade_ms if sample else None,
                     "received_ms": sample.received_ms if sample else None,
                     "price": sample.price if sample else None,

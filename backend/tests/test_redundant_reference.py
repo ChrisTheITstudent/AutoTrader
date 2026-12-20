@@ -207,6 +207,7 @@ def test_coordinator_audits_and_never_publishes_expired_selection(tmp_path: Path
             engine, p, KrakenPublicPriceSource(), ("BTCUSDT",), True, 15, 100
         )
         worker = feed.workers["BTCUSDT"]
+        worker.metadata_until = float("inf")
         worker.observation, worker.state = observation("kraken_spot"), "observing"
         await feed.step(TS)
         assert feed.snapshot(TS)["symbols"][0]["state"] == "primary"

@@ -1,0 +1,291 @@
+import asyncio
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.db import Base, make_engine
+from app.market_data import reference_feed
+from app.market_data.models import FeedError
+from app.market_data.reference_feed import SecondaryWorker
+from app.market_data.reference_models import PRIMARY, SECONDARY, TERTIARY, PriceObservation
+from app.market_data.source import now_ms
+from scripts import acceptance
+from scripts.reference_drill import Drill, Exercises
+
+TS = 1800000000000
+
+
+def status(elapsed: int, symbol: str = "BTCUSDT") -> dict[str, Any]:
+    stamp = TS + elapsed
+    trade = {"trade_id": stamp, "trade_ms": stamp, "received_ms": stamp, "price": "100"}
+    base = symbol[:3]
+    return {
+        "symbol": symbol,
+        "primary_fresh": True,
+        "selected": {
+            **trade,
+            "source": PRIMARY,
+            "symbol": symbol,
+            "venue_symbol": symbol,
+            "base_asset": base,
+            "quote_asset": "USDT",
+            "kind": "aggregate_trade",
+        },
+        "backup_venues": [
+            {
+                **trade,
+                "source": SECONDARY,
+                "fresh": True,
+                "eligible": True,
+                "venue_symbol": "XBTUSDT" if base == "BTC" else "ETHUSDT",
+            },
+            {
+                **trade,
+                "source": TERTIARY,
+                "fresh": True,
+                "eligible": True,
+                "venue_symbol": base + "-USDT",
+            },
+        ],
+    }
+
+
+def test_switch_and_recovery_never_mutate_live_selection() -> None:
+    drill = Drill("BTCUSDT", 15000, 100)
+    for t in range(0, 20000, 2000):
+        row = status(t)
+        if t >= 6000:
+            row["backup_venues"][0].update(fresh=False, eligible=False, qualification="trade_stale")
+        original = deepcopy(row)
+        drill.sample(row, TS + t, t)
+        assert original == row
+    report = drill.report()
+    assert report["passed"] and report["primary_recovery_ms"] == 6000
+    assert report["fallback_polls"] == {SECONDARY: 2, TERTIARY: 2}
+    assert report["both_eligible_polls"] == 3
+
+
+@pytest.mark.parametrize("fault", ["disagreement", "offline", "short", "no_recovery"])
+def test_drill_rejects_missing_evidence(fault: str) -> None:
+    drill = Drill("BTCUSDT", 15000, 100)
+    for t in range(0, 20000, 2000):
+        row = status(t)
+        if fault == "disagreement" and t == 4000:
+            row["backup_venues"][0]["price"] = "110"
+        if fault == "offline":
+            for venue in row["backup_venues"]:
+                venue.update(eligible=False, fresh=False, qualification="trade_stale")
+        if fault == "short" and 2000 < t < 10000:
+            continue
+        if fault == "no_recovery" and t >= 10000:
+            row["selected"] = None
+        drill.sample(row, TS + t, t)
+    assert not drill.report()["passed"]
+
+
+def test_periods_cannot_reuse_earlier_agreements() -> None:
+    exercises = Exercises(1800, 15000, 100)
+    with pytest.raises(RuntimeError):
+        exercises.sample({"symbols": [status(0)] * 2}, TS, 0)
+    for t in range(0, 20000, 2000):
+        exercises.sample({"symbols": [status(t), status(t, "ETHUSDT")]}, TS + t, t)
+    periods = exercises.report()
+    assert len(periods) == 6
+    assert all(s["passed"] for s in periods[0].values())
+    assert not periods[1]["BTCUSDT"]["passed"]
+
+
+@pytest.mark.parametrize("reject", [False, True])
+def test_kraken_early_refresh_and_expiry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    reject: bool,
+) -> None:
+    class Source:
+        checks = 0
+        initial = now_ms()
+
+        async def discover(self, symbol: str) -> None:
+            self.checks += 1
+            if self.checks == 2:
+                started.set()
+                await resume.wait()
+                if reject:
+                    raise FeedError("suspended")
+
+        async def fetch(self, symbol: str) -> PriceObservation:
+            t = now_ms()
+            return PriceObservation(
+                SECONDARY,
+                symbol,
+                "XBTUSDT",
+                "BTC",
+                "USDT",
+                "trade",
+                self.checks,
+                self.initial,
+                t,
+                "1",
+            )
+
+    async def test() -> None:
+        engine = make_engine(f"sqlite:///{tmp_path / 'kraken.db'}")
+        Base.metadata.create_all(engine)
+        worker = SecondaryWorker(engine, Source(), "BTCUSDT")
+        task = asyncio.create_task(worker.run())
+        try:
+            async with asyncio.timeout(4):
+                await started.wait()
+                assert worker.available(now_ms(), 15000)
+                worker.metadata_until = 0
+                assert worker.available(now_ms(), 15000) is None
+                resume.set()
+                while not worker.failures and (
+                    worker.observation is None or worker.observation.trade_id != 2
+                ):
+                    await asyncio.sleep(0.01)
+                assert bool(worker.available(now_ms(), 15000)) is not reject
+                assert worker.failures == int(reject)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            engine.dispose()
+
+    started, resume = asyncio.Event(), asyncio.Event()
+    monkeypatch.setattr(reference_feed, "POLL_SECONDS", 0.05)
+    monkeypatch.setattr(reference_feed, "METADATA_RECHECK_SECONDS", 0.8)
+    asyncio.run(test())
+
+
+def evidence() -> dict[str, Any]:
+    return {
+        "system": "Windows",
+        "stale_seconds": 15,
+        "deviation_bps": 100,
+        "final_quality_counters": {"candle_gap_flag": False, "unrepaired_trade_gaps": 0},
+        "python": "3.12.8",
+        "requested_seconds": 1800,
+        "elapsed_seconds": 1801,
+        "polls": 900,
+        "passed": True,
+        "operational_passed": True,
+        "healthy_polls": dict.fromkeys(acceptance.REQUIRED, 855),
+        "live_execution_enabled": False,
+        "paper_execution_enabled": False,
+        "learning_enabled": False,
+        "warmup_passed": True,
+        "sampling_coverage_passed": True,
+        "archive_quality_passed": True,
+        "trade_only_aud_gate_passed": True,
+        "drills_passed": True,
+        "reference_drills": [
+            {
+                s: {
+                    "polls": 150,
+                    "passed": True,
+                    "fallback_polls": {TERTIARY: 4},
+                    "primary_recovery_ms": 6000,
+                    "unavailable_polls": {},
+                }
+                for s in acceptance.SYMBOLS
+            }
+            for _ in range(6)
+        ],
+        "archive_replay": {
+            s: {
+                "verified": True,
+                "streams_present": True,
+                "full_minutes_complete": True,
+                "counts": {"kraken_spot/aud_quote": 4},
+                "expected_full_minutes": 30,
+                "missing_open_ms": [],
+                "missing_internal_minutes": 0,
+                "missing_internal_trade_ids": 0,
+                "start_ms": TS,
+                "end_ms": TS + 1800000,
+                "events": 600,
+                "segments": [
+                    {"start_ms": TS + i * 300000, "end_ms": TS + (i + 1) * 300000, "events": 100}
+                    for i in range(6)
+                ],
+            }
+            for s in acceptance.SYMBOLS
+        },
+    }
+
+
+def test_independent_thresholds_and_continuity() -> None:
+    report = evidence()
+    assert acceptance.assess(report) == []
+    report["healthy_polls"]["aud_trade"] -= 1
+    report["reference_drills"][2]["ETHUSDT"]["primary_recovery_ms"] = 1
+    report["archive_replay"]["BTCUSDT"]["segments"][0]["end_ms"] -= 1
+    report["live_execution_enabled"] = True
+    report["system"] = "Linux"
+    assert set(acceptance.assess(report)) == {
+        "host",
+        "execution_safeguards",
+        "aud_trade",
+        "BTCUSDT_segments",
+        "ETHUSDT_recovery",
+    }
+
+
+@pytest.mark.parametrize(
+    "dirty,branch,remote", [("M app/main.py", "main", "a"), ("", "feature", "a"), ("", "main", "b")]
+)
+def test_checkout_must_match(monkeypatch: pytest.MonkeyPatch, dirty: str, branch: str, remote: str):
+    def fake_git(*args: str) -> str:
+        return {
+            "HEAD": "a",
+            "--show-current": branch,
+            "--porcelain": dirty,
+            "refs/remotes/origin/main": remote,
+        }[args[-1]]
+
+    monkeypatch.setattr(acceptance, "git", fake_git)
+    with pytest.raises(ValueError):
+        acceptance.revision()
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_windows_runner_isolation_and_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    code: int,
+) -> None:
+    import json
+    import subprocess
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(acceptance, "BACKEND", tmp_path)
+    monkeypatch.setattr(acceptance, "revision", lambda: "a" * 40)
+    monkeypatch.setattr(acceptance.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(
+        acceptance,
+        "sys",
+        SimpleNamespace(
+            version_info=(3, 12),
+            executable="python",
+            stderr=acceptance.sys.stderr,
+        ),
+    )
+    monkeypatch.setenv("AUTOTRADER_DATABASE_URL", "ignore")
+    monkeypatch.setenv("PYTHONPATH", "ignore")
+    commands = []
+
+    def fake(args: list[str], **options: Any) -> Any:
+        assert "AUTOTRADER_DATABASE_URL" not in options["env"]
+        assert "PYTHONPATH" not in options["env"]
+        commands.append(args)
+        return subprocess.CompletedProcess(args, code, stdout=json.dumps(evidence()))
+
+    monkeypatch.setattr(acceptance.subprocess, "run", fake)
+    assert acceptance.main() == code
+    assert "--require-hashes" in commands[1] and "--isolated" in commands[1]
+    assert "1800" in commands[2]
+    assert not Path(commands[0][-1]).exists()
+    (report,) = (tmp_path / "logs").glob("m2-*.json")
+    assert json.loads(report.read_text())["owner_check_passed"] is (code == 0)

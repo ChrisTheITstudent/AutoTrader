@@ -72,7 +72,11 @@ Optional `AUTOTRADER_REDUNDANT_REFERENCE_ENABLED=true` (requires primary and mic
 
 Use the [M2 archive guide](docs/milestones/M2_REPLAY.md) to export, verify and replay bounded observation windows from the collector database. The local CLI preserves venue identity, exact prices and delayed arrival times. Keep all market files private. The endurance test now verifies temporary replay segments after collector shutdown.
 
-### Optional Windows/local market-data soak
+### Owner Windows verification
+
+Use the [M2 acceptance instructions](docs/milestones/M2_ACCEPTANCE.md) after merge. The wrapper sets up a temporary locked environment, records the checked commit and validates a 30-minute public-data run. The dashboard explains backup eligibility per venue. Stale trades, delayed receipts and expired agreements require different investigations.
+
+### Optional developer market-data soak
 
 Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health (including overall qualified backup readiness, plus per-provider diagnostic readiness) and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:
 
@@ -84,7 +88,7 @@ Useful for host/network validation; failure means investigate provider connectiv
 
 ## Tests
 
-Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.
+Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app scripts`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.
 
 ## Documentation
 

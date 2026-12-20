@@ -105,7 +105,7 @@ function App() {
                 <p>Binance: {item.primary_fresh ? 'Fresh' : 'Not fresh'} · Backup: {item.backup_ready ? "Ready" : "Not qualified"}</p>
                 <p className="muted">Last agreement: {item.last_agreement_ms === null ? 'None' : new Date(item.last_agreement_ms).toISOString()} · Difference: {item.divergence_bps ?? 'Unavailable'} bps</p>
                 <ul>{item.backup_venues.map(venue => <li key={venue.source}>
-                  {venue.source}: {venue.eligible ? 'Qualified' : venue.fresh ? 'Fresh, not qualified' : venue.state} · failures: {venue.failures}
+                  {venue.source}: {venue.eligible ? 'Qualified' : venue.qualification.replaceAll('_', ' ')} · failures: {venue.failures}
                   {venue.error && <span role="status"> · {venue.error}</span>}
                 </li>)}</ul>
               </div>)}</div>
