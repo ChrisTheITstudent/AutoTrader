@@ -3,11 +3,13 @@
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal
+from email.utils import parsedate_to_datetime
 from typing import Any
 from uuid import UUID
 
@@ -198,14 +200,26 @@ def verify_coinjar(product: Any) -> None:
         raise FeedError("invalid_aud_product", 300) from exc
 
 
+def retry_seconds(value: str, minimum: int) -> int:
+    """Honour both Retry-After forms without bypassing local backoff."""
+    value = value.strip()
+    if value.isascii() and value.isdecimal():
+        return max(minimum, int(value))
+    try:
+        target = parsedate_to_datetime(value)
+        if target.tzinfo is not None:
+            return max(minimum, math.ceil(target.timestamp() - time.time()))
+    except (ValueError, TypeError, OverflowError, OSError):
+        pass
+    return minimum
+
+
 async def fetch(client: httpx.AsyncClient, url: str) -> Any:
     async with client.stream("GET", url) as response:
         if response.status_code != 200:
             retry = response.headers.get("Retry-After", "")
             delay = 300 if response.status_code in (403, 418, 451) else 60
-            raise FeedError(
-                "aud_venue_http_error", max(delay, int(retry) if retry.isdecimal() else 0)
-            )
+            raise FeedError("aud_venue_http_error", retry_seconds(retry, delay))
         body = bytearray()
         async for chunk in response.aiter_bytes():
             if len(body) + len(chunk) > 262144:
@@ -258,6 +272,8 @@ class VenueWorker:
         self.state = "starting"
         self.error: str | None = None
         self.until = 0.0
+        self.failures = 0
+        self.recoveries = 0
 
     def available(self, now: int) -> VenueTrade | None:
         if self.source in (BTCM, CJ, OKX) and time.monotonic() >= self.until:
@@ -311,6 +327,8 @@ class VenueWorker:
                 try:
                     async with asyncio.timeout(25):
                         await self.poll(client)
+                    if self.state == "retry":
+                        self.recoveries += 1
                     notify = self.state != "observing"
                     self.state, self.error = "observing", None
                     delay = wait = POLL_SECONDS
@@ -320,6 +338,7 @@ class VenueWorker:
                     self.state = "stopped"
                     raise
                 except Exception as exc:
+                    self.failures += 1
                     self.state = "retry"
                     self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
                     wait = max(delay, int(exc.retry_after) if isinstance(exc, FeedError) else 0)

@@ -181,6 +181,7 @@ class AudReference:
             if sample:
                 backups.append(sample)
             diagnostics.append({
+                "failures": worker.failures, "recoveries": worker.recoveries,
                 "source": worker.source, "state": worker.state, "fresh": sample is not None,
                 "last_error": worker.error, "trade": asdict(worker.trade) if worker.trade else None,
             })
@@ -230,6 +231,11 @@ class AudReference:
             "trade_fresh": trade_fresh, "trade_state": self.state,
             "trade_transport": transport if trade_fresh else None,
             "stream_state": self.stream_state, "detection": self.detection.report(),
+            "quote_recovery": {
+                "expired_snapshots": self.quotes.expired_snapshots,
+                "same_socket_recoveries": self.quotes.recovered_snapshots,
+                "retries": self.quotes.retries,
+            },
             "quote_fresh": quote_fresh, "quote_state": self.quotes.state,
             "quote": asdict(quote) if quote else None, "max_quote_age_ms": MAX_AGE,
             "basis": basis, "selected_aud_per_usdt": selected, "selected_event_ms": stamp,

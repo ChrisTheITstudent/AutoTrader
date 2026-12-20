@@ -61,8 +61,10 @@ export type AudReference = {
     stream_age_p50_ms: number | null; stream_age_p95_ms: number | null;
     rest_minus_stream_p50_ms: number | null;
   };
+  quote_recovery: { expired_snapshots: number; same_socket_recoveries: number; retries: number };
   selected_source: AudVenue | null;
   venues: Array<{
+    failures: number; recoveries: number;
     source: AudVenue; state: string; fresh: boolean; last_error: string | null;
     trade: { trade_ms: number; aud_per_usdt: string; native_id: string } | null;
   }>;

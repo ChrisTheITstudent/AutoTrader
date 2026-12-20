@@ -117,3 +117,120 @@ def test_subscription_and_regression(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         asyncio.run(feed.stream())
     assert feed.quote is None and feed.last_event == TS
     engine.dispose()
+
+
+ACK = {"method": "subscribe", "result": {**SUBSCRIBE, "symbol": PAIR}, "success": True}
+EXPIRED = message(timestamp="2027-01-15T07:59:44.999Z") | {"type": "snapshot"}
+
+
+class Frames:
+    def __init__(self, *frames):
+        self.frames = iter(frames)
+
+    async def send(self, data):
+        assert json.loads(data)["params"]["symbol"] == [PAIR]
+
+    async def recv(self):
+        item = next(self.frames)
+        if callable(item):
+            item = item()
+        if isinstance(item, Exception):
+            raise item
+        return json.dumps(item)
+
+
+@pytest.fixture
+def quote_engine(tmp_path, monkeypatch):
+    engine = make_engine(f"sqlite:///{tmp_path / 'quotes.db'}")
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr(aud_quote, "now_ms", lambda: TS)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def test_expired_opening_snapshot_waits_for_fresh_update(quote_engine, monkeypatch):
+    service = AudReference(quote_engine, KrakenPublicAudSource(), True, True)
+    feed = service.quotes
+    stored = []
+    monkeypatch.setattr(aud_quote, "save_quote", lambda engine, q: stored.append(q))
+
+    def waiting():
+        status = service.snapshot([], TS)
+        assert status["quote_state"] == "awaiting_update"
+        assert not status["fresh"] and status["quote"] is None
+        assert not stored and feed.last_event == -1
+        return message()
+
+    with pytest.raises(FeedError, match="stop"):
+        asyncio.run(
+            feed.receive(Frames(ACK, EXPIRED, {"channel": "heartbeat"}, waiting, FeedError("stop")))
+        )
+    assert stored == [parse_quote(message(), TS)]
+    status = service.snapshot([], TS)
+    assert status["quote_fresh"]
+    assert status["quote_recovery"] == dict(
+        expired_snapshots=1, same_socket_recoveries=1, retries=0
+    )
+    assert not service.snapshot([], TS + 15001)["fresh"]
+
+
+@pytest.mark.parametrize(
+    "frames,reason",
+    [
+        ([EXPIRED], "unconfirmed_quote"),
+        ([ACK, EXPIRED, EXPIRED], "unexpected_quote_snapshot"),
+        ([ACK, EXPIRED | {"type": "update"}], "invalid_quote_age"),
+        (
+            [ACK, message(timestamp="2027-01-15T08:00:05.001Z") | {"type": "snapshot"}],
+            "invalid_quote_age",
+        ),
+        (
+            [ACK, message(timestamp="2027-01-15T07:59:40Z", ask="1.49") | {"type": "snapshot"}],
+            "invalid_quote_spread",
+        ),
+        ([ACK, EXPIRED, {"channel": "status", "data": [{"system": "offline"}]}], "venue_offline"),
+    ],
+)
+def test_only_old_opening_snapshot_can_wait(quote_engine, frames, reason):
+    feed = QuoteFeed(quote_engine, True)
+    with pytest.raises(FeedError, match=reason):
+        asyncio.run(feed.receive(Frames(*frames)))
+    assert feed.quote is None and feed.recovered_snapshots == 0
+
+
+def test_heartbeat_and_expired_snapshot_do_not_extend_deadline(quote_engine, monkeypatch):
+    feed = QuoteFeed(quote_engine, True)
+    deadlines = []
+    original = asyncio.timeout_at
+
+    def observe(when):
+        deadlines.append(when)
+        return original(when)
+
+    monkeypatch.setattr(asyncio, "timeout_at", observe)
+    with pytest.raises(TimeoutError):
+        asyncio.run(feed.receive(Frames(ACK, EXPIRED, {"channel": "heartbeat"}, TimeoutError())))
+    assert len(deadlines) == 4 and len(set(deadlines)) == 1
+    assert feed.quote is None
+
+
+def test_recheck_quote_after_slow_storage(quote_engine, monkeypatch):
+    feed = QuoteFeed(quote_engine, True)
+
+    def slow(engine, q):
+        monkeypatch.setattr(aud_quote, "now_ms", lambda: TS + 15001)
+
+    monkeypatch.setattr(aud_quote, "save_quote", slow)
+    with pytest.raises(FeedError, match="expired_during_save"):
+        asyncio.run(feed.receive(Frames(ACK, message())))
+    assert feed.quote is None and feed.state != "observing"
+
+
+def test_expired_sample_does_not_block_replacement(quote_engine):
+    feed = QuoteFeed(quote_engine, True)
+    feed.quote = parse_quote(message(timestamp="2027-01-15T07:59:44.999Z"), TS - 100)
+    with pytest.raises(FeedError, match="stop"):
+        asyncio.run(feed.receive(Frames(ACK, message(), FeedError("stop"))))
+    assert feed.quote.event_ms == TS

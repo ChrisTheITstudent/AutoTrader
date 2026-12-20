@@ -64,10 +64,15 @@ def collect(
         )),
         "aud_status": aud,
         "aud_quote": aud["quote_fresh"],
+        "quote_recovery": aud["quote_recovery"],
         "aud_stream_connected": aud["stream_state"] == "observing",
         "aud_detection": aud["detection"],
         "aud_transport": aud["trade_transport"],
         "aud_trade_source": aud["selected_source"] if aud["basis"] == "last_trade" else None,
+        "venue_recovery": {
+            v["source"]: {"failures": v["failures"], "recoveries": v["recoveries"]}
+            for v in aud["venues"]
+        },
         "aud_backup_fresh": [v["source"] for v in aud["venues"] if v["fresh"]],
         "aud_disagreement": aud["basis"] == "disagreement",
         "midpoint_selected": aud["basis"] == "quote_midpoint",
@@ -250,6 +255,8 @@ def main() -> int:
                     journal.write("partial", {
                         "elapsed_ms": elapsed_ms, "healthy_polls": healthy,
                         "aud_evidence": evidence.report(), "detection": latest["aud_detection"],
+                        "quote_recovery": latest["quote_recovery"],
+                        "venue_recovery": latest["venue_recovery"],
                         "windows": windows, "trade_sources": dict(sources),
                     })
                     next_save = (elapsed_ms // 60000 + 1) * 60
