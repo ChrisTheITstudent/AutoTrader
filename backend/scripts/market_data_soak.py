@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import platform
+import sys
 import tempfile
 import time
 from collections import Counter
@@ -61,6 +62,9 @@ def collect(
             item["indicative_aud"] is not None for item in aud["symbols"]
         )),
         "aud_quote": aud["quote_fresh"],
+        "aud_trade_source": aud["selected_source"] if aud["basis"] == "last_trade" else None,
+        "aud_backup_fresh": [v["source"] for v in aud["venues"] if v["fresh"]],
+        "aud_disagreement": aud["basis"] == "disagreement",
         "midpoint_selected": aud["basis"] == "quote_midpoint",
         "aud": bool(aud["fresh"] and len(aud["symbols"]) == 2 and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
@@ -161,6 +165,7 @@ def main() -> int:
             "AUTOTRADER_MICRO_DATA_ENABLED": "true",
             "AUTOTRADER_DEPTH_DATA_ENABLED": "true",
             "AUTOTRADER_AUD_QUOTE_ENABLED": "true",
+            "AUTOTRADER_AUD_VENUES_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
             "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
@@ -186,12 +191,15 @@ def main() -> int:
                 settings.reference_max_deviation_bps,
             )
             measured = (*components, "kraken_ready", "okx_ready", "aud_trade", "aud_quote")
-            midpoint_polls = 0
+            midpoint_polls = disagreements = 0
+            sources: Counter[str] = Counter()
+            backup_fresh: Counter[str] = Counter()
             healthy = dict.fromkeys(measured, 0)
             streak = dict.fromkeys(measured, 0)
             longest = dict.fromkeys(measured, 0)
             last_poll, max_interval = started, 0.0
             polls = 0
+            checkpoint = 300
             peak_db_bytes = 0
             while time.monotonic() - started < args.seconds:
                 latest = collect(client, exercises, started)
@@ -199,12 +207,25 @@ def main() -> int:
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
+                backup_fresh.update(latest["aud_backup_fresh"])
+                disagreements += int(latest["aud_disagreement"])
+                if latest["aud_trade"]:
+                    sources[latest["aud_trade_source"]] += 1
                 midpoint_polls += int(latest["midpoint_selected"])
                 for name in measured:
                     healthy[name] += int(latest[name])
                     streak[name] = 0 if latest[name] else streak[name] + 1
                     longest[name] = max(longest[name], streak[name])
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
+                if sampled_at - started >= checkpoint:
+                    print(json.dumps({
+                        "partial_seconds": checkpoint, "polls": polls,
+                        "healthy_polls": healthy, "aud_trade_sources": dict(sources),
+                        "aud_backup_fresh": dict(backup_fresh),
+                        "drills": [row["passed"] for period in exercises.report()[:checkpoint//300]
+                                   for row in period.values()],
+                    }), file=sys.stderr, flush=True)
+                    checkpoint += 300
                 time.sleep(2)
             elapsed = time.monotonic() - started
             pct = {name: round(count / polls * 100, 2) for name, count in healthy.items()}
@@ -220,6 +241,9 @@ def main() -> int:
                 "drills_passed": all(d["passed"] for period in drills for d in period.values()),
                 "healthy_polls": healthy,
                 "passed": passed, "warmup_passed": warmed, "polls": polls,
+                "aud_trade_source_polls": dict(sources),
+                "aud_backup_fresh_polls": dict(backup_fresh),
+                "aud_disagreement_polls": disagreements,
                 "midpoint_selected_polls": midpoint_polls,
                 "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,

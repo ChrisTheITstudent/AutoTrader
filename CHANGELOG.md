@@ -1,6 +1,12 @@
 # Changelog
 
-## M2 operational verification (unreleased)
+## M2 independent AUD reference trades (unreleased)
+
+- Opt into three additional public USDT/AUD venues, display provenance and suppress unsupported or conflicting prices.
+- Preserve native trade identities in migration 0008 and v3 archives. Continue reading v1 and v2.
+- Record trade-only poll counts by venue and enforce source reconciliation during Windows verification.
+
+## M2 operational verification (merged via #9)
 
 - Verify isolated primary loss and recovery for both symbols in repeated five-minute periods.
 - Explain per-venue readiness, refresh Kraken metadata before expiry and repair a single missed candle close on the active stream.

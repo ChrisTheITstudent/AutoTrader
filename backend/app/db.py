@@ -178,3 +178,16 @@ class MarketAudQuote(Base):
     ask: Mapped[str] = mapped_column(String(43))
     bid_qty: Mapped[str] = mapped_column(String(43))
     ask_qty: Mapped[str] = mapped_column(String(43))
+
+
+class AudVenueTrade(Base):
+    __tablename__ = "aud_venue_trades"
+    __table_args__ = (Index("ix_aud_venue_time", "source", "pair", "trade_ms"),)
+
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    pair: Mapped[str] = mapped_column(String(20), primary_key=True)
+    native_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    trade_ms: Mapped[int] = mapped_column(BigInteger)
+    received_ms: Mapped[int] = mapped_column(BigInteger)
+    aud_per_usdt: Mapped[str] = mapped_column(String(43))
+    quantity: Mapped[str] = mapped_column(String(43))

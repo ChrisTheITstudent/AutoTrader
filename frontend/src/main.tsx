@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Audit, AudReference, Candle, CandleCoverage, DepthFeed, MarketFeed, MicroFeed, ReferenceFeed, Status } from './types';
-import { formatAud } from './format';
+import { audVenueName, formatAud } from './format';
 import './style.css';
 
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
@@ -86,10 +86,18 @@ function App() {
             <button onClick={() => setSymbol(item.symbol)}>Show history</button>
           </div>)}</div>
           {aud && <div><h3>Indicative AUD reference</h3>
-            <p>{aud.enabled ? aud.fresh && aud.selected_aud_per_usdt ? `1 USDT ≈ ${aud.selected_aud_per_usdt} AUD · Kraken ${aud.basis === 'last_trade' ? 'last trade' : 'bid/ask midpoint (indicative only)'}` : aud.state : 'Disabled by default'}</p>
+            <p>{aud.enabled ? aud.fresh && aud.selected_aud_per_usdt ? `1 USDT ≈ ${aud.selected_aud_per_usdt} AUD · ${audVenueName(aud.selected_source)} ${aud.basis === 'last_trade' ? 'last trade' : 'bid/ask midpoint (indicative only)'}` : aud.state : 'Disabled by default'}</p>
             {aud.last_error && <p role="status">{aud.last_error}</p>}
             {aud.enabled && aud.selected_event_ms !== null && <p className="muted">Exchange time {new Date(aud.selected_event_ms).toISOString()}</p>}
-            {aud.enabled && <p className="muted">Last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state}</p>}
+            {aud.enabled && <p className="muted">Kraken last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state}</p>}
+            {aud.enabled && aud.venues.length > 0 && <ul>{aud.venues.map(venue =>
+              <li key={venue.source}>
+                {audVenueName(venue.source)} · {venue.fresh ? 'Fresh' : venue.state === 'observing' ? 'Stale' : venue.state}
+                {venue.trade && <span className="muted"> · {venue.trade.aud_per_usdt} AUD at {new Date(venue.trade.trade_ms).toISOString()}</span>}
+                {venue.last_error && <span role="status"> · {venue.last_error}</span>}
+              </li>
+            )}</ul>}
+            {aud.enabled && aud.basis === 'disagreement' && <p role="status">Fresh rates disagree. AUD conversion suspended.</p>}
             {aud.enabled && <ul>{aud.symbols.map(item => <li key={item.symbol}>{item.symbol}: {item.indicative_aud === null ? 'Unavailable (stale or unsupported reference)' : formatAud(item.indicative_aud)}</li>)}</ul>}
             <p className="muted">Cross-venue approximation, not a tradable price or broker conversion rate. Suppressed when either input is stale.</p>
           </div>}

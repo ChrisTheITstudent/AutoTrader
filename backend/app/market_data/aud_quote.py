@@ -15,7 +15,7 @@ from sqlalchemy.engine import Engine
 from websockets.asyncio.client import ClientConnection, connect
 
 from app.db import MarketAudQuote, record_event
-from app.market_data.models import FeedError, decimal_text, integer
+from app.market_data.models import FeedError, decimal_text, integer, numeric_text
 from app.market_data.source import now_ms
 
 MAX_AGE = 15_000
@@ -72,10 +72,10 @@ def parse_quote(message: dict[str, Any], received: int) -> AudQuote:
         return AudQuote(
             event,
             received,
-            str(row["bid"]),
-            str(row["ask"]),
-            str(row["bid_qty"]),
-            str(row["ask_qty"]),
+            numeric_text(row["bid"]),
+            numeric_text(row["ask"]),
+            numeric_text(row["bid_qty"]),
+            numeric_text(row["ask_qty"]),
         )
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
         raise FeedError("invalid_quote") from exc
