@@ -1,6 +1,7 @@
 """Single-instrument offline replay with marketable fill-or-kill orders."""
 
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
@@ -11,6 +12,7 @@ from app.market_data.depth_models import TOP_LEVELS, levels
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text
 from app.market_data.reference_models import PAIRS
+from app.paper.venue import Limit, Rules, positive
 
 ZERO = Decimal(0)
 UNIT = Decimal("0.00000001")
@@ -67,6 +69,46 @@ class Result:
     journal: tuple[str, ...]
 
 
+def aligned(qty: Decimal, step: Decimal, other: Decimal) -> Decimal:
+    scale = 10**18
+    unit = math.lcm(int(step * scale), int(other * scale))
+    return Decimal(int(qty * scale) // unit * unit) / scale
+
+
+def settlement(
+    gross: Decimal,
+    buy: bool,
+    fx: AudQuote,
+    source: str,
+    costs: Costs,
+    used: dict[tuple[str, int, str], Decimal],
+    log: dict[str, Any],
+) -> tuple[Decimal, Decimal, Decimal]:
+    sign = 1 if buy else -1
+    rate = Decimal(fx.ask if buy else fx.bid)
+    exchange_fee = (gross * costs.taker_bps / BPS).quantize(UNIT, rounding=ROUND_CEILING)
+    conversion = gross + sign * exchange_fee
+    key = (source, fx.event_ms, "buy" if buy else "sell")
+    previously_used = used.get(key, ZERO)
+    log["prior_fx_consumption_usdt"] = previously_used
+    if conversion + previously_used > Decimal(fx.ask_qty if buy else fx.bid_qty):
+        raise FeedError("insufficient_fx_depth")
+    fx_fee = (conversion * rate * costs.fx_bps / BPS).quantize(UNIT, rounding=ROUND_CEILING)
+    amount = (conversion * rate + sign * fx_fee).quantize(
+        UNIT, rounding=ROUND_CEILING if buy else ROUND_FLOOR
+    )
+    fees = exchange_fee * rate + fx_fee
+    log.update(
+        fx_aud=rate,
+        exchange_fee_usdt=exchange_fee,
+        fx_fee_aud=fx_fee,
+        candidate_cash_delta_aud=-sign * amount,
+    )
+    if amount <= 0 or conversion <= 0:
+        raise FeedError("nonpositive_settlement")
+    return amount, fees, conversion
+
+
 def _settle(
     sample: Sample,
     symbol: str,
@@ -77,6 +119,8 @@ def _settle(
     *,
     other_exposure: Decimal = ZERO,
     available_ms: int | None = None,
+    limit: Limit | None = None,
+    rules: Rules | None = None,
 ) -> Balance:
     order, book, fx = sample.intent, sample.book, sample.fx
     received = identifier(book["received_ms"])
@@ -114,6 +158,37 @@ def _settle(
     if not buy and qty > before.quantity:
         raise FeedError("short_sale")
     ladder = asks if buy else bids
+    if limit is not None:
+        if rules is None or rules.symbol != symbol:
+            raise FeedError("missing_venue_rules")
+        cap = positive(limit.price)
+        rules.check(qty, cap)
+        if qty * cap < Decimal(costs.minimum_usdt):
+            raise FeedError("minimum_notional")
+        # An IOC must not turn an oversized or unfunded request into a valid order.
+        if buy:
+            reserve = (
+                qty * cap * Decimal(fx.ask) * (1 + costs.taker_bps / BPS) * (1 + costs.fx_bps / BPS)
+            )
+            if max(
+                before.basis_aud + reserve, (before.quantity + qty) * cap * Decimal(fx.ask)
+            ) + other_exposure > min(before.cash_aud - reserve, Decimal("25")):
+                raise FeedError("exposure_limit")
+        eligible = ZERO
+        for p, q in ladder:
+            if (buy and p > cap) or (not buy and p < cap):
+                break
+            eligible += q
+        if eligible < qty:
+            if limit.policy == "FOK":
+                raise FeedError("fok_unfilled")
+            # Largest common multiple of both step sizes within available depth.
+            executable = aligned(eligible, rules.step, Decimal(costs.quantity_step))
+            if not executable:
+                raise FeedError("ioc_unfilled")
+            rules.check(executable, cap)
+            qty = executable
+        log["candidate_quantity"] = qty
     remaining, gross = qty, ZERO
     consumed = []
     for price, available in ladder:
@@ -126,6 +201,10 @@ def _settle(
     log["candidate_levels"] = consumed
     if remaining:
         raise FeedError("insufficient_depth")
+    if rules is not None and (
+        gross < rules.minimum or (rules.maximum is not None and gross > rules.maximum)
+    ):
+        raise FeedError("venue_notional")
     if gross < Decimal(costs.minimum_usdt):
         raise FeedError("minimum_notional")
     sign = 1 if buy else -1
@@ -139,27 +218,10 @@ def _settle(
     )
     if adverse * BPS > 100 * qty * reference:
         raise FeedError("excessive_slippage")
-    rate = Decimal(fx.ask if buy else fx.bid)
-    exchange_fee = (gross * costs.taker_bps / BPS).quantize(UNIT, rounding=ROUND_CEILING)
-    conversion = gross + sign * exchange_fee
+    amount, fees, conversion = settlement(gross, buy, fx, sample.fx_source, costs, used, log)
     key = (sample.fx_source, fx.event_ms, order.side)
     previously_used = used.get(key, ZERO)
-    log["prior_fx_consumption_usdt"] = previously_used
-    if conversion + previously_used > Decimal(fx.ask_qty if buy else fx.bid_qty):
-        raise FeedError("insufficient_fx_depth")
-    fx_fee = (conversion * rate * costs.fx_bps / BPS).quantize(UNIT, rounding=ROUND_CEILING)
-    amount = (conversion * rate + sign * fx_fee).quantize(
-        UNIT, rounding=ROUND_CEILING if buy else ROUND_FLOOR
-    )
-    fees = exchange_fee * rate + fx_fee
-    log.update(
-        fx_aud=rate,
-        exchange_fee_usdt=exchange_fee,
-        fx_fee_aud=fx_fee,
-        candidate_cash_delta_aud=-sign * amount,
-    )
-    if amount <= 0 or conversion <= 0:
-        raise FeedError("nonpositive_settlement")
+    rate = Decimal(fx.ask if buy else fx.bid)
     cash = before.cash_aud - sign * amount
     position = before.quantity + sign * qty
     if cash < 0:

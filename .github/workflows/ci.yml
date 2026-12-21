@@ -149,5 +149,7 @@ jobs:
           assert list(replay(raw, through_ms=ts - 1)) == []
           engine.dispose()
           PY
+      - name: Verify PostgreSQL paper ledger rollback and restart
+        run: docker compose exec -T backend python - < backend/tests/paper_sql_probe.py
       - if: always()
         run: docker compose logs --no-color; docker compose down -v
