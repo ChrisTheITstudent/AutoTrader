@@ -20,20 +20,20 @@ from app.paper.ledger import entries, run
 from app.paper.replay import Costs
 
 
-def scenario(hours: int) -> tuple[list[bytes], tuple[Decision, ...]]:
+def scenario(hours: int, *, paced: bool = False) -> tuple[list[bytes], tuple[Decision, ...]]:
     if not 1 <= hours <= 48:
         raise ValueError("expected 1 to 48 hours")
     start = 1_800_000_000_000
     db = make_engine("sqlite://")
     segments = []
-    orders = []
+    orders: list[Decision] = []
     try:
         Base.metadata.create_all(db)
         for hour in range(hours):
             left = start + hour * 3600000
-            for n in range(16):
-                t = left + 225000 * n
-                seq = hour * 16 + n
+            for n in range(180 if paced else 16):
+                t = left + (10000 if paced else 225000) * n
+                seq = len(orders)
                 orders.append(
                     Decision(str(seq), "BTCUSDT", "sell" if n % 2 else "buy", "0.06", t + 10)
                 )
