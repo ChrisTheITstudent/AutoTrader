@@ -137,3 +137,7 @@
 - Checked all 62 pinned packages individually by downloading hash-verified binary wheels targeting CPython 3.12 win_amd64, including the two Windows-only packages. The Linux download used an ephemeral marker-adjusted copy, without dependency resolution. No changes to the lock. This checks artifact availability only.
 - Updated Windows instructions for an isolated checkout, reviewed remaining gates and added a read-only journal reviewer. It works on completed #14 reports. No changes to runtime, host acceptance criteria, data feeds, thresholds, learning or execution.
 - Ruff, strict mypy and 255 tests passed. Existing FastAPI TestClient warning remains. Reviewed the first independent-quote journal and started another hour in a different time window. See PR for results. Leave owner validation open.
+
+## 2026-12-21 (Brisbane) - M2 Windows acceptance
+
+Merged #15 and #16 sequentially. Main CI passed after [#15](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50767516173) and [#16](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50768066447). The merged version passed 264 local backend tests. Rechecked the supplied owner report against the #16 merge SHA and evaluator. Sampling recovered from 808 to 900 observations. See the [acceptance matrix](milestones/M2_ACCEPTANCE.md) for coverage, limits and archive checks. The private journal was not supplied. Retain the failed run as historical evidence. No changes to execution, risk or learning settings.

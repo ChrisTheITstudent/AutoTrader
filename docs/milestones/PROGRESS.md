@@ -4,7 +4,7 @@
 |---|---|---|
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
-| M2 | Market data infrastructure | In progress; #2-#14 accepted. Independent quote coverage verified on Linux. Owner-host validation remains open |
+| M2 | Market data infrastructure | Complete for BTCUSDT and ETHUSDT with indicative AUD. [Windows acceptance](M2_ACCEPTANCE.md) passed after #16 |
 | M3 | Paper trading engine | Not started |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |

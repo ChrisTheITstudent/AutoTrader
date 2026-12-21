@@ -1,6 +1,8 @@
 # Changelog
 
-## M2 operational evidence review (unreleased)
+## M2 Windows acceptance (PRs #15 and #16)
+
+- Schedule observations against a monotonic clock and report missed slots. Windows verification passed with 900 observations at unchanged thresholds.
 
 - Compare activity and coverage in separate five-minute intervals. Optionally reconcile a Windows owner report against its journal and expected commit offline.
 
