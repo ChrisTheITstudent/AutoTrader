@@ -286,6 +286,13 @@ def main() -> int:
         with path.open("x", encoding="utf-8") as stream:
             json.dump(result, stream, indent=2)
         print(f"Saved backend/logs/{path.name}", file=sys.stderr)
+        if result["failures"]:
+            evidence = result["evidence"]
+            print(
+                f"Windows checks failed: {', '.join(result['failures'])}. "
+                f"Measured {evidence['polls']} polls (required 855-900).",
+                file=sys.stderr,
+            )
         print(json.dumps(result))
         return 0 if result["owner_check_passed"] else 1
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError) as exc:

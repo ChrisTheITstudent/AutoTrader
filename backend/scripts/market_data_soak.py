@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,28 @@ from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
 from scripts.aud_evidence import AudEvidence, Journal
 from scripts.reference_drill import Exercises
+
+
+def poll_slots(started: float, seconds: int) -> Iterator[int]:
+    """Schedule poll starts every two seconds. Skip missed slots without backfilling."""
+    end = started + seconds
+    slot = 0
+    while True:
+        deadline = min(end, started + 2 * slot)
+        now = time.monotonic()
+        while now < deadline:
+            time.sleep(deadline - now)
+            now = time.monotonic()
+        if now >= end:
+            return
+        # A delayed wake belongs to the current slot, never to a past slot.
+        slot = int((now - started) // 2)
+        yield slot
+        slot += 1
+        # A slow collection must not cause an immediate catch-up burst.
+        now = time.monotonic()
+        if started + 2 * slot < now:
+            slot = int((now - started) // 2) + 1
 
 
 def collect(
@@ -230,9 +253,12 @@ def main() -> int:
             next_save = 60
             evidence = AudEvidence()
             peak_db_bytes = 0
-            while time.monotonic() - started < args.seconds:
+            max_collection_seconds = 0.0
+            for slot in poll_slots(started, args.seconds):
+                poll_start = time.monotonic()
                 latest = collect(client, exercises, started)
                 sampled_at = time.monotonic()
+                max_collection_seconds = max(max_collection_seconds, sampled_at - poll_start)
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
@@ -260,6 +286,7 @@ def main() -> int:
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
                 if journal and elapsed_ms >= next_save * 1000:
                     journal.write("partial", {
+                        "missed_slots": slot + 1 - polls,
                         "elapsed_ms": elapsed_ms, "healthy_polls": healthy,
                         "aud_evidence": evidence.report(), "detection": latest["aud_detection"],
                         "quote_recovery": latest["quote_recovery"],
@@ -278,7 +305,6 @@ def main() -> int:
                                    for row in period.values()],
                     }), file=sys.stderr, flush=True)
                     checkpoint += 300
-                time.sleep(2)
             elapsed = time.monotonic() - started
             pct = {name: round(count / polls * 100, 2) for name, count in healthy.items()}
             passed = warmed and all(healthy[name] * 100 >= 95 * polls for name in components)
@@ -307,6 +333,9 @@ def main() -> int:
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
                 "peak_temporary_sqlite_bytes": peak_db_bytes,
                 "sampling_coverage_passed": sampling_ok,
+                "scheduled_polls": (args.seconds + 1) // 2,
+                "missed_slots": (args.seconds + 1) // 2 - polls,
+                "max_collection_seconds": round(max_collection_seconds, 3),
                 "max_poll_interval_seconds": round(max_interval, 3),
                 "longest_unhealthy_streak_polls": longest,
                 "requested_seconds": args.seconds,
