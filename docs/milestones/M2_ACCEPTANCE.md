@@ -1,6 +1,12 @@
 # M2 infrastructure acceptance matrix
 
-M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT. PRs #2 through #9 accepted. Independent AUD trades in review.
+M2 remains open pending the Windows owner-host run and review of its result. PRs #2 through #14 are merged. The current release covers public BTCUSDT and ETHUSDT market data with indicative AUD conversions. No broker connection or order execution is part of this review.
+
+### Developer evidence as of 21 December 2026
+
+The [first independent quote run](https://github.com/ChrisTheITstudent/AutoTrader/pull/14#issuecomment-7900246564) on the tree merged at `6b1dbc5944cde4076ca763e4af81898a9c1f886e` produced 1,783 usable quotes in 1,789 polls. Independent Reserve covered 26 of 32 Kraken gaps. Six polls lacked usable quotes. All 24 isolated loss exercises and both replay checks passed. The owner must still verify the local Windows system and network. Record each interval separately, including failed runs.
+
+### Gate review
 
 | Gate | Current evidence / remaining task |
 |---|---|
@@ -10,7 +16,8 @@ M2 is not complete. Scope is public-data-only, initially crypto BTCUSDT/ETHUSDT.
 | Stored candle coverage and native quote/AUD provenance | Accepted #4. Reference is indicative, not a conversion. |
 | Independent same-instrument provider | #5 accepted; #6 adds OKX spot stream, per-venue qualification, source-specific cache. |
 | Failover / recovery / disagreement | #5 accepted; #6 adds independently qualified backups, backup loss/switch, reconnect, cross-backup disagreement tests; always reference-only, never venue execution substitution. |
-| Migrated SQLite and PostgreSQL persistence, offline CI | 0008 adds a separate sampled USDT/AUD trade table. Verify duplicate insertion and replay on both engines. |
+| Migrated SQLite and PostgreSQL persistence, offline CI | 0008 adds a separate sampled USDT/AUD trade table. Duplicate insertion and multi-source replay were tested locally on SQLite and in Compose CI on PostgreSQL. |
+| USDT/AUD quotes and trades | #10 through #14 added separate venue identities, recovery checks, and Independent Reserve order book fallback. Require usable quotes strictly above 95% and trade-based conversions at least 95%. |
 | Operational runtime and redundancy readiness | Run 30-minute public-only soak on owner Windows/network; 95% poll health for each component, including at least one explicitly qualified backup for every configured symbol; individual venue metrics are diagnostic; if unmet, investigate without lowering safety thresholds. |
 | Archive and replay expectations | [Archive specification and replay tests](M2_REPLAY.md) cover observed data, source isolation, delayed arrivals and integrity. Raw tick and depth replay remains outside current coverage. |
 | Broader provider and market coverage | Other quote currencies, ASX/US shares, ETFs, commodities, forex planned under M12; no coverage claim for them. |
@@ -86,3 +93,41 @@ Read quote_recovery and venue_recovery in minute checkpoints or final_quality_co
 ## Quote coverage requirement
 
 Public checks enable both quote feeds. Require strictly more than 95% usable USDT/AUD quote polls over the measured interval, separately from the existing trade-only gate of at least 95%. Compare raw counts before rounding. Each eligible poll counts once. quote_primary plus quote_backup must equal quote_usable. The legacy aud_quote counter measures raw Kraken freshness. book_fresh measures raw Independent Reserve freshness. Raw figures can overlap. Neither feed receives usable credit on disagreement. Retain both source identities in both replay archives. Owner verification independently checks the totals and requires a fresh backup observation. Always report individual sources and gaps even when combined availability passes.
+
+## Isolated Windows checkout for the reviewed release
+
+Use this alternative from PowerShell if the existing checkout contains local work or is on another branch. It requires Git access to the private repository and the Windows Python 3.12 launcher. The exact revision check stops if main has advanced. Use the intended reviewed revision for any future check. No administrator privileges or Docker are required. Allow setup and replay time in addition to the 30-minute observation.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $expected = '6b1dbc5944cde4076ca763e4af81898a9c1f886e'
+    py -3.12 -I -c "import struct,sys; sys.exit(struct.calcsize('P') != 8)"
+    if ($LASTEXITCODE -ne 0) { throw '64-bit Python 3.12 required' }
+    $dir = Join-Path $env:LOCALAPPDATA ("M2-" + [guid]::NewGuid().ToString('N').Substring(0,10))
+    git clone --depth 1 --branch main https://github.com/ChrisTheITstudent/AutoTrader.git $dir
+    if ($LASTEXITCODE -ne 0) { throw 'Private clone failed' }
+    $head = git -C $dir rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $head -ne $expected) { throw 'Unexpected main revision' }
+    Write-Host "Evidence folder $dir\backend\logs"
+    $json = py -3.12 -I "$dir\backend\scripts\acceptance.py"
+    $code = $LASTEXITCODE
+    if ($json) {
+        $report = $json | ConvertFrom-Json
+        if ($report.commit -ne $expected) { throw 'Unexpected report revision' }
+        $json | Set-Clipboard
+        $report | Select-Object commit,owner_check_passed,failures
+    }
+    if (!$json -or $code -ne 0 -or !$report.owner_check_passed) { throw 'Keep the diagnostics for review' }
+}
+```
+
+The clone and logs remain local. Keep the logs private. Setup failures may leave no report. Share only the generated report for assessment. Check the returned commit, failures and exit status. Inspect the individual gates above before recording a milestone decision. A later change to collector or acceptance logic requires fresh evidence for the changed code.
+
+## Offline journal review
+
+From backend with Python 3.12, run `python -m scripts.review_evidence logs/soak-<timestamp>.jsonl` using the actual path. For an owner run add `--owner logs/m2-<timestamp>.json --commit <expected-full-sha>`. The two timestamps differ. Match the journal and report from one run. This tool reads data offline and does not modify the collector, rerun the feeds or upload results.
+
+Use the window counts to compare observed Kraken USDT/AUD stream activity, quote fallback and trade availability. Updates measure observed activity and cannot establish changes in market volatility. The first interval omits update count because the cumulative counter includes warmup. Checkpoint boundaries may differ from the exact collector windows by a poll. A weak window is diagnostic and must be reported separately from aggregate eligibility.
+
+The reviewer requires one complete 30- or 60-minute journal with ordered minute samples. It rejects missing or duplicate checkpoints, saturated rolling update counts, inconsistent counters, non-finite data, duplicate JSON keys and mismatched reports. Exit 0 indicates consistent reported success for the supplied inputs, 1 a failed result and 2 an incomplete review. A developer journal alone cannot demonstrate a Windows pass. Local reports are evidence, not independently authenticated host records.
