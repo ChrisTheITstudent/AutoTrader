@@ -85,3 +85,22 @@ def test_slow_host_still_fails_sampling_requirement(clock):
         count += 1
         clock.now += 2.2
     assert count == 450 and count < 855
+
+
+def test_replay_owner_average_overhead_against_six_observed_windows(clock):
+    # Model aggregate per-iteration overhead. Individual poll timings are unknown.
+    overhead = 1801.27 / 808 - 2
+    old = [0] * 6
+    start = clock.now
+    while clock.now - start < 1800:
+        clock.now += overhead
+        old[int((clock.now - start) // 300)] += 1
+        clock.now += 2
+    assert old == [135, 135, 134, 135, 134, 135]
+    clock.now = start
+    new = [0] * 6
+    for _ in soak.poll_slots(start, 1800):
+        clock.now += overhead
+        new[int((clock.now - start) // 300)] += 1
+    assert new == [150] * 6
+    assert clock.now - start == 1800
