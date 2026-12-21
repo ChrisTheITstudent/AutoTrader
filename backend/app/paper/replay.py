@@ -180,7 +180,7 @@ def _settle(
                 break
             eligible += q
         if eligible < qty:
-            if limit.policy == "FOK":
+            if limit.policy in ("FOK", "REST"):
                 raise FeedError("fok_unfilled")
             # Largest common multiple of both step sizes within available depth.
             executable = aligned(eligible, rules.step, Decimal(costs.quantity_step))
@@ -194,6 +194,8 @@ def _settle(
     for price, available in ladder:
         take = min(remaining, available)
         consumed.append((price, take))
+        if limit is not None and limit.policy == "REST":
+            price = positive(limit.price)
         gross += take * price
         remaining -= take
         if not remaining:

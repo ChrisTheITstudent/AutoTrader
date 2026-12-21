@@ -10,7 +10,7 @@ from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.depth_storage import save_depth
 from app.paper.history import LimitDecision
-from app.paper.ledger import checkpoint, entries, run
+from app.paper.ledger import ReplayStopped, checkpoint, emergency_stop, entries, run
 from app.paper.venue import Limit, Rules
 
 T = 1_800_000_000_000
@@ -96,6 +96,15 @@ def probe(db: Engine) -> None:
     db.dispose()
     assert run(db, data, orders, mode="verify", rules=rules) == result
     assert run(db, data, orders, mode="resume", rules=rules) == result
+    assert emergency_stop(db) == 2
+    db.dispose()
+    try:
+        run(db, data, orders, mode="resume", rules=rules)
+    except ReplayStopped:
+        pass
+    else:
+        raise AssertionError("stop did not survive reconnect")
+    assert run(db, data, orders, mode="verify", rules=rules)["status"] == "emergency_stopped"
     print(db.dialect.name, "paper rollback, partial fill and restart verified")
 
 

@@ -2,13 +2,15 @@
 
 import argparse
 import json
+import signal
 from pathlib import Path
+from threading import Event
 
 from sqlalchemy import URL, create_engine
 
 from app.market_data.archive import MAX_BYTES
 from app.paper.history import Decision, LimitDecision
-from app.paper.ledger import run
+from app.paper.ledger import ReplayStopped, run
 from app.paper.venue import Limit, Rules
 
 
@@ -53,9 +55,21 @@ def main() -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch(mode=0o600, exist_ok=False)
     engine = create_engine(URL.create("sqlite", database=str(path)), hide_parameters=True)
+    shutdown = Event()
+    previous = {
+        sig: signal.signal(sig, lambda *_: shutdown.set())
+        for sig in (signal.SIGINT, signal.SIGTERM)
+    }
     try:
-        print(json.dumps(run(engine, segments, orders, mode=args.mode, rules=rules), indent=2))
+        result = run(engine, segments, orders, mode=args.mode, rules=rules, shutdown=shutdown)
+        print(json.dumps(result, indent=2))
+        if result.get("status") == "paused":
+            raise SystemExit(130)
+    except ReplayStopped as exc:
+        raise SystemExit(str(exc)) from exc
     finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
         engine.dispose()
 
 
