@@ -367,3 +367,19 @@ def test_strict_quote_threshold_and_attribution(changes):
     report = evidence()
     report["healthy_polls"].update(changes)
     assert acceptance.assess(report) == ["quote_coverage"]
+
+
+def test_offline_owner_review_rechecks_evidence_and_commit():
+    from scripts.review_evidence import owner_failures
+
+    report = evidence()
+    owner = dict(commit="a" * 40, evidence=report, owner_check_passed=True, failures=[])
+    assert owner_failures(owner, report, "a" * 40) == []
+    with pytest.raises(ValueError):
+        owner_failures(owner, report, "b" * 40)
+    with pytest.raises(ValueError):
+        owner_failures(owner, report | {"polls": 899}, "a" * 40)
+    report["system"] = "Linux"
+    assert "host" in owner_failures(owner, report, "a" * 40)
+    owner["owner_check_passed"] = False
+    assert "owner_runner" in owner_failures(owner, report, "a" * 40)

@@ -130,3 +130,10 @@
 - Confirmed owner-approved a36cad8e91cd0fbadf2b61cfaf525b976e5521b8, review and original successful jobs in run 50616814933. Merged #13 as 242a6803fa2ee86a0aefa533d67adf13a8e2b0c5.
 - Inspected public snapshots. Independent Reserve returned explicit pair fields, UTC creation time, bids, offers and quantities. CoinJar lacked a timestamp in the sampled book response, BTC Markets returned a snapshot ID without an explicit book timestamp, and the sampled OKX spread exceeded the existing limit. Selected Independent Reserve with a separate default-off flag.
 - Added source-specific replay, loss and recovery diagnostics, independent confirmation checks and a strict combined quote gate. No new dependency, schema migration, credentials, learning or execution. Local Ruff, mypy, 242 backend tests, two frontend tests and build passed. Existing TestClient warning remains. See PR for public endurance evidence. Windows validation remains open.
+
+## 21 December 2026 (Brisbane) - M2 operational review
+
+- Revalidated ac945fee840cac58d837b880b3aa4d9aa9947c80, review against 242a6803fa2ee86a0aefa533d67adf13a8e2b0c5 and the three original jobs in run 50712205065. Merged #14 as 6b1dbc5944cde4076ca763e4af81898a9c1f886e.
+- Checked all 62 pinned packages individually by downloading hash-verified binary wheels targeting CPython 3.12 win_amd64, including the two Windows-only packages. The Linux download used an ephemeral marker-adjusted copy, without dependency resolution. No changes to the lock. This checks artifact availability only.
+- Updated Windows instructions for an isolated checkout, reviewed remaining gates and added a read-only journal reviewer. It works on completed #14 reports. No changes to runtime, host acceptance criteria, data feeds, thresholds, learning or execution.
+- Ruff, strict mypy and 255 tests passed. Existing FastAPI TestClient warning remains. Reviewed the first independent-quote journal and started another hour in a different time window. See PR for results. Leave owner validation open.

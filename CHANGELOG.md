@@ -1,6 +1,10 @@
 # Changelog
 
-## M2 independent USDT/AUD quotes (unreleased)
+## M2 operational evidence review (unreleased)
+
+- Compare activity and coverage in separate five-minute intervals. Optionally reconcile a Windows owner report against its journal and expected commit offline.
+
+## M2 independent USDT/AUD quotes (PR #14)
 
 - Add optional Independent Reserve order book snapshots with venue-specific archival, fallback and dashboard diagnostics. Require more than 95% usable quote coverage separately from trade coverage.
 
