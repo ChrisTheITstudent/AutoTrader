@@ -1,7 +1,9 @@
 # Changelog
+
 ## M3 offline paper simulation (unreleased)
 
 - Add isolated AUD 50 replay with depth, latency, fees, inventory accounting and a synthetic journal example.
+- Replay verified M2 archives against one AUD 50 portfolio. Persist decisions and reconcile committed history before resuming.
 
 ## M2 Windows acceptance (PRs #15 and #16)
 

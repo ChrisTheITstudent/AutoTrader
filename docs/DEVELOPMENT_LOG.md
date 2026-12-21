@@ -147,3 +147,12 @@ Merged #15 and #16 sequentially. Main CI passed after [#15](https://github.com/C
 PR #17 merged at 3640eb5be614222a6472835c6f32fc9a66f1edfe after checking the approved head and original CI run. The merged tree matched the reviewed content. All three [main jobs](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50780386332) passed.
 
 Started [M3](milestones/M3.md) with a disconnected AUD 50 replay and deterministic synthetic cost example. Verified the journal, exposure rejection, no double charge for spread, rounding remainder through partial and final disposal, timing, stale inputs and finite FX capacity. Ruff and strict mypy passed. All 285 backend tests passed including 21 new cases. Existing TestClient deprecation warning remains. No Windows replay, broker, paid service or real orders. No changes to M2 gates.
+
+## 2026-12-21 (Brisbane) - M3 historical portfolio replay
+
+- Rechecked the exact PR #18 head, review and original three job IDs. Merged at 38556e75910aa7b08e4dfcf4f9661218ade65108. The reviewed and merged trees match. [Main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50781770844) passed.
+- Added the [historical replay CLI](milestones/M3.md), shared inventory accounting, atomic SQL checkpoint and journal, and deterministic resume and verify. Existing costs, safety limits and application execution flags remain unchanged.
+- Local Ruff and strict mypy passed. All 310 backend tests passed with one existing dependency warning. The 25 new tests include delayed availability, duplicate shared FX, stale cross-symbol marks, injected rollback, restart, competing writers, changed inputs and damaged ledgers.
+- Linux public-only smoke capture logged initial WebSocket timeouts and asynchronous InvalidStateError callbacks. Warmup and the subsequent 120-second smoke gate passed with 60/60 polls and both archives verified. This duration cannot pass operational acceptance. BTCUSDT contributed 1,682 events and ETHUSDT 946.
+- Replayed four illustrative decisions against those archives. All four simulated fills completed with observed delays of 3,667 to 4,770 ms including depth sampling. Final cash AUD 49.91782201, zero inventory, realized AUD -0.08217799, modeled fees AUD 0.077642177900. Separate verify and resume processes returned byte-identical summaries. This exercise checks accounting only. Inputs were chosen using observed market conditions. No performance inference is warranted.
+- No new Windows or PostgreSQL ledger run. No real orders, paid services or raw archives committed.

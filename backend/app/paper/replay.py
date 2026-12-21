@@ -74,15 +74,19 @@ def _settle(
     before: Balance,
     log: dict[str, Any],
     used: dict[tuple[str, int, str], Decimal],
+    *,
+    other_exposure: Decimal = ZERO,
+    available_ms: int | None = None,
 ) -> Balance:
     order, book, fx = sample.intent, sample.book, sample.fx
-    now = identifier(book["received_ms"])
+    received = identifier(book["received_ms"])
+    now = received if available_ms is None else identifier(available_ms)
     event = identifier(book["event_ms"])
     arrival = identifier(order.decision_ms) + costs.latency_ms
     log.update(arrival_ms=arrival, observed_delay_ms=now - order.decision_ms)
     if book["symbol"] != symbol or order.side not in ("buy", "sell"):
         raise FeedError("invalid_instrument_or_side")
-    if not arrival <= event <= now <= arrival + 15000:
+    if not arrival <= event <= received <= now <= arrival + 15000:
         raise FeedError("outside_execution_window")
     if (
         sample.fx_source not in ("kraken_spot", "independent_reserve")
@@ -161,14 +165,18 @@ def _settle(
     if cash < 0:
         raise FeedError("insufficient_cash")
     if buy:
+        realized = before.realized_aud
         basis = before.basis_aud + amount
-        if max(basis, position * asks[0][0] * rate) > min(cash, Decimal("25")):
+        exposure = max(basis, position * asks[0][0] * rate) + other_exposure
+        log["candidate_exposure_aud"] = exposure
+        if exposure > min(cash, Decimal("25")):
             raise FeedError("exposure_limit")
     else:
         released = (before.basis_aud * qty / before.quantity).quantize(UNIT, rounding=ROUND_FLOOR)
+        realized = before.realized_aud + amount - released
         basis = before.basis_aud - released
     used[key] = previously_used + conversion
-    return Balance(cash, position, basis, before.fees_aud + fees, cash + basis - Decimal("50"))
+    return Balance(cash, position, basis, before.fees_aud + fees, realized)
 
 
 def replay(symbol: str, samples: list[Sample], costs: Costs = Costs()) -> Result:
