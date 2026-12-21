@@ -23,6 +23,10 @@ PAIR = "USDT/AUD"
 SUBSCRIBE = {"channel": "ticker", "event_trigger": "bbo", "snapshot": True}
 
 
+class ExpiredQuote(FeedError):
+    """A structurally valid quote beyond the exchange age limit."""
+
+
 @dataclass(frozen=True, slots=True)
 class AudQuote:
     event_ms: int
@@ -33,7 +37,8 @@ class AudQuote:
     ask_qty: str
 
     def __post_init__(self) -> None:
-        if not -5000 <= integer(self.received_ms) - integer(self.event_ms) <= MAX_AGE:
+        age = integer(self.received_ms) - integer(self.event_ms)
+        if age < -5000:
             raise FeedError("invalid_quote_age")
         for field in (self.bid, self.ask, self.bid_qty, self.ask_qty):
             decimal_text(field, positive=True)
@@ -42,6 +47,9 @@ class AudQuote:
             bid, ask = Decimal(self.bid), Decimal(self.ask)
             if bid >= ask or (ask - bid) * 10000 > bid * 25:
                 raise FeedError("invalid_quote_spread")
+
+        if age > MAX_AGE:
+            raise ExpiredQuote("invalid_quote_age")
 
     @property
     def midpoint(self) -> Decimal:
@@ -108,6 +116,9 @@ class QuoteFeed:
         self.quote: AudQuote | None = None
         self.state = "starting" if enabled else "disabled"
         self.last_event = -1
+        self.expired_snapshots = 0
+        self.recovered_snapshots = 0
+        self.retries = 0
 
     async def audit(self, state: str, **details: Any) -> None:
         self.state = state
@@ -131,11 +142,20 @@ class QuoteFeed:
             json.dumps({"method": "subscribe", "params": {**SUBSCRIBE, "symbol": [PAIR]}})
         )
         ready = False
+        first = True
+        waiting = False
         deadline = asyncio.get_running_loop().time() + 30
         while True:
             if asyncio.get_running_loop().time() > deadline:
                 raise FeedError("quote_stream_stalled")
-            msg = json.loads(await asyncio.wait_for(ws.recv(), 12), parse_float=Decimal)
+            try:
+                async with asyncio.timeout_at(deadline):
+                    raw = await asyncio.wait_for(ws.recv(), 12)
+            except TimeoutError as exc:
+                if asyncio.get_running_loop().time() >= deadline:
+                    raise FeedError("quote_stream_stalled") from exc
+                raise
+            msg = json.loads(raw, parse_float=Decimal)
             if msg.get("channel") == "status":
                 if msg["data"][0]["system"] != "online":
                     raise FeedError("venue_offline")
@@ -152,17 +172,40 @@ class QuoteFeed:
                 continue
             if not ready:
                 raise FeedError("unconfirmed_quote")
-            sample = parse_quote(msg, now_ms())
+            snapshot = msg.get("type") == "snapshot"
+            if snapshot and not first:
+                raise FeedError("unexpected_quote_snapshot")
+            first = False
+            try:
+                sample = parse_quote(msg, now_ms())
+            except ExpiredQuote:
+                if not snapshot:
+                    raise
+                # No price, timestamp or deadline credit for an old opening snapshot.
+                self.quote = None
+                self.expired_snapshots += 1
+                waiting = True
+                await self.audit("awaiting_update", reason="expired_snapshot")
+                continue
             if sample.event_ms < self.last_event:
                 raise FeedError("regressed_quote")
             if sample.event_ms == self.last_event:
                 continue
             deadline = asyncio.get_running_loop().time() + 30
             self.last_event = sample.event_ms
-            if self.quote and sample.received_ms - self.quote.received_ms < 2000:
+            if (
+                self.quote
+                and self.quote.fresh(sample.received_ms)
+                and sample.received_ms - self.quote.received_ms < 2000
+            ):
                 continue
             await asyncio.to_thread(save_quote, self.engine, sample)
+            if not sample.fresh(now_ms()):
+                raise FeedError("quote_expired_during_save")
             self.quote = sample
+            if waiting:
+                self.recovered_snapshots += 1
+                waiting = False
             if self.state != "observing":
                 await self.audit("observing", event_ms=sample.event_ms)
 
@@ -180,6 +223,7 @@ class QuoteFeed:
                     delay = 5
                 self.quote = None
                 reason = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
+                self.retries += 1
                 await self.audit("retry", reason=reason, delay=delay)
                 await asyncio.sleep(delay)
                 delay = min(120, delay * 2)

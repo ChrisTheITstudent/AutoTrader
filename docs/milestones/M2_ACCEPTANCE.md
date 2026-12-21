@@ -78,3 +78,7 @@ Each measured poll receives exactly one AUD outcome. Primary and backup count us
 A gap starts on a failed trade poll and closes on a usable trade. Its observed span runs from the first to the last consecutive failed sample. An isolated miss spans zero milliseconds and still counts as a gap. A final open gap is right-censored. These diagnostics never change eligibility, sampling thresholds or the acceptance decision.
 
 The Windows acceptance wrapper enables the journal automatically. Keep the timestamped journal and the corresponding owner result separate. Only the latter includes checkout and owner-host checks. The wrapper reconciles total observations and primary and backup outcomes with independent counters, checks that selections never exceed fresh observations and freshness never exceeds observing polls, and rejects unknown venues or outcomes. An interrupted run must start again from zero.
+
+## Interpreting recovery evidence
+
+Read quote_recovery and venue_recovery in minute checkpoints or final_quality_counters in the completed report. Counts cover worker lifetime including warmup. Compare expired_snapshots to same_socket_recoveries. Zero expired snapshots means the opening recovery path was not exercised by the venue. A retry counts a scheduled reconnect. Several failed polls may precede one venue recovery. Quote freshness is measured separately over the timed polls. Examine it even if the 95% trade-only gate passes. No run establishes a causal improvement without comparable market conditions.

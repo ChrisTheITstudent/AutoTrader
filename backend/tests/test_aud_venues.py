@@ -268,3 +268,40 @@ def test_provider_failure_does_not_reuse_stale_samples(engine: Engine) -> None:
     btc.trade = replace(btc.trade, trade_ms=TS - 300001)
     assert ref.snapshot(PRICES, TS)["basis"] == "quote_midpoint"
     assert not ref.snapshot(PRICES, TS + 15001)["fresh"]
+
+
+def test_http_date_retry_respects_provider_and_minimum(monkeypatch):
+    from app.market_data.aud_venues import retry_seconds
+
+    monkeypatch.setattr(time, "time", lambda: 1800000000.1)
+    assert retry_seconds("Fri, 15 Jan 2027 08:07:00 GMT", 60) == 420
+    assert retry_seconds("Fri, 15 Jan 2027 07:00:00 GMT", 60) == 60
+    assert retry_seconds("invalid", 300) == 300
+    assert retry_seconds(" 640 ", 300) == 640
+
+
+def test_venue_failure_then_recovery_is_isolated(engine, monkeypatch):
+    worker = VenueWorker(engine, BTCM)
+    other = VenueWorker(engine, IR)
+    other.state = "observing"
+    waits = []
+
+    async def poll(client):
+        if not waits:
+            raise FeedError("unavailable", 370)
+
+    async def sleep(delay):
+        waits.append(delay)
+        assert other.state == "observing" and other.failures == 0
+        if len(waits) == 1:
+            assert worker.state == "retry" and worker.available(TS) is None
+        else:
+            assert worker.state == "observing" and worker.error is None
+            raise asyncio.CancelledError()
+
+    monkeypatch.setattr(worker, "poll", poll)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(worker.run())
+    assert waits == [370, 30]
+    assert worker.failures == worker.recoveries == 1

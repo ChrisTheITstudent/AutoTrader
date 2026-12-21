@@ -1,6 +1,11 @@
 # Changelog
 
-## M2 endurance diagnostics (unreleased)
+## M2 quote recovery (unreleased)
+
+- Discard expired opening quotes while waiting for fresh updates within the original deadline. Recheck age after storage.
+- Report quote and independent venue recoveries. Honour HTTP-date retry instructions alongside numeric delays.
+
+## M2 endurance diagnostics (PR #12)
 
 - Classify gaps in trade-backed AUD coverage and optionally preserve local minute checkpoints for interrupted developer checks.
 

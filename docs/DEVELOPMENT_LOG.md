@@ -117,3 +117,10 @@
 - Rechecked owner-approved a72deecf476d4fb1d5afd057d13a0ab73837c904 against db8b5b94ba469a742908aee0910bdbd25e52eeff, the recorded self-review and original successful run 50561503010. Merged as 407a32cddece5e0c3878a6477afe839f5e9b7494. Retargeted PR #12 to main.
 - The first complete Linux run on 86c10e013a6db21de796e915d34bf31c92bfa222 passed with 1,742/1,790 trade-backed AUD polls, 24/24 reference drills and verified BTC and ETH replay. Two five-minute windows fell below 95%. No change to thresholds. Started a separate hour using the same collector. Keep results separate on #12.
 - Enabled journaling in the Windows wrapper and independently reconciled AUD outcome, venue freshness, selection and observation totals. Verified the earlier complete report against the new reconciliation function. Local Ruff, strict mypy and 207 tests passed. Windows tests simulate the host and subprocesses. A real clean Windows run on merged main is still required.
+
+## 20 December 2026 (Brisbane) - PR #12 merge and quote recovery
+
+- Revalidated approved b33d3257a8d51351c08865d2c133d6dba2c4a049 against main 407a32cddece5e0c3878a6477afe839f5e9b7494 and the retargeted review. Original run 50610023151 retained successful frontend 156164045146, Compose 156164045335 and backend 156164045349. Merged as e738f35ad0515c0bd89de2404b27d2df0409d891.
+- The previous second hour had trade coverage on 1,790/1,790 polls but only 1,312 fresh quote polls. Six stalls and 16 age failures were observed. An expired opening snapshot could force disconnection before a new update arrived. Added bounded waiting with no freshness credit, post-write checks, recovery diagnostics and provider retry date handling.
+- Local Ruff, mypy, 219 backend tests, two frontend tests and production build passed. Existing TestClient deprecation warning remains. Test coverage includes expired snapshot recovery, malformed or repeated frames, deadline preservation, slow writes and isolated venue failures.
+- Started a separate one-hour public-data test. Record results on the PR. Windows owner validation remains open. No capital, risk, threshold, account, dependency or execution change.

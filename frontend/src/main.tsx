@@ -94,11 +94,15 @@ function App() {
               <p className="muted">Stream age at receipt (median / p95) {aud.detection.stream_age_p50_ms ?? '--'} / {aud.detection.stream_age_p95_ms ?? '--'} ms · {aud.detection.updates} updates</p>
               <p className="muted">Stream arrived first for {aud.detection.stream_first} of {aud.detection.matched} matched trades · Median stream lead {aud.detection.rest_minus_stream_p50_ms ?? '--'} ms</p>
             </>}
-            {aud.enabled && <p className="muted">Kraken last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state}</p>}
+            {aud.enabled && <p className="muted">Kraken last trade {aud.trade_fresh ? 'fresh' : 'unavailable'} · Quote {aud.quote_fresh ? 'fresh' : aud.quote_state === 'observing' ? 'stale' : aud.quote_state === 'awaiting_update' ? 'waiting for a fresh update' : aud.quote_state}</p>}
+            {aud.enabled && aud.quote_state !== 'disabled' && <p className="muted">
+              Quote retries this session {aud.quote_recovery.retries} · Expired opening quotes {aud.quote_recovery.expired_snapshots} · Recovered without reconnecting {aud.quote_recovery.same_socket_recoveries}
+            </p>}
             {aud.enabled && aud.venues.length > 0 && <ul>{aud.venues.map(venue =>
               <li key={venue.source}>
                 {audVenueName(venue.source)} · {venue.fresh ? 'Fresh' : venue.state === 'observing' ? 'Stale' : venue.state}
                 {venue.trade && <span className="muted"> · {venue.trade.aud_per_usdt} AUD at {new Date(venue.trade.trade_ms).toISOString()}</span>}
+                {venue.failures > 0 && <span className="muted"> · Failed polls {venue.failures} · Recoveries {venue.recoveries}</span>}
                 {venue.last_error && <span role="status"> · {venue.last_error}</span>}
               </li>
             )}</ul>}
