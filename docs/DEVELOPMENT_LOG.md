@@ -141,3 +141,9 @@
 ## 2026-12-21 (Brisbane) - M2 Windows acceptance
 
 Merged #15 and #16 sequentially. Main CI passed after [#15](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50767516173) and [#16](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50768066447). The merged version passed 264 local backend tests. Rechecked the supplied owner report against the #16 merge SHA and evaluator. Sampling recovered from 808 to 900 observations. See the [acceptance matrix](milestones/M2_ACCEPTANCE.md) for coverage, limits and archive checks. The private journal was not supplied. Retain the failed run as historical evidence. No changes to execution, risk or learning settings.
+
+## 2026-12-21 (Brisbane) - M2 closure and M3 offline simulation
+
+PR #17 merged at 3640eb5be614222a6472835c6f32fc9a66f1edfe after checking the approved head and original CI run. The merged tree matched the reviewed content. All three [main jobs](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50780386332) passed.
+
+Started [M3](milestones/M3.md) with a disconnected AUD 50 replay and deterministic synthetic cost example. Verified the journal, exposure rejection, no double charge for spread, rounding remainder through partial and final disposal, timing, stale inputs and finite FX capacity. Ruff and strict mypy passed. All 285 backend tests passed including 21 new cases. Existing TestClient deprecation warning remains. No Windows replay, broker, paid service or real orders. No changes to M2 gates.
