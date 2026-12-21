@@ -217,7 +217,22 @@ class AudReference:
                 best = max(backups, key=lambda item: item.trade_ms)
                 basis, selected = "last_trade", best.aud_per_usdt
                 stamp, selected_source = best.trade_ms, best.source
+        # Record extrema for investigation. Do not infer which venue is correct.
+        conflict_key = None
+        if basis == "disagreement":
+            observed = {f"{x.source}/trade": Decimal(x.aud_per_usdt) for x in backups}
+            if trade_fresh and rate:
+                observed[f"{FX_SOURCE}/trade"] = Decimal(rate.aud_per_usdt)
+            if kraken_fresh and quote:
+                observed[f"{FX_SOURCE}/quote"] = quote.midpoint
+            if book_fresh and book:
+                observed[f"{IR}/quote"] = book.midpoint
+            if observed:
+                low = min(observed, key=observed.__getitem__)
+                high = max(observed, key=observed.__getitem__)
+                conflict_key = f"low={low},high={high}"
         if self.highest and self.highest.trade_id <= self.conflict_id:
+            conflict_key = "kraken_trade_identity"
             basis, selected, stamp, selected_source = "disagreement", None, None, None
             trade_fresh = False
         fresh = selected is not None
@@ -245,6 +260,7 @@ class AudReference:
                 "stale" if self.state == "observing" else self.state
             ),
             "selected_source": selected_source, "venues": diagnostics,
+            "conflict_key": conflict_key,
             "trade_fresh": trade_fresh, "trade_state": self.state,
             "trade_transport": transport if trade_fresh else None,
             "stream_state": self.stream_state, "detection": self.detection.report(),

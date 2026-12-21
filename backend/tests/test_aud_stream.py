@@ -130,6 +130,7 @@ def test_one_venue_two_transports(tmp_path: Path):
         with pytest.raises(FeedError):
             await service.accept(replace(newer, aud_per_usdt="1.8"), "stream")
         assert service.snapshot([], TS + 301000)["basis"] == "disagreement"
+        assert service.snapshot([], TS + 301000)["conflict_key"] == "kraken_trade_identity"
 
     try:
         asyncio.run(exercise())
