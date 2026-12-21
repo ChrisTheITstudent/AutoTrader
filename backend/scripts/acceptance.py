@@ -119,6 +119,20 @@ def assess(report: dict[str, Any]) -> list[str]:
         or transports.get("stream", 0) > connected
     ):
         reasons.append("aud_transport")
+    health = report["healthy_polls"]
+    if (
+        any(
+            type(health[key]) is not int or not 0 <= health[key] <= polls
+            for key in ("quote_usable", "quote_primary", "quote_backup", "aud_quote", "book_fresh")
+        )
+        or health["quote_usable"] * 100 <= 95 * polls
+        or health["quote_primary"] + health["quote_backup"] != health["quote_usable"]
+        or health["quote_primary"] > health["aud_quote"]
+        or health["quote_backup"] > min(health["book_fresh"], polls - health["aud_quote"])
+        or health["book_fresh"] == 0
+        or report["quote_gate_passed"] is not True
+    ):
+        reasons.append("quote_coverage")
     windows = report["aud_five_minute_windows"]
     if (
         len(windows) != 6
@@ -171,6 +185,7 @@ def assess(report: dict[str, Any]) -> list[str]:
             item["verified"] is not True
             or item["streams_present"] is not True
             or item["counts"].get("kraken_spot/aud_quote", 0) < 1
+            or item["counts"].get("independent_reserve/aud_quote", 0) < 1
             or item["counts"].get("independent_reserve/aud_venue", 0) < 1
             or item["counts"].get("btc_markets/aud_venue", 0) < 1
             or item["counts"].get("coinjar/aud_venue", 0) < 1

@@ -19,12 +19,14 @@ from app.market_data.aud_quote import MAX_AGE, QuoteFeed
 from app.market_data.aud_stream import AudRate as AudRate
 from app.market_data.aud_stream import Detection, same_trade, stream_trades
 from app.market_data.aud_venues import (
+    IR,
     MAX_RECEIPT_AGE_MS,
     MAX_TRADE_AGE_MS,
     POLL_SECONDS,
     VENUES,
     VenueWorker,
 )
+from app.market_data.independent_quote import IndependentQuote
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.source import now_ms
@@ -128,7 +130,7 @@ def recent_rates(engine: Engine, limit: int) -> list[dict[str, Any]]:
 class AudReference:
     def __init__(self, engine: Engine, source: AudSource, enabled: bool,
                  quote_enabled: bool = False, venues_enabled: bool = False,
-                 stream_enabled: bool = False) -> None:
+                 stream_enabled: bool = False, book_enabled: bool = False) -> None:
         self.stream_enabled = enabled and stream_enabled
         self.stream_state = "starting" if self.stream_enabled else "disabled"
         self.stream_rate: AudRate | None = None
@@ -137,6 +139,7 @@ class AudReference:
         self.lock = asyncio.Lock()
         self.conflict_id = -1
         self.venues = [VenueWorker(engine, s) for s in VENUES] if enabled and venues_enabled else []
+        self.book = IndependentQuote(engine, enabled and quote_enabled and book_enabled)
         self.quotes = QuoteFeed(engine, enabled and quote_enabled)
         self.engine, self.source, self.enabled = engine, source, enabled
         self.rate: AudRate | None = None
@@ -163,6 +166,12 @@ class AudReference:
         )
         quote = self.quotes.quote
         quote_fresh = bool(self.quotes.state == "observing" and quote and quote.fresh(current))
+        kraken_fresh = quote_fresh
+        book = self.book.quote
+        book_fresh = bool(self.book.state == "observing" and book and book.fresh(current))
+        quote_source = FX_SOURCE if kraken_fresh else IR if book_fresh else None
+        if not kraken_fresh and book_fresh:
+            quote, quote_fresh = book, True
         basis, selected, stamp = "unavailable", None, None
         if trade_fresh and rate:
             basis, selected, stamp = "last_trade", rate.aud_per_usdt, rate.trade_ms
@@ -174,6 +183,8 @@ class AudReference:
         elif quote_fresh and quote:
             basis, selected, stamp = "quote_midpoint", format(quote.midpoint, "f"), quote.event_ms
         selected_source = FX_SOURCE if selected is not None else None
+        if basis == "quote_midpoint":
+            selected_source = quote_source
         backups = []
         diagnostics = []
         for worker in self.venues:
@@ -185,18 +196,24 @@ class AudReference:
                 "source": worker.source, "state": worker.state, "fresh": sample is not None,
                 "last_error": worker.error, "trade": asdict(worker.trade) if worker.trade else None,
             })
-        if backups:
+        if backups or book_fresh:
             values = [Decimal(sample.aud_per_usdt) for sample in backups]
             if trade_fresh and rate:
                 values.append(Decimal(rate.aud_per_usdt))
             if quote_fresh and quote:
                 values.append(quote.midpoint)
+            if book_fresh and kraken_fresh and book:
+                values.append(book.midpoint)
             with localcontext() as ctx:
                 ctx.prec = 60
                 conflict = (max(values) - min(values)) * 100 > min(values)
             if conflict or basis == "disagreement":
                 basis, selected, stamp, selected_source = "disagreement", None, None, None
-            elif not trade_fresh and len(values) >= 2:
+            elif not trade_fresh and backups and len(
+                {sample.source for sample in backups}
+                | ({quote_source} if quote_source else set())
+                | ({IR} if book_fresh else set())
+            ) >= 2:
                 best = max(backups, key=lambda item: item.trade_ms)
                 basis, selected = "last_trade", best.aud_per_usdt
                 stamp, selected_source = best.trade_ms, best.source
@@ -236,8 +253,14 @@ class AudReference:
                 "same_socket_recoveries": self.quotes.recovered_snapshots,
                 "retries": self.quotes.retries,
             },
-            "quote_fresh": quote_fresh, "quote_state": self.quotes.state,
-            "quote": asdict(quote) if quote else None, "max_quote_age_ms": MAX_AGE,
+            "quote_source": quote_source if basis != "disagreement" else None,
+            "quote_usable": quote_fresh and basis != "disagreement",
+            "book": {"source": IR, "fresh": book_fresh, "state": self.book.state,
+                     "failures": self.book.failures, "recoveries": self.book.recoveries,
+                     "error": self.book.error, "quote": asdict(book) if book else None},
+            "quote_fresh": kraken_fresh, "quote_state": self.quotes.state,
+            "quote": asdict(self.quotes.quote) if self.quotes.quote else None,
+            "max_quote_age_ms": MAX_AGE,
             "basis": basis, "selected_aud_per_usdt": selected, "selected_event_ms": stamp,
             "last_error": self.error, "source": FX_SOURCE, "pair": FX_PAIR,
             "rate": asdict(rate) if rate else None, "symbols": converted,
@@ -254,9 +277,10 @@ class AudReference:
         previous = None
         while self.quotes.enabled or self.venues or self.stream_enabled:
             status = self.snapshot([])
-            key = (status["basis"], status["selected_source"])
+            key = (status["basis"], status["selected_source"], status["quote_source"])
             if key != previous:
                 await self._audit("aud_reference.basis", {
+                    "quote_source": status["quote_source"],
                     "previous": previous, "basis": status["basis"],
                     "selected_source": status["selected_source"],
                     "selected_event_ms": status["selected_event_ms"],

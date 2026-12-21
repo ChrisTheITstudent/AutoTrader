@@ -124,3 +124,9 @@
 - The previous second hour had trade coverage on 1,790/1,790 polls but only 1,312 fresh quote polls. Six stalls and 16 age failures were observed. An expired opening snapshot could force disconnection before a new update arrived. Added bounded waiting with no freshness credit, post-write checks, recovery diagnostics and provider retry date handling.
 - Local Ruff, mypy, 219 backend tests, two frontend tests and production build passed. Existing TestClient deprecation warning remains. Test coverage includes expired snapshot recovery, malformed or repeated frames, deadline preservation, slow writes and isolated venue failures.
 - Started a separate one-hour public-data test. Record results on the PR. Windows owner validation remains open. No capital, risk, threshold, account, dependency or execution change.
+
+## 21 December 2026 (Brisbane) - PR #13 and independent quotes
+
+- Confirmed owner-approved a36cad8e91cd0fbadf2b61cfaf525b976e5521b8, review and original successful jobs in run 50616814933. Merged #13 as 242a6803fa2ee86a0aefa533d67adf13a8e2b0c5.
+- Inspected public snapshots. Independent Reserve returned explicit pair fields, UTC creation time, bids, offers and quantities. CoinJar lacked a timestamp in the sampled book response, BTC Markets returned a snapshot ID without an explicit book timestamp, and the sampled OKX spread exceeded the existing limit. Selected Independent Reserve with a separate default-off flag.
+- Added source-specific replay, loss and recovery diagnostics, independent confirmation checks and a strict combined quote gate. No new dependency, schema migration, credentials, learning or execution. Local Ruff, mypy, 242 backend tests, two frontend tests and build passed. Existing TestClient warning remains. See PR for public endurance evidence. Windows validation remains open.

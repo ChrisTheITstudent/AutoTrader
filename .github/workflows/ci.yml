@@ -50,6 +50,7 @@ jobs:
       AUTOTRADER_AUD_QUOTE_ENABLED: "false"
       AUTOTRADER_AUD_VENUES_ENABLED: "false"
       AUTOTRADER_AUD_STREAM_ENABLED: "false"
+      AUTOTRADER_AUD_BOOK_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify PostgreSQL-backed services
@@ -64,7 +65,7 @@ jobs:
           curl --fail http://127.0.0.1:5173/api/market-data/depth/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
           curl --fail 'http://127.0.0.1:5173/api/market-data/depth/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
-          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled" and s["venues"] == [] and s["stream_state"] == "disabled"'
+          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled" and s["venues"] == [] and s["stream_state"] == "disabled" and s["book"]["state"] == "disabled" and not s["quote_usable"]'
           curl --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
           curl --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["redundancy_ready"] and not s["execution_data_available_from_fallback"]'
           curl --fail 'http://127.0.0.1:5173/api/market-data/reference/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
@@ -118,6 +119,8 @@ jobs:
           sample = AudQuote(ts, ts, "1.50", "1.501", "100", "200")
           save_quote(engine, sample)
           save_quote(engine, sample)
+          save_quote(engine, sample, IR)
+          save_quote(engine, sample, IR)
           rate = AudRate(1, ts, ts, "1.50000001")
           save_rate(engine, rate)
           save_rate(engine, rate)
@@ -138,9 +141,10 @@ jobs:
           end = now_ms() + 1
           raw = capture(engine, "BTCUSDT", ts - 1000, end)
           assert raw == capture(engine, "BTCUSDT", ts - 1000, end)
-          assert inspect(raw)["events"] == 12 and inspect(raw)["format"] == "autotrader.market.v3"
+          assert inspect(raw)["events"] == 13 and inspect(raw)["format"] == "autotrader.market.v3"
           events = list(replay(raw))
-          assert len(events) == 12
+          assert len(events) == 13
+          assert {e["data"]["source"] for e in events if e["kind"] == "aud_quote"} == {IR, "kraken_spot"}
           assert {e["kind"] for e in events} == {"trade", "depth", "quote", "aud", "aud_quote", "aud_venue", "candle", "reference"}
           assert list(replay(raw, through_ms=ts - 1)) == []
           engine.dispose()

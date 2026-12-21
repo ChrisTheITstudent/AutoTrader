@@ -61,6 +61,9 @@ export type AudReference = {
     stream_age_p50_ms: number | null; stream_age_p95_ms: number | null;
     rest_minus_stream_p50_ms: number | null;
   };
+  quote_source: 'kraken_spot' | 'independent_reserve' | null;
+  quote_usable: boolean;
+  book: { state: string; fresh: boolean; failures: number; recoveries: number; error: string | null };
   quote_recovery: { expired_snapshots: number; same_socket_recoveries: number; retries: number };
   selected_source: AudVenue | null;
   venues: Array<{

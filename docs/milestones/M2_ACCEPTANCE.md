@@ -82,3 +82,7 @@ The Windows acceptance wrapper enables the journal automatically. Keep the times
 ## Interpreting recovery evidence
 
 Read quote_recovery and venue_recovery in minute checkpoints or final_quality_counters in the completed report. Counts cover worker lifetime including warmup. Compare expired_snapshots to same_socket_recoveries. Zero expired snapshots means the opening recovery path was not exercised by the venue. A retry counts a scheduled reconnect. Several failed polls may precede one venue recovery. Quote freshness is measured separately over the timed polls. Examine it even if the 95% trade-only gate passes. No run establishes a causal improvement without comparable market conditions.
+
+## Quote coverage requirement
+
+Public checks enable both quote feeds. Require strictly more than 95% usable USDT/AUD quote polls over the measured interval, separately from the existing trade-only gate of at least 95%. Compare raw counts before rounding. Each eligible poll counts once. quote_primary plus quote_backup must equal quote_usable. The legacy aud_quote counter measures raw Kraken freshness. book_fresh measures raw Independent Reserve freshness. Raw figures can overlap. Neither feed receives usable credit on disagreement. Retain both source identities in both replay archives. Owner verification independently checks the totals and requires a fresh backup observation. Always report individual sources and gaps even when combined availability passes.

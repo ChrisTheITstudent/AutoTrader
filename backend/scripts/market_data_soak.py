@@ -64,6 +64,11 @@ def collect(
         )),
         "aud_status": aud,
         "aud_quote": aud["quote_fresh"],
+        "book_fresh": aud["book"]["fresh"],
+        "quote_usable": aud["quote_usable"],
+        "quote_backup": aud["quote_source"] == "independent_reserve",
+        "quote_primary": aud["quote_source"] == "kraken_spot",
+        "book_recovery": {k:aud["book"][k] for k in ("state","error","failures","recoveries")},
         "quote_recovery": aud["quote_recovery"],
         "aud_stream_connected": aud["stream_state"] == "observing",
         "aud_detection": aud["detection"],
@@ -183,6 +188,7 @@ def main() -> int:
             "AUTOTRADER_AUD_QUOTE_ENABLED": "true",
             "AUTOTRADER_AUD_VENUES_ENABLED": "true",
             "AUTOTRADER_AUD_STREAM_ENABLED": "true",
+            "AUTOTRADER_AUD_BOOK_ENABLED": "true",
             "AUTOTRADER_AUD_REFERENCE_ENABLED": "true",
             "AUTOTRADER_REDUNDANT_REFERENCE_ENABLED": "true",
             "AUTOTRADER_MARKET_DATA_SYMBOLS": '["BTCUSDT","ETHUSDT"]',
@@ -208,7 +214,8 @@ def main() -> int:
                 settings.reference_max_deviation_bps,
             )
             measured = (*components, "kraken_ready", "okx_ready", "aud_trade",
-                        "aud_quote", "aud_stream_connected")
+                        "aud_quote", "aud_stream_connected", "book_fresh",
+                        "quote_usable", "quote_primary", "quote_backup")
             midpoint_polls = disagreements = 0
             windows: list[dict[str, int]] = []
             transports: Counter[str] = Counter()
@@ -257,6 +264,7 @@ def main() -> int:
                         "aud_evidence": evidence.report(), "detection": latest["aud_detection"],
                         "quote_recovery": latest["quote_recovery"],
                         "venue_recovery": latest["venue_recovery"],
+                        "book_recovery": latest["book_recovery"],
                         "windows": windows, "trade_sources": dict(sources),
                     })
                     next_save = (elapsed_ms // 60000 + 1) * 60
@@ -293,6 +301,7 @@ def main() -> int:
                 "aud_backup_fresh_polls": dict(backup_fresh),
                 "aud_disagreement_polls": disagreements,
                 "midpoint_selected_polls": midpoint_polls,
+                "quote_gate_passed": healthy["quote_usable"] * 100 > 95 * polls,
                 "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
                 "elapsed_seconds": round(elapsed, 2), "healthy_poll_percent": pct,
                 "cpu_process_seconds": round(time.process_time() - cpu_started, 2),
@@ -315,12 +324,13 @@ def main() -> int:
         result["archive_quality_passed"] = all(
             item["verified"] and item["streams_present"] and not item["missing_open_ms"]
             and "kraken_spot/aud_quote" in item["counts"]
+            and "independent_reserve/aud_quote" in item["counts"]
             and item["missing_internal_trade_ids"] == 0 and item["missing_internal_minutes"] == 0
             for item in reports.values()
         )
         result["passed"] = (
             passed and result["archive_quality_passed"] and not latest["candle_gap_flag"]
-            and result["trade_only_aud_gate_passed"]
+            and result["trade_only_aud_gate_passed"] and result["quote_gate_passed"]
             and latest["unrepaired_trade_gaps"] == 0
         )
         result["operational_passed"] = (

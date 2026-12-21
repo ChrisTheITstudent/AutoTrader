@@ -182,7 +182,16 @@ def evidence() -> dict[str, Any]:
             "observing_polls": dict.fromkeys(acceptance.AUD_VENUES, 900),
         },
         "healthy_polls": dict.fromkeys(acceptance.REQUIRED, 855)
-        | {"aud": 900, "aud_stream_connected": 895},
+        | {
+            "aud": 900,
+            "aud_stream_connected": 895,
+            "quote_primary": 840,
+            "aud_quote": 840,
+            "quote_backup": 16,
+            "quote_usable": 856,
+            "book_fresh": 880,
+        },
+        "quote_gate_passed": True,
         "aud_transport_polls": {"rest": 740, "stream": 50},
         "aud_five_minute_windows": [
             {"polls": 150, "trade": 142 + i % 2, "midpoint": 8 - i % 2, "unavailable": 0}
@@ -216,6 +225,7 @@ def evidence() -> dict[str, Any]:
                 "full_minutes_complete": True,
                 "counts": {
                     "kraken_spot/aud_quote": 4,
+                    "independent_reserve/aud_quote": 4,
                     "btc_markets/aud_venue": 1,
                     "coinjar/aud_venue": 2,
                     "okx_spot/aud_venue": 1,
@@ -340,3 +350,20 @@ def test_reject_inconsistent_evidence(field, key, value):
     report = evidence()
     report["aud_evidence"][field][key] = value
     assert acceptance.assess(report) == ["aud_evidence"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"quote_usable": 855, "quote_backup": 15},
+        {"quote_backup": 17},
+        {"quote_primary": 841, "quote_backup": 15},
+        {"book_fresh": 0},
+        {"book_fresh": False},
+        {"aud_quote": 890},
+    ],
+)
+def test_strict_quote_threshold_and_attribution(changes):
+    report = evidence()
+    report["healthy_polls"].update(changes)
+    assert acceptance.assess(report) == ["quote_coverage"]
