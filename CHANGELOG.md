@@ -1,6 +1,10 @@
 # Changelog
 
-## M2 quote recovery (unreleased)
+## M2 independent USDT/AUD quotes (unreleased)
+
+- Add optional Independent Reserve order book snapshots with venue-specific archival, fallback and dashboard diagnostics. Require more than 95% usable quote coverage separately from trade coverage.
+
+## M2 quote recovery (PR #13)
 
 - Discard expired opening quotes while waiting for fresh updates within the original deadline. Recheck age after storage.
 - Report quote and independent venue recoveries. Honour HTTP-date retry instructions alongside numeric delays.

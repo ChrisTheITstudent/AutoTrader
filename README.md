@@ -54,6 +54,8 @@ With primary collection enabled, optionally set `AUTOTRADER_DEPTH_DATA_ENABLED=t
 
 Run Alembic through 0008 before starting the updated service. With AUD and market data enabled, set `AUTOTRADER_AUD_QUOTE_ENABLED=true` to opt into Kraken public USDT/AUD bid and ask sampling. The default is off. The dashboard prefers a recent trade, labels any midpoint fallback and suppresses conflicting inputs. Use `selected_source`, `basis`, `selected_aud_per_usdt` and `selected_event_ms` together. The original `rate` holds only the Kraken trade. Check `trade_fresh` before using it. The [archive guide](docs/milestones/M2_REPLAY.md) documents strict coverage checks and manual repair.
 
+With Kraken quotes enabled, set `AUTOTRADER_AUD_BOOK_ENABLED=true` to add public Independent Reserve USDT/AUD book snapshots. The default is off. Check `quote_source` and `quote_usable` for coverage across both venues. See [quote selection](docs/milestones/M2.md#independent-quote-coverage).
+
 Set `AUTOTRADER_AUD_STREAM_ENABLED=true` alongside market data and AUD reference collection for public Kraken USDT/AUD trade updates. The dashboard shows receipt age and the median lead over REST for trades detected by both connections. Kraken counts as one venue. An active socket alone gives no freshness credit.
 
 For additional public USDT/AUD trades, enable `AUTOTRADER_AUD_VENUES_ENABLED=true` alongside market data and AUD reference collection. Enable quote sampling too for midpoint corroboration. Independent Reserve, BTC Markets, CoinJar and OKX are optional and off by default. A single unconfirmed backup cannot supply a conversion. See [selection rules](docs/milestones/M2.md#independent-aud-trades).

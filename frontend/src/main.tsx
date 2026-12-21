@@ -98,6 +98,11 @@ function App() {
             {aud.enabled && aud.quote_state !== 'disabled' && <p className="muted">
               Quote retries this session {aud.quote_recovery.retries} · Expired opening quotes {aud.quote_recovery.expired_snapshots} · Recovered without reconnecting {aud.quote_recovery.same_socket_recoveries}
             </p>}
+            {aud.enabled && aud.book.state !== 'disabled' && <div>
+              <p>USDT/AUD quote · {aud.quote_usable ? audVenueName(aud.quote_source) : 'Unavailable'}</p>
+              <p className="muted">Independent Reserve book · {aud.book.fresh ? 'Fresh' : aud.book.state === 'observing' ? 'Stale' : aud.book.state} · Failed polls {aud.book.failures} · Recoveries {aud.book.recoveries}</p>
+              {aud.book.error && <p role="status">{aud.book.error}</p>}
+            </div>}
             {aud.enabled && aud.venues.length > 0 && <ul>{aud.venues.map(venue =>
               <li key={venue.source}>
                 {audVenueName(venue.source)} · {venue.fresh ? 'Fresh' : venue.state === 'observing' ? 'Stale' : venue.state}

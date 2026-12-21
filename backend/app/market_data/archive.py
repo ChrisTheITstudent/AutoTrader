@@ -68,7 +68,10 @@ def validate(kind: str, row: Row, symbol: str) -> None:
         VenueTrade(**row)
         return
     if kind in FX:
-        require(row["source"] == "kraken_spot" and row["pair"] == "USDTAUD")
+        require(row["pair"] == "USDTAUD")
+        require(row["source"] == "kraken_spot" or (
+            kind == "aud_quote" and row["source"] == "independent_reserve"
+        ))
         if kind == "aud_quote":
             AudQuote(**{k: v for k, v in row.items() if k not in ("source", "pair")})
         else:

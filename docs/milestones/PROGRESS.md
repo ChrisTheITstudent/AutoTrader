@@ -4,7 +4,7 @@
 |---|---|---|
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
-| M2 | Market data infrastructure | In progress; #2-#12 accepted. Quote recovery in review. Two prior Linux hours passed. Owner-host validation remains open |
+| M2 | Market data infrastructure | In progress; #2-#13 accepted. Independent quote coverage in review. Two prior Linux hours passed. Owner-host validation remains open |
 | M3 | Paper trading engine | Not started |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |

@@ -89,14 +89,16 @@ def parse_quote(message: dict[str, Any], received: int) -> AudQuote:
         raise FeedError("invalid_quote") from exc
 
 
-def save_quote(engine: Engine, quote: AudQuote) -> None:
+def save_quote(engine: Engine, quote: AudQuote, source: str = "kraken_spot") -> None:
+    if source not in ("kraken_spot", "independent_reserve"):
+        raise FeedError("unexpected_quote_source")
     factory = pg_insert if engine.dialect.name == "postgresql" else sqlite_insert
     model = MarketAudQuote
-    scope = (model.source == "kraken_spot", model.pair == "USDTAUD")
+    scope = (model.source == source, model.pair == "USDTAUD")
     with engine.begin() as conn:
         conn.execute(
             factory(model).on_conflict_do_nothing(),
-            {"source": "kraken_spot", "pair": "USDTAUD", **asdict(quote)},
+            {"source": source, "pair": "USDTAUD", **asdict(quote)},
         )
         cutoff = conn.scalar(
             select(model.event_ms)
