@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     market_data_enabled: bool = False
     micro_data_enabled: bool = False
     depth_data_enabled: bool = False
+    depth_sample_ms: int = Field(default=5000, ge=250, le=5000)
     aud_book_enabled: bool = False
     aud_stream_enabled: bool = False
     aud_venues_enabled: bool = False

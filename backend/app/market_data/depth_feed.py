@@ -89,8 +89,10 @@ class DepthRefresh:
 class DepthWorker:
     def __init__(
         self, engine: Engine, source: DepthSource, symbol: str, stale_ms: int, enabled: bool,
+        sample_ms: int = SAMPLE_SECONDS * 1000,
     ) -> None:
         self.engine, self.source, self.symbol = engine, source, symbol
+        self.sample_seconds = sample_ms / 1000
         self.stale_ms = stale_ms
         self.state = "starting" if enabled else "disabled"
         self.book: LocalBook | None = None
@@ -167,7 +169,7 @@ class DepthWorker:
                             "symbol": self.symbol, "update_id": book.last_id,
                         })
                     current = time.monotonic()
-                    if current - last_sample >= SAMPLE_SECONDS:
+                    if current - last_sample >= self.sample_seconds:
                         await asyncio.to_thread(save_depth, self.engine, observed, now_ms())
                         self.samples += 1
                         last_sample = current
@@ -212,12 +214,14 @@ class DepthFeed:
     def __init__(
         self, engine: Engine, source: DepthSource, symbols: tuple[str, ...], enabled: bool,
         stale_seconds: int, retention_hours: int, row_cap: int,
+        sample_ms: int = SAMPLE_SECONDS * 1000,
     ) -> None:
+        self.sample_seconds = sample_ms / 1000
         self.engine, self.enabled = engine, enabled
         self.retention_ms = retention_hours * 3_600_000
         self.row_cap = row_cap
         self.workers = [
-            DepthWorker(engine, source, symbol, stale_seconds * 1000, enabled)
+            DepthWorker(engine, source, symbol, stale_seconds * 1000, enabled, sample_ms)
             for symbol in symbols
         ]
 
@@ -227,7 +231,7 @@ class DepthFeed:
         return {
             "enabled": self.enabled,
             "connected": self.enabled and all(item["fresh"] for item in symbols),
-            "sample_seconds": SAMPLE_SECONDS,
+            "sample_seconds": self.sample_seconds,
             "retention_hours": self.retention_ms // 3_600_000,
             "row_cap_per_symbol": self.row_cap,
             "symbols": symbols,

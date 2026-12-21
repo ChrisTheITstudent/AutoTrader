@@ -156,3 +156,11 @@ Started [M3](milestones/M3.md) with a disconnected AUD 50 replay and determinist
 - Linux public-only smoke capture logged initial WebSocket timeouts and asynchronous InvalidStateError callbacks. Warmup and the subsequent 120-second smoke gate passed with 60/60 polls and both archives verified. This duration cannot pass operational acceptance. BTCUSDT contributed 1,682 events and ETHUSDT 946.
 - Replayed four illustrative decisions against those archives. All four simulated fills completed with observed delays of 3,667 to 4,770 ms including depth sampling. Final cash AUD 49.91782201, zero inventory, realized AUD -0.08217799, modeled fees AUD 0.077642177900. Separate verify and resume processes returned byte-identical summaries. This exercise checks accounting only. Inputs were chosen using observed market conditions. No performance inference is warranted.
 - No new Windows or PostgreSQL ledger run. No real orders, paid services or raw archives committed.
+
+## 2026-12-21 (Brisbane) - M3 limit execution and valuation
+
+PR #19 merged at 21d109a8025c8b97b805b71fd99dbf075861c361 after rechecking the approved commit, original job identities and review. All three [post-merge jobs](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50784826906) passed. Verified the prior four-fill ledger unchanged.
+
+The optional 250 ms depth setting produced 472 BTC and 464 ETH depth rows including warmup. Both median sample intervals were 300 ms. The 120-second Linux smoke run passed 60/60 polls and archive checks. Four illustrative simulated decisions used separately retrieved public Binance Spot filter metadata. Measured delays were 469, 369, 369 and 669 ms. The sample ended flat at AUD 49.92024166 including simulated fees of AUD 0.077567673620. Resume and verify matched. Different market windows preclude a controlled comparison or profitability conclusion.
+
+Local Ruff, strict mypy and 332 backend tests passed, with one pre-existing TestClient warning. Added a PostgreSQL Compose check for interruption between checkpoint and journal insertion. The local rollback rehearsal used SQLite. No Windows run, broker access or changes to execution flags, learning, capital or safety thresholds.

@@ -6,8 +6,17 @@ from typing import Any, Literal
 
 from sqlalchemy import Column, Engine, Integer, MetaData, Table, Text, insert, select, update
 
-from app.paper.history import Decision, History, Portfolio, Position, encode, simulate
+from app.paper.history import (
+    Decision,
+    History,
+    LimitDecision,
+    Portfolio,
+    Position,
+    encode,
+    simulate,
+)
 from app.paper.replay import Costs
+from app.paper.venue import Rules
 
 DEFAULT_COSTS = Costs()
 schema = MetaData()
@@ -34,14 +43,23 @@ def run(
     *,
     mode: Literal["new", "resume", "verify"],
     costs: Costs = DEFAULT_COSTS,
+    rules: dict[str, Rules] | None = None,
 ) -> dict[str, Any]:
     """Use a separate database per fixed input scenario. Never reset on resume."""
     if not orders or mode not in ("new", "resume", "verify"):
         raise ValueError("invalid plan or mode")
     history = History(segments)
+    if rules is not None:
+        if set(rules) != set(history.books) or any(k != v.symbol for k, v in rules.items()):
+            raise ValueError("rules must match all archived symbols")
+        if not all(isinstance(o, LimitDecision) for o in orders):
+            raise ValueError("venue replay requires limit orders")
+    elif any(isinstance(o, LimitDecision) for o in orders):
+        raise ValueError("missing venue rules")
     manifest = encode(
         dict(
-            version=1,
+            version=1 if rules is None else 2,
+            **({} if rules is None else {"binance_spot": {s: asdict(r) for s, r in rules.items()}}),
             archives=history.digests,
             costs=asdict(costs),
             decisions=[asdict(o) for o in orders],
@@ -56,7 +74,13 @@ def run(
             db.execute(
                 insert(checkpoint).values(id=1, manifest=manifest, sequence=0, balance=initial)
             )
-    results = simulate(history, orders, costs)
+    results = (
+        simulate(history, orders, costs)
+        if rules is None
+        else simulate(history, orders, costs, rules)
+    )
+    partial = cancelled = 0
+    event: dict[str, Any] = {}
     balance = initial
     filled = 0
     with engine.connect() as db:
@@ -71,6 +95,8 @@ def run(
             event = json.loads(row.record)
             balance = encode(event["after"])
             filled += int(event["status"] == "filled")
+            partial += int(event["status"] == "partial")
+            cancelled += int(event["status"] == "cancelled")
         if count != state.sequence or balance != state.balance:
             raise ValueError("checkpoint mismatch")
     if mode == "verify" and count != len(orders):
@@ -93,8 +119,16 @@ def run(
                 raise ValueError("concurrent ledger change")
             db.execute(insert(entries).values(sequence=count + 1, record=record))
         balance = after
+        partial += int(event["status"] == "partial")
+        cancelled += int(event["status"] == "cancelled")
         filled += int(event["status"] == "filled")
         count += 1
-    return dict(
-        decisions=count, filled=filled, rejected=count - filled, balance=json.loads(balance)
+    summary = dict(
+        decisions=count,
+        filled=filled,
+        rejected=count - filled - partial - cancelled,
+        balance=json.loads(balance),
     )
+    if rules is not None:
+        summary.update(partial=partial, cancelled=cancelled, valuation=event["valuation"])
+    return summary

@@ -59,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config.market_data_stale_seconds,
         config.depth_retention_hours,
         config.depth_row_cap,
+        sample_ms=config.depth_sample_ms,
     )
 
     aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled,

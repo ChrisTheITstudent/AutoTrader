@@ -4,6 +4,7 @@
 
 - Add isolated AUD 50 replay with depth, latency, fees, inventory accounting and a synthetic journal example.
 - Replay verified M2 archives against one AUD 50 portfolio. Persist decisions and reconcile committed history before resuming.
+- Add optional faster depth sampling, pinned spot filters, partial limit fills, cancellation timing, liquidation estimates and a PostgreSQL rollback check.
 
 ## M2 Windows acceptance (PRs #15 and #16)
 

@@ -12,7 +12,8 @@ from app.market_data import archive
 from app.market_data.aud_quote import AudQuote
 from app.market_data.depth_models import TOP_LEVELS
 from app.market_data.models import FeedError, integer
-from app.paper.replay import ZERO, Balance, Costs, Intent, Sample, _settle
+from app.paper.replay import ZERO, Balance, Costs, Intent, Sample, _settle, settlement
+from app.paper.venue import Limit, Rules, positive
 
 Row = dict[str, Any]
 Venue = Literal["kraken_spot", "independent_reserve"]
@@ -40,6 +41,18 @@ class Decision:
             or type(self.decision_ms) is not int
         ):
             raise ValueError("invalid decision field type")
+
+
+@dataclass(frozen=True)
+class LimitDecision(Decision):
+    limit: Limit
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not isinstance(self.limit, Limit):
+            raise ValueError("missing limit")
+        if self.limit.cancel_ms is not None and self.limit.cancel_ms < self.decision_ms:
+            raise ValueError("cancellation before decision")
 
 
 @dataclass(frozen=True)
@@ -148,7 +161,67 @@ class History:
         raise FeedError("no_execution_book")
 
 
-def simulate(history: History, orders: tuple[Decision, ...], costs: Costs) -> Iterator[str]:
+def valuation(
+    history: History,
+    account: Portfolio,
+    now: int,
+    costs: Costs,
+    rules: dict[str, Rules],
+    used: dict[tuple[str, int, str], Decimal],
+    sold: dict[str, int],
+) -> Row:
+    """Hypothetical immediate liquidation. Never consume real replay capacity."""
+    capacity = used.copy()
+    net = account.cash_aud
+    marks: Row = {}
+    try:
+        for symbol, pos in account.positions.items():
+            if not pos.quantity:
+                continue
+            source, fx = history.fx(now)
+            book = history.known(symbol, now)
+            if sold.get(symbol) == book["update_id"]:
+                raise FeedError("awaiting_new_bid_depth")
+            left = pos.quantity
+            gross = ZERO
+            for price, size in book["bids"]:
+                take = min(left, Decimal(size))
+                gross += Decimal(price) * take
+                left -= take
+                if not left:
+                    break
+            if left:
+                raise FeedError("insufficient_depth")
+            rules[symbol].check(pos.quantity, Decimal(price))
+            ceiling = rules[symbol].maximum
+            if ceiling is not None and gross > ceiling:
+                raise FeedError("venue_notional")
+            if gross < Decimal(costs.minimum_usdt) or gross < rules[symbol].minimum:
+                raise FeedError("minimum_notional")
+            if gross < pos.quantity * Decimal(book["bids"][0][0]) * Decimal("0.99"):
+                raise FeedError("excessive_slippage")
+            detail: Row = dict(
+                update_id=book["update_id"], fx_source=source, fx_event_ms=fx.event_ms
+            )
+            amount, _, conversion = settlement(gross, False, fx, source, costs, capacity, detail)
+            key = (source, fx.event_ms, "sell")
+            capacity[key] = capacity.get(key, ZERO) + conversion
+            marks[symbol] = detail
+            net += amount
+    except FeedError as exc:
+        return dict(as_of_ms=now, net_aud=None, unrealized_aud=None, reason=str(exc))
+    return dict(
+        as_of_ms=now, net_aud=net, unrealized_aud=net - START - account.realized_aud, marks=marks
+    )
+
+
+def simulate(
+    history: History,
+    orders: tuple[Decision, ...],
+    costs: Costs,
+    rules: dict[str, Rules] | None = None,
+) -> Iterator[str]:
+    sold: dict[str, int] = {}
     account = Portfolio({s: Position() for s in history.books})
     used: dict[tuple[str, int, str], Decimal] = {}
     seen: set[str] = set()
@@ -169,6 +242,11 @@ def simulate(history: History, orders: tuple[Decision, ...], costs: Costs) -> It
                 if at < clock:
                     raise FeedError("out_of_order")
                 clock = at
+                limit = order.limit if isinstance(order, LimitDecision) else None
+                if limit is not None:
+                    if rules is None:
+                        raise FeedError("missing_venue_rules")
+                    rules[symbol].check(positive(order.quantity), positive(limit.price))
                 known = history.known(symbol, at)
                 side = "asks" if order.side == "buy" else "bids"
                 price = known[side][0][0]
@@ -176,7 +254,21 @@ def simulate(history: History, orders: tuple[Decision, ...], costs: Costs) -> It
                 log.update(reference_update=known["update_id"], reference_price=price)
                 arrival = at + costs.latency_ms
                 clock = arrival + TTL
-                clock, book = history.execution(symbol, arrival)
+                cancel = None
+                if limit is not None and limit.cancel_ms is not None:
+                    cancel = limit.cancel_ms + costs.latency_ms
+                    log["cancel_effective_ms"] = cancel
+                try:
+                    available, book = history.execution(symbol, arrival)
+                except FeedError:
+                    if cancel is not None and cancel <= clock:
+                        clock = cancel
+                        raise FeedError("cancelled_in_flight") from None
+                    raise
+                if cancel is not None and cancel < book["event_ms"]:
+                    clock = cancel
+                    raise FeedError("cancelled_in_flight")
+                clock = available
                 log.update(available_ms=clock, execution_update=book["update_id"])
                 source, fx = history.fx(clock)
                 sample = Sample(intent, book, fx, source)
@@ -208,10 +300,28 @@ def simulate(history: History, orders: tuple[Decision, ...], costs: Costs) -> It
                     used,
                     other_exposure=other,
                     available_ms=clock,
+                    limit=limit,
+                    rules=rules[symbol] if rules is not None else None,
                 )
                 account = account.post(symbol, fill)
                 log["status"] = "filled"
+                if order.side == "sell":
+                    sold[symbol] = book["update_id"]
+                if limit is not None:
+                    quantity = log["candidate_quantity"]
+                    remainder = positive(order.quantity) - quantity
+                    log.update(filled_quantity=quantity, cancelled_quantity=remainder)
+                    if remainder:
+                        log["status"] = "partial"
+                    if cancel is not None:
+                        log["cancel_outcome"] = "too_late"
             except FeedError as exc:
                 log.update(status="rejected", reason=str(exc))
+                if str(exc) in ("cancelled_in_flight", "ioc_unfilled", "fok_unfilled"):
+                    log.update(
+                        status="cancelled", filled_quantity=ZERO, cancelled_quantity=order.quantity
+                    )
+            if rules is not None:
+                log["valuation"] = valuation(history, account, clock, costs, rules, used, sold)
             log.update(after=asdict(account), clock_ms=clock)
         yield encode(log)
