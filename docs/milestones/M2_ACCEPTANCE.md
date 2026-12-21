@@ -1,6 +1,20 @@
 # M2 infrastructure acceptance matrix
 
-M2 remains open pending the Windows owner-host run and review of its result. PRs #2 through #14 are merged. The current release covers public BTCUSDT and ETHUSDT market data with indicative AUD conversions. No broker connection or order execution is part of this review.
+M2 passed owner-host acceptance on 21 December 2026. PRs #2 through #16 are merged. The current release covers public BTCUSDT and ETHUSDT market data with indicative AUD conversions. No broker connection or order execution is part of this review.
+
+### Windows acceptance on 21 December 2026
+
+The owner report for `78ffa6389225aecf9fc65ff478fd7085d971935e` (Windows, Python 3.12.2) passed the repository evaluator with no failures. The previous #14 run recorded 808 polls and failed sampling. The new run recorded 900 of 900 scheduled polls in 1,800 seconds, 150 in each five-minute interval. No slots were missed. The longest interval was 3.75 seconds.
+
+| Observation | Result |
+|---|---|
+| Candles, microstructure, depth, AUD and reference | Each healthy at 900/900 polls. No depth sequence gaps or resyncs. |
+| USDT/AUD quotes | Kraken supplied 866/900 (96.22%). Independent Reserve covered the other 34. Combined coverage was 100%. One quote retry was recorded. |
+| USDT/AUD trades | Kraken supplied 900/900. No midpoint selections or disagreements. This run did not exercise AUD trade failover. |
+| Secondary reference readiness | OKX qualified at 900/900 polls and Kraken at 130/900. All 12 simulated loss drills passed across both symbols. |
+| Archive replay | Seven verified segments per symbol. BTCUSDT recorded 20,280 events and ETHUSDT 11,235. Each covered all 29 expected full minutes with no reported internal aggregate trade ID gaps. |
+
+Review used the supplied summary JSON and the acceptance logic at the tested revision. The private journal and local reviewer exit code were unavailable for independent cross-checking. Polls describe a single window. They cannot establish continuous availability or complete tick history. Monitor Kraken reference eligibility and dependence on OKX in future runs. Paper execution, live execution and learning remained disabled.
 
 ### Developer evidence as of 21 December 2026
 
@@ -101,7 +115,8 @@ Use this alternative from PowerShell if the existing checkout contains local wor
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $expected = '6b1dbc5944cde4076ca763e4af81898a9c1f886e'
+    $expected = Read-Host 'Enter the full reviewed main SHA for this run'
+    if ($expected -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid revision' }
     py -3.12 -I -c "import struct,sys; sys.exit(struct.calcsize('P') != 8)"
     if ($LASTEXITCODE -ne 0) { throw '64-bit Python 3.12 required' }
     $dir = Join-Path $env:LOCALAPPDATA ("M2-" + [guid]::NewGuid().ToString('N').Substring(0,10))
