@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import asdict
+from threading import Event
 from typing import Any, Literal
 
 from sqlalchemy import Column, Engine, Integer, MetaData, Table, Text, insert, select, update
@@ -16,6 +17,7 @@ from app.paper.history import (
     simulate,
 )
 from app.paper.replay import Costs
+from app.paper.stop import seal
 from app.paper.venue import Rules
 
 DEFAULT_COSTS = Costs()
@@ -36,12 +38,32 @@ entries = Table(
 )
 
 
+class ReplayStopped(RuntimeError):
+    """The operator has permanently closed this ledger to new decisions."""
+
+
+def emergency_stop(engine: Engine) -> int:
+    """Serialize with the writer and invalidate its manifest, including older clients."""
+    with engine.begin() as db:
+        # Take the same row lock as the writer before reading the final sequence.
+        locked = db.execute(
+            update(checkpoint).where(checkpoint.c.id == 1).values(sequence=checkpoint.c.sequence)
+        )
+        if locked.rowcount != 1:
+            raise ValueError("missing checkpoint")
+        state = db.execute(select(checkpoint)).one()
+        sealed = seal(state.manifest, state.sequence)
+        db.execute(update(checkpoint).where(checkpoint.c.id == 1).values(manifest=sealed))
+        return int(state.sequence)
+
+
 def run(
     engine: Engine,
     segments: list[bytes],
     orders: tuple[Decision, ...],
     *,
     mode: Literal["new", "resume", "verify"],
+    shutdown: Event | None = None,
     costs: Costs = DEFAULT_COSTS,
     rules: dict[str, Rules] | None = None,
 ) -> dict[str, Any]:
@@ -85,7 +107,14 @@ def run(
     filled = 0
     with engine.connect() as db:
         state = db.execute(select(checkpoint)).one()
-        if state.id != 1 or state.manifest != manifest or not 0 <= state.sequence <= len(orders):
+        metadata = json.loads(state.manifest)
+        sealed = "terminal_stop" in metadata
+        if sealed and mode != "verify":
+            raise ReplayStopped("emergency stop in force")
+        if sealed and metadata["terminal_stop"] != state.sequence:
+            raise ValueError("stop sequence mismatch")
+        stored = metadata["plan"] if sealed else state.manifest
+        if state.id != 1 or stored != manifest or not 0 <= state.sequence <= len(orders):
             raise ValueError("ledger input mismatch")
         count = 0
         for row in db.execute(select(entries).order_by(entries.c.sequence)):
@@ -99,9 +128,24 @@ def run(
             cancelled += int(event["status"] == "cancelled")
         if count != state.sequence or balance != state.balance:
             raise ValueError("checkpoint mismatch")
+    if sealed:
+        return dict(
+            status="emergency_stopped",
+            decisions=count,
+            aborted=len(orders) - count,
+            balance=json.loads(balance),
+            at_ns=metadata["at_ns"],
+        )
     if mode == "verify" and count != len(orders):
         raise ValueError("incomplete ledger")
     for record in results:
+        if shutdown is not None and shutdown.is_set():
+            return dict(
+                status="paused",
+                decisions=count,
+                remaining=len(orders) - count,
+                balance=json.loads(balance),
+            )
         event = json.loads(record)
         after = encode(event["after"])
         with engine.begin() as db:
@@ -116,6 +160,9 @@ def run(
                 .values(sequence=count + 1, balance=after)
             )
             if changed.rowcount != 1:
+                current: str = db.execute(select(checkpoint.c.manifest)).scalar_one()
+                if "terminal_stop" in json.loads(current):
+                    raise ReplayStopped("emergency stop in force")
                 raise ValueError("concurrent ledger change")
             db.execute(insert(entries).values(sequence=count + 1, record=record))
         balance = after

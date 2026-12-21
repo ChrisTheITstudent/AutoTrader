@@ -164,3 +164,11 @@ PR #19 merged at 21d109a8025c8b97b805b71fd99dbf075861c361 after rechecking the a
 The optional 250 ms depth setting produced 472 BTC and 464 ETH depth rows including warmup. Both median sample intervals were 300 ms. The 120-second Linux smoke run passed 60/60 polls and archive checks. Four illustrative simulated decisions used separately retrieved public Binance Spot filter metadata. Measured delays were 469, 369, 369 and 669 ms. The sample ended flat at AUD 49.92024166 including simulated fees of AUD 0.077567673620. Resume and verify matched. Different market windows preclude a controlled comparison or profitability conclusion.
 
 Local Ruff, strict mypy and 332 backend tests passed, with one pre-existing TestClient warning. Added a PostgreSQL Compose check for interruption between checkpoint and journal insertion. The local rollback rehearsal used SQLite. No Windows run, broker access or changes to execution flags, learning, capital or safety thresholds.
+
+## 2026-12-22 (Brisbane) - Offline stop and cost endurance
+
+Merged #20 at ff20be011bd9c6c19b94748c55f992d01ab6b0d9 after checking the reviewed head and original CI jobs. The merged tree matched and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/50881165047) passed.
+
+Local Ruff, strict mypy and 344 backend tests passed with the existing TestClient warning. The first external stop command loaded too slowly to interrupt a 384-decision batch. Replaced the ORM startup path with a lightweight SQLite transaction sharing the stop record format. Three subsequent Linux process tests paused after 7, 9 and 13 decisions. After resume, emergency stop committed at 69, 61 and 64 respectively. The sealed ledgers verified. No hard latency guarantee or Windows result is claimed.
+
+Accelerated 24-hour and 48-hour tests covered 3,456 synthetic decisions including rejections. At 48 hours, ending AUD balances were 33.53192192, 19.71321344 and 18.05196911 at 10, 20 and 50 bps per leg. The highest-cost case blocked 213 exposure increases and 213 short sales. All scenarios reconciled flat. These fixed-price costs are illustrative only. No changes to operating flags, initial capital or risk limits.

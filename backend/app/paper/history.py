@@ -53,6 +53,10 @@ class LimitDecision(Decision):
             raise ValueError("missing limit")
         if self.limit.cancel_ms is not None and self.limit.cancel_ms < self.decision_ms:
             raise ValueError("cancellation before decision")
+        if self.limit.policy == "REST" and (
+            self.limit.cancel_ms is None or self.limit.cancel_ms > self.decision_ms + TTL
+        ):
+            raise ValueError("REST requires cancellation within 15 seconds")
 
 
 @dataclass(frozen=True)
@@ -160,6 +164,37 @@ class History:
                 return times[i], book
         raise FeedError("no_execution_book")
 
+    def resting(
+        self, order: Decision, limit: Limit, arrival: int, cancel: int, log: Row
+    ) -> tuple[int, Row]:
+        """One serial, passive attempt. No queue priority inferred from a touch."""
+        symbol = order.symbol
+        times = self.times[symbol]
+        cap = positive(limit.price)
+        buy = order.side == "buy"
+        updates: list[int] = []
+        log["rest_updates"] = updates
+        for i in range(bisect_left(times, arrival), len(times)):
+            available = times[i]
+            if available >= cancel:
+                break
+            book = self.books[symbol][i]
+            if book["event_ms"] < arrival:
+                continue
+            log["observed_ms"] = available
+            if book["event_ms"] > book["received_ms"] or any(
+                len(book[key]) != TOP_LEVELS for key in ("asks", "bids")
+            ):
+                raise FeedError("invalid_rest_book")
+            best = Decimal(book["asks" if buy else "bids"][0][0])
+            updates.append(book["update_id"])
+            crossed = best < cap if buy else best > cap
+            if len(updates) == 1 and (crossed or best == cap):
+                raise FeedError("would_take_liquidity")
+            if crossed:
+                return available, book
+        raise FeedError("rest_cancelled")
+
 
 def valuation(
     history: History,
@@ -259,8 +294,14 @@ def simulate(
                     cancel = limit.cancel_ms + costs.latency_ms
                     log["cancel_effective_ms"] = cancel
                 try:
-                    available, book = history.execution(symbol, arrival)
+                    if limit is not None and limit.policy == "REST" and cancel is not None:
+                        clock = cancel
+                        available, book = history.resting(order, limit, arrival, cancel, log)
+                    else:
+                        available, book = history.execution(symbol, arrival)
                 except FeedError:
+                    if limit is not None and limit.policy == "REST":
+                        raise
                     if cancel is not None and cancel <= clock:
                         clock = cancel
                         raise FeedError("cancelled_in_flight") from None
@@ -317,7 +358,12 @@ def simulate(
                         log["cancel_outcome"] = "too_late"
             except FeedError as exc:
                 log.update(status="rejected", reason=str(exc))
-                if str(exc) in ("cancelled_in_flight", "ioc_unfilled", "fok_unfilled"):
+                if str(exc) in (
+                    "cancelled_in_flight",
+                    "ioc_unfilled",
+                    "fok_unfilled",
+                    "rest_cancelled",
+                ):
                     log.update(
                         status="cancelled", filled_quantity=ZERO, cancelled_quantity=order.quantity
                     )

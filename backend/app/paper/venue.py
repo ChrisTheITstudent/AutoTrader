@@ -78,12 +78,12 @@ class Rules:
 @dataclass(frozen=True)
 class Limit:
     price: str
-    policy: Literal["IOC", "FOK"]
+    policy: Literal["IOC", "FOK", "REST"]
     cancel_ms: int | None = None
 
     def __post_init__(self) -> None:
         positive(self.price)
-        if self.policy not in ("IOC", "FOK") or (
+        if self.policy not in ("IOC", "FOK", "REST") or (
             self.cancel_ms is not None and (type(self.cancel_ms) is not int or self.cancel_ms < 0)
         ):
             raise ValueError("invalid limit instructions")
