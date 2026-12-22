@@ -247,3 +247,73 @@ def test_post_observation_liquidity_requires_updated_prices_on_both_venues():
         "lost_support": 1,
     }
     assert c.report()["supported_without_trade"] == 4
+
+
+def fault_capture(tmp_path, count=30, disconnected=False):
+    rows = [dict(stage="start", evidence=dict(seconds=60))]
+    for i in range(count):
+        aud = status(i)
+        if disconnected:
+            aud["book"]["state"] = "retry"
+        rows.append(dict(stage="poll", evidence=dict(slot=i, trade=False, aud=aud)))
+    rows.append(dict(stage="final", evidence=dict(polls=count, trade=0, market_passed=False)))
+    path = tmp_path / "capture.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    return path
+
+
+def test_offline_interventions_preserve_market_verdict_and_bytes(tmp_path):
+    from scripts.liquidity_faults import audit
+
+    path = fault_capture(tmp_path)
+    raw = path.read_bytes()
+    result = audit(path)
+    assert result["fault_checks_passed"] and not result["market_passed"]
+    assert result["targets"] == 28 and result["injections"] == 140
+    assert result["recovery_checks"] == 265 and result["missing_followups"] == 15
+    assert result["complete_recovery_windows"] == 26
+    assert result["rejection_reasons"]["thin"] == {"thin": 28}
+    assert path.read_bytes() == raw
+
+
+def test_offline_interventions_require_complete_data_and_targets(tmp_path):
+    from scripts.liquidity_faults import audit
+
+    with pytest.raises(ValueError):
+        audit(fault_capture(tmp_path, count=29))
+    assert not audit(fault_capture(tmp_path, disconnected=True))["fault_checks_passed"]
+    path = fault_capture(tmp_path)
+    path.write_bytes(b"\n".join(path.read_bytes().splitlines()[:-1]) + b"\n")
+    with pytest.raises(ValueError):
+        audit(path)
+
+
+def test_offline_interventions_detect_ineffective_injection(tmp_path, monkeypatch):
+    from scripts import liquidity_faults
+
+    monkeypatch.setattr(liquidity_faults, "inject", lambda original, fault: original)
+    result = liquidity_faults.audit(fault_capture(tmp_path))
+    assert result["violations"] > 0 and not result["fault_checks_passed"]
+
+
+def test_gap_followups_exclude_trade_backed_targets(tmp_path):
+    from scripts.liquidity_faults import audit
+
+    path = fault_capture(tmp_path)
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    for row in rows[1:28]:
+        d = row["evidence"]
+        d["trade"] = True
+        a = d["aud"]
+        now = a["observed_ms"]
+        a.update(
+            basis="last_trade",
+            trade_fresh=True,
+            rate=dict(trade_ms=now, received_ms=now, aud_per_usdt="1.501"),
+        )
+    rows[-1]["evidence"]["trade"] = 27
+    rows[-2]["evidence"]["aud"]["book"]["state"] = "retry"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    result = audit(path)
+    assert result["gap_outcomes"] == {"supported": 2, "missing_book": 1}
+    assert result["supported_gap_next_poll"] == {"retained": 1, "lost_support": 1, "pending": 0}

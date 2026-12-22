@@ -230,3 +230,12 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, mypy and 409 tests passed with one existing Starlette warning. Two
   archived windows, a simulated day of faults and 900 Linux public polls
   showed no additional coverage in market data. No Windows rerun or closure.
+
+## 2026-12-23 (Brisbane) - M3 shadow fault audit
+
+- Added isolated journal interventions and follow-up attribution with four
+  tests. Ruff, mypy and 413 tests passed locally with one Starlette warning.
+- See M3_SHADOW.md for the earlier capture audit, successful synthetic
+  ledger run and interrupted public run. Reconstructed the patch through
+  GitHub after the workspace disconnected. Require CI on the published head.
+- No runtime, provider, risk, execution or capital changes. M3 remains open.
