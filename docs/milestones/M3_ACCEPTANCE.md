@@ -33,6 +33,8 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
         $python = Join-Path $PWD '.venv\Scripts\python.exe'
         & $python -I -m pip --isolated install --require-hashes --only-binary=:all: --disable-pip-version-check -r requirements-dev.lock
         if ($LASTEXITCODE -ne 0) { throw 'Locked dependency setup failed' }
+        & $python -E -s -m pytest tests/test_paper_controls.py
+        if ($LASTEXITCODE -ne 0) { throw 'Paper control tests failed' }
         & $python -E -s -m scripts.owner_m3 $expected
         $exitCode = $LASTEXITCODE
         $files = @(Get-ChildItem .\logs\m3-*\report.json -File)
@@ -40,7 +42,8 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
         $json = Get-Content -Raw -LiteralPath $files[0].FullName
         $report = $json | ConvertFrom-Json
         if ($report.commit -ne $expected) { throw 'Report revision mismatch' }
-        $json | Set-Clipboard
+        $report | Add-Member -NotePropertyName paper_controls_exit -NotePropertyValue 0
+        $report | ConvertTo-Json -Depth 50 | Set-Clipboard
         Write-Host "Copied report. Exit $exitCode. Passed $($report.passed)"
         if ($exitCode -ne 0 -or $report.passed -ne $true) { Write-Warning 'Verification incomplete or failed' }
     } finally {
@@ -49,7 +52,7 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
 }
 ```
 
-Share only the report for review. Keep the database, console and journal private. A failed or interrupted test must remain identifiable. Do not reuse the evidence directory or combine different runs. A failed worker, unmatched journal, changed checkout or missing evidence prevents a pass. The owner command is Windows-specific. A developer can run the paced component alone from backend with `python -m scripts.paper_wall`.
+Share only the clipboard report for review. The clipboard copy adds the successful control test exit code. The original report on disk is unchanged. Keep the database, console and journal private. A failed or interrupted test must remain identifiable. Do not reuse the evidence directory or combine different runs. A failed worker, unmatched journal, changed checkout or missing evidence prevents a pass. The owner command is Windows-specific. A developer can run the paced component alone from backend with `python -m scripts.paper_wall`.
 
 ## Linux evidence on 22 December 2026
 
@@ -124,3 +127,56 @@ rejections instead of five, detecting recovery at second 125 instead of 155.
 This increases requests during wide markets within normal polling frequency.
 Repeat sustained verification on the new revision before attributing a
 real-world availability improvement to this change.
+
+## Acceptance review - 22 December 2026
+
+**Decision - M3 remains open.** The owner report for merge
+`28501277f515f9b1eb72c28b8503d837a24daa80` passed independent market and
+ledger reassessment. Both processes exited zero without detected callback
+errors or review flags. Windows collected 892 of 900 slots with 892 trade
+conversions, 888 usable quotes (31 backup), 885 healthy depth samples and
+623 fresh backup books. The 180 fills reconciled to AUD 46.14029420 and zero
+inventory. Maximum start lag was 344 ms. Market and paper working sets peaked
+at 128,483,328 and 70,455,296 bytes respectively. These measurements describe
+one host. The supplied report includes a journal summary, not the raw journal.
+This run precedes the backup polling change and does not attest to the
+permanent stop tests.
+
+### Backup recovery on 5b15aa626e5ed7d855ae3154f07287b354691b54
+
+Two Linux sessions ended during automated permission review timeouts. Keep
+the first three-minute checkpoint separate. The retry reached minute 23 with
+691 scheduled observations and no skipped slots. Every quote was usable,
+including 25 backup selections. Independent Reserve had 654 fresh book polls,
+eight failed attempts, two wide rejections and seven recovery transitions.
+No disagreement was recorded. The book recovered, but trade coverage failed.
+
+- Kraken supplied 561 trade conversions and CoinJar supplied 24. Only 585
+  of 691 observations qualified. Even the best possible final total was
+  794 of 900, below the required 855.
+- The 106 midpoint substitutions formed one gap spanning 210.002 seconds
+  between observed misses. All venues were observing for 89 misses. At
+  least one feed was impaired for 17. There was no eligible fresh trade
+  for either group. Observing alone cannot establish exchange liquidity.
+- The fourth five-minute window had 48 trade conversions out of 150.
+  The next partial window recovered to 91 of 91. Keep the original gap.
+- Pause and rollback drills succeeded. The interrupted database passed
+  SQLite integrity with 142 entries. No complete settlement or archive
+  result is claimed for this run.
+
+### Other evidence and exit conditions
+
+The automated selector test covers 1,440 synthetic minute observations in
+180 cycles across four backup trade venues, including loss of confirmation,
+conflicting prices, expiry and restoration. It does not measure network uptime.
+The 48-hour accelerated cost scenarios processed 768 decisions each. At 10
+and 20 basis points per leg all filled. At 50 basis points 342 filled and
+426 were rejected, equally split between exposure and short-sale guards.
+These tests do not count toward the M0 live gate.
+
+Recheck the revised provider code on Windows with the control tests above.
+Investigate trade age versus receipt delay and provider health during low
+liquidity. Require uninterrupted evidence across varied conditions, retain
+the failed window, and review costs against the eventual venue before
+operational use. Never count a midpoint as a trade. M4 risk controls and
+all later live approvals remain separate.
