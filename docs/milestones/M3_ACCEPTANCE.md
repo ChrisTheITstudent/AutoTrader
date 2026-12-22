@@ -28,31 +28,22 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
     if ($LASTEXITCODE -ne 0 -or $head -ne $expected) { throw 'Unexpected main revision' }
     Push-Location "$dir\backend"
     try {
-        py -3.12 -I -m venv .venv
-        if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 setup failed' }
-        $python = Join-Path $PWD '.venv\Scripts\python.exe'
-        & $python -I -m pip --isolated install --require-hashes --only-binary=:all: --disable-pip-version-check -r requirements-dev.lock
-        if ($LASTEXITCODE -ne 0) { throw 'Locked dependency setup failed' }
-        & $python -E -s -m pytest tests/test_paper_controls.py
-        if ($LASTEXITCODE -ne 0) { throw 'Paper control tests failed' }
-        & $python -E -s -m scripts.owner_m3 $expected
+        py -3.12 -I scripts/windows_m3.py $expected
         $exitCode = $LASTEXITCODE
-        $files = @(Get-ChildItem .\logs\m3-*\report.json -File)
-        if ($files.Count -ne 1) { throw 'Keep the console and local logs for diagnosis' }
-        $json = Get-Content -Raw -LiteralPath $files[0].FullName
+        if (!(Test-Path .\logs\owner-summary.json)) { throw "Check $dir\backend\logs" }
+        $json = Get-Content -Raw .\logs\owner-summary.json
         $report = $json | ConvertFrom-Json
-        if ($report.commit -ne $expected) { throw 'Report revision mismatch' }
-        $report | Add-Member -NotePropertyName paper_controls_exit -NotePropertyValue 0
-        $report | ConvertTo-Json -Depth 50 | Set-Clipboard
-        Write-Host "Copied report. Exit $exitCode. Passed $($report.passed)"
-        if ($exitCode -ne 0 -or $report.passed -ne $true) { Write-Warning 'Verification incomplete or failed' }
+        if ($report.commit -cne $expected) { throw 'Report revision mismatch' }
+        $json | Set-Clipboard
+        Write-Host "Report copied. Exit $exitCode. Passed $($report.passed)"
+        if ($exitCode -ne 0) { Write-Warning 'Verification incomplete or failed' }
     } finally {
         Pop-Location
     }
 }
 ```
 
-Share only the clipboard report for review. The clipboard copy adds the successful control test exit code. The original report on disk is unchanged. Keep the database, console and journal private. A failed or interrupted test must remain identifiable. Do not reuse the evidence directory or combine different runs. A failed worker, unmatched journal, changed checkout or missing evidence prevents a pass. The owner command is Windows-specific. A developer can run the paced component alone from backend with `python -m scripts.paper_wall`.
+Share only the clipboard report for review. The summary adds the control test and owner runner exit codes. The original report on disk is unchanged. Require both exit codes to be zero and inspect review flags before accepting. Keep the database, console and journal private. A failed or interrupted test must remain identifiable. Do not reuse the evidence directory or combine different runs. A failed worker, unmatched journal, changed checkout or missing evidence prevents a pass. The owner command is Windows-specific. A developer can run the paced component alone from backend with `python -m scripts.paper_wall`.
 
 ## Linux evidence on 22 December 2026
 
@@ -231,3 +222,51 @@ both_old, no_record, clock_skew and within_age against the outcome counters.
 These measurements use the diagnostic client's clock immediately after reading
 the snapshot. Within-age records may still fail provenance, state, agreement
 or alignment checks. No age category grants eligibility.
+
+## Independent liquidity observations, 22 December 2026
+
+From backend, run `python -m scripts.aud_liquidity --seconds 1440` for an
+optional public [OKX](https://www.okx.com/docs-v5/en/) trade and book check.
+The USDT-AUD trade request precedes the top-of-book request. Different times
+and repeated IDs are expected. The book describes current displayed prices,
+not the historical book at execution. The script uses the same spread and
+age validators as the application but cannot supply prices to it.
+
+The 24-minute check had 42 valid book responses and one read timeout.
+All 42 book timestamps were distinct. Each spread was 77.7706 bps, above
+the 25 bps quote limit, with the same expired last trade 93645. A separate
+28-minute CoinSpot check found five distinct latest completion timestamps
+over 50 attempts. Of these attempts, 22 were within the age limit, 27 were
+older and one failed. Neither probe establishes independence of underlying
+liquidity, usable depth or an alternative price for the earlier conflict.
+Neither probe enters acceptance counts.
+
+Keep the current veto on every eligible conflict. A possible future study
+would compare a trade to a contemporaneous same-venue book and independent
+venue quotes. The owner must approve any qualification changes before
+implementation. Do not exclude a venue based on a later wide book, count a
+midpoint as a trade or infer a fill from a quote.
+
+### Post-#26 acceptance review
+
+Merge a4f11e22c7eddde0104d52178dc2eb80de40cca7 remains **incomplete**
+for market acceptance. Two permission-review timeouts interrupted the
+Linux jobs. Do not combine the three-minute and 29-minute checkpoints.
+
+- The retry collected 871 of 871 scheduled polls through minute 29.
+  All had fresh Kraken trade conversions and usable quotes. Four used
+  backup quotes. Depth was healthy on 863 polls. No disagreement occurred.
+- The paper worker completed 1,800.166 seconds and reconciled 180 fills.
+  Cash ended at AUD 46.14029420 with no position. Pause at 61, rollback
+  at 121 and maximum start lag 109 ms passed independent validation.
+- SQLite integrity passed. Separate offline replay from a copy of the
+  retained database covered the journal start through the last audit event.
+  It verified 40,412 BTCUSDT and 29,513 ETHUSDT events, 29 complete minutes
+  each and zero missing internal trade IDs or minutes. This reconstruction
+  cannot supply the missing final health counters or process exit.
+- Require completed Windows evidence at the current reviewed revision
+  including the stop suite. The shorter launcher above preserves the
+  individual report and adds process exits in the shareable summary.
+  Linux tests use simulated Windows orchestration. They cannot attest to
+  the owner's Windows runtime. Retain the earlier failed market evidence
+  when reviewing sustained reliability. No M3 closure or M4 activation.
