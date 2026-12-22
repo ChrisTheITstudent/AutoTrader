@@ -1,6 +1,7 @@
 """Dedicated offline SQL ledger. Restart by reproducing the committed prefix."""
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from threading import Event
 from typing import Any, Literal
@@ -64,6 +65,7 @@ def run(
     *,
     mode: Literal["new", "resume", "verify"],
     shutdown: Event | None = None,
+    before_post: Callable[[int], None] | None = None,
     costs: Costs = DEFAULT_COSTS,
     rules: dict[str, Rules] | None = None,
 ) -> dict[str, Any]:
@@ -139,6 +141,8 @@ def run(
     if mode == "verify" and count != len(orders):
         raise ValueError("incomplete ledger")
     for record in results:
+        if before_post is not None and not (shutdown and shutdown.is_set()):
+            before_post(count + 1)
         if shutdown is not None and shutdown.is_set():
             return dict(
                 status="paused",
