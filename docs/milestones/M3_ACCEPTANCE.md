@@ -270,3 +270,30 @@ Linux jobs. Do not combine the three-minute and 29-minute checkpoints.
   Linux tests use simulated Windows orchestration. They cannot attest to
   the owner's Windows runtime. Retain the earlier failed market evidence
   when reviewing sustained reliability. No M3 closure or M4 activation.
+
+## Windows owner review after #27 - 22 December 2026
+
+The owner completed verification at 3c96a113e87038608b83f439156603aed6e90544.
+**M3 remains open for sustained AUD trade availability.** No immediate repeat
+of the same Windows procedure is needed. The original summary stays private.
+
+- Control suite and paper worker exited zero. Independent paper checks passed
+  for 180 fills, pause after 61, rollback at 121, zero inventory, AUD 46.14029420
+  cash and AUD 3.23875895400 fees from AUD 50. No asynchronous errors reported.
+- Market and wrapper exited 1. One missed slot left 899 observations.
+  All had usable quotes including 23 backup selections. Depth, recovery drills
+  and archive checks passed. No price disagreement occurred.
+- 848 trade conversions (94.33%) fell seven short of the minimum 855.
+  Kraken supplied 784, Independent Reserve 54 and BTC Markets 10. The other
+  51 were midpoints in a single recovered gap spanning 99.296 seconds from
+  first to last missed observation. Every provider reported event_old during
+  every miss. All were observing with receipts inside the age limit. This
+  identifies expired cached trade times, without proving no exchange trades
+  occurred. Further work should compare native trade histories across gaps.
+- The owner summary includes checkpoint totals, not the raw journal. The two
+  window groupings differ at boundaries and agree on interval totals.
+
+Run `python -m scripts.review_aud_gaps REPORT_PATH EXPECTED_SHA` from backend
+to cross-check the counts offline. Exit zero indicates consistent diagnostic
+inputs only. Keep the original acceptance verdict. No midpoint promotion,
+provider exclusion, revised risk model or qualification change was approved.

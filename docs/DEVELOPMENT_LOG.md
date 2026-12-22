@@ -215,3 +215,8 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Recorded updated PR authority in CONTRIBUTING.md. Routine reviewed non-closing PRs may merge after successful checks. Milestone closure and material qualification or risk changes still require owner approval.
 - Added standalone OKX liquidity observations and a fresh-checkout Windows launcher. Neither changes the application selector, capital, risk controls or execution flags. See M3_ACCEPTANCE.md for the probes, partial Linux evidence and separate recovery of both archives.
 - Ruff, strict mypy and 387 tests passed locally with one existing Starlette warning. Windows launch is tested with mocks pending owner evidence. No external orders or private account calls.
+
+## 2026-12-22 (Brisbane) - Windows owner review after #27
+
+- Reassessed the supplied summary against the pinned #27 revision. Paper and controls passed. Market acceptance failed on trade coverage. See M3_ACCEPTANCE.md for the reconciled five-provider gap and limits.
+- Added offline age and window checks. Ruff, strict mypy and 388 tests passed locally with the existing Starlette warning. No private report, runtime change, new provider or milestone closure.

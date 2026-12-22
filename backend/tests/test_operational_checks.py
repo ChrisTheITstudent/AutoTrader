@@ -390,3 +390,36 @@ def test_offline_owner_review_rechecks_evidence_and_commit():
     assert "host" in owner_failures(owner, report, "a" * 40)
     owner["owner_check_passed"] = False
     assert "owner_runner" in owner_failures(owner, report, "a" * 40)
+
+
+def test_owner_age_review():
+    from scripts.review_aud_gaps import diagnose
+
+    market = evidence()
+    market.update(
+        scheduled_polls=900, missed_slots=0, aud_disagreement_polls=0, aud_conflict_counts={}
+    )
+    ages = {venue: {"event_old": 45} for venue in acceptance.AUD_VENUES}
+    market["aud_evidence"]["gap_age_counts"] = ages
+    windows = [
+        dict(polls=150, aud_trade=142 + i % 2, quote_usable=143 - int(i < 2)) for i in range(6)
+    ]
+    owner = dict(commit="a" * 40, market=market, journal_review=dict(windows=windows))
+    report = diagnose(owner, "a" * 40)
+    assert report["trade_shortfall"] == report["quote_shortfall"] == 0
+    assert report["every_miss_all_observing_event_old"]
+    with pytest.raises(ValueError):
+        diagnose(owner, "b" * 40)
+    windows[0]["aud_trade"] += 1
+    with pytest.raises(ValueError):
+        diagnose(owner, "a" * 40)
+    windows[0]["aud_trade"] -= 1
+    market["healthy_polls"].update(quote_usable=855, quote_primary=839)
+    windows[0]["quote_usable"] -= 1
+    assert diagnose(owner, "a" * 40)["quote_shortfall"] == 1
+    ages["coinjar"] = {"receipt_old": 45}
+    assert not diagnose(owner, "a" * 40)["every_miss_all_observing_event_old"]
+    for invalid in ({"event_old": 44}, {"unknown": 45}, {"event_old": True, "both_old": 44}):
+        ages["coinjar"] = invalid
+        with pytest.raises(ValueError):
+            diagnose(owner, "a" * 40)
