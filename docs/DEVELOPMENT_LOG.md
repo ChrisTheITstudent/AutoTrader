@@ -208,3 +208,10 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Verified #25 head 3f433c738c2014d58a474ef236cadf4d9e026245 and unchanged successful jobs in run 51007159787. Merged as 0342fdc37315670de8b976663dff58e8a2b44659. Identical files. Main CI run 51012108181 passed.
 - Completed concurrent Linux endurance. Ledger passed, AUD availability failed. Rechecked OKX trade 93640 against public history. See M3_ACCEPTANCE.md for the failed window and alternate venue findings.
 - Added diagnostic age counts, a standalone CoinSpot timestamp probe and regression tests. Ruff and strict mypy passed, 375 pytest tests passed with one existing Starlette warning. The original probe ran before an explicit missing-timestamp type guard was added. No changes to accepted feeds, pricing, trading, risk, capital or dependencies.
+
+## 2026-12-22 (Brisbane) - Liquidity diagnostics and owner verification
+
+- Verified #26 reviewed head 1424b763d44f83e43cc352cb2b67a81dc52c2492 and original successful jobs in 51018172336. Merged identical files as a4f11e22c7eddde0104d52178dc2eb80de40cca7. Main run 51028529652 passed on retry after the early refresh timing test failed. Control only the test's worker clock and exercise the production refresh window and exact expiry.
+- Recorded updated PR authority in CONTRIBUTING.md. Routine reviewed non-closing PRs may merge after successful checks. Milestone closure and material qualification or risk changes still require owner approval.
+- Added standalone OKX liquidity observations and a fresh-checkout Windows launcher. Neither changes the application selector, capital, risk controls or execution flags. See M3_ACCEPTANCE.md for the probes, partial Linux evidence and separate recovery of both archives.
+- Ruff, strict mypy and 387 tests passed locally with one existing Starlette warning. Windows launch is tested with mocks pending owner evidence. No external orders or private account calls.

@@ -137,9 +137,12 @@ def test_kraken_early_refresh_and_expiry(
         task = asyncio.create_task(worker.run())
         try:
             async with asyncio.timeout(4):
+                while worker.observation is None:
+                    await asyncio.sleep(0.01)
+                clock.monotonic.return_value = worker.metadata_until - 15
                 await started.wait()
                 assert worker.available(now_ms(), 15000)
-                worker.metadata_until = 0
+                clock.monotonic.return_value = worker.metadata_until
                 assert worker.available(now_ms(), 15000) is None
                 resume.set()
                 while not worker.failures and (
@@ -155,7 +158,11 @@ def test_kraken_early_refresh_and_expiry(
 
     started, resume = asyncio.Event(), asyncio.Event()
     monkeypatch.setattr(reference_feed, "POLL_SECONDS", 0.05)
-    monkeypatch.setattr(reference_feed, "METADATA_RECHECK_SECONDS", 0.8)
+    from unittest.mock import Mock
+
+    clock = Mock()
+    clock.monotonic.return_value = 1000.0
+    monkeypatch.setattr(reference_feed, "time", clock)
     asyncio.run(test())
 
 
