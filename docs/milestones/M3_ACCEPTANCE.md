@@ -297,3 +297,9 @@ Run `python -m scripts.review_aud_gaps REPORT_PATH EXPECTED_SHA` from backend
 to cross-check the counts offline. Exit zero indicates consistent diagnostic
 inputs only. Keep the original acceptance verdict. No midpoint promotion,
 provider exclusion, revised risk model or qualification change was approved.
+
+## Isolated AUD comparison - 22 December 2026
+
+[Study, safety evidence and reproduction](M3_SHADOW.md). No incremental
+coverage demonstrated. Linux market success does not close the outstanding
+Windows gate. Keep M3 open and active qualification unchanged.
