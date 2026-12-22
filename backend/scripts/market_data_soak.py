@@ -198,6 +198,8 @@ def main() -> int:
     parser.add_argument("--warmup-seconds", type=int, default=45)
     parser.add_argument("--journal", action="store_true",
                         help="Save private minute checkpoints and final evidence under logs")
+    parser.add_argument("--shadow-journal", action="store_true",
+                        help="Record AUD observations separately for read-only comparisons")
     args = parser.parse_args()
     if not 60 <= args.seconds <= 3600 or not 15 <= args.warmup_seconds <= 120:
         parser.error("Use 60-3600 seconds and 15-120 warmup seconds")
@@ -205,6 +207,12 @@ def main() -> int:
     if journal:
         print(f"Diagnostic journal: logs/{journal.path.name}", file=sys.stderr, flush=True)
         journal.write("start", {"requested_seconds": args.seconds, "system": platform.system()})
+    shadow = Journal(Path(__file__).resolve().parents[1] / "logs" / "shadow") if (
+        args.shadow_journal
+    ) else None
+    if shadow:
+        print(f"Shadow journal: {shadow.path}", file=sys.stderr, flush=True)
+        shadow.write("start", {"seconds": args.seconds})
     with tempfile.TemporaryDirectory(prefix="autotrader-m2-soak-") as tmp:
         db = Path(tmp) / "soak.db"
         os.environ.update({
@@ -270,6 +278,10 @@ def main() -> int:
                 last_poll = sampled_at
                 polls += 1
                 elapsed_ms = int((sampled_at - started) * 1000)
+                if shadow:
+                    shadow.write("poll", {
+                        "slot": slot, "trade": latest["aud_trade"], "aud": latest["aud_status"],
+                    })
                 evidence.sample(latest.pop("aud_status"), latest["aud_trade"], elapsed_ms)
                 bucket = min(int((sampled_at-started)//300), (args.seconds-1)//300)
                 while len(windows) <= bucket:
@@ -385,6 +397,11 @@ def main() -> int:
         )
         if journal:
             journal.write("final", result)
+        if shadow:
+            shadow.write("final", {
+                "polls": polls, "trade": healthy["aud_trade"],
+                "market_passed": result["operational_passed"],
+            })
         print(json.dumps(result, indent=2))
         return 0 if result["passed"] and result["drills_passed"] else 1
 

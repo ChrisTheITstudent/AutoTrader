@@ -220,3 +220,13 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 
 - Reassessed the supplied summary against the pinned #27 revision. Paper and controls passed. Market acceptance failed on trade coverage. See M3_ACCEPTANCE.md for the reconciled five-provider gap and limits.
 - Added offline age and window checks. Ruff, strict mypy and 388 tests passed locally with the existing Starlette warning. No private report, runtime change, new provider or milestone closure.
+
+## 2026-12-22 (Brisbane) - M3 liquidity observation
+
+- Added optional public journal, isolated reader, archive replay and fault
+  tests. Preserved application code, acceptance gates and execution settings.
+- Recorded owner's profitability preference for reporting only. See M0 and
+  M3_SHADOW.md for limitations, comparison results and remaining evidence.
+- Ruff, mypy and 409 tests passed with one existing Starlette warning. Two
+  archived windows, a simulated day of faults and 900 Linux public polls
+  showed no additional coverage in market data. No Windows rerun or closure.
