@@ -137,7 +137,8 @@ def test_owner_environment(monkeypatch, tmp_path):
     assert owner_m3.launch("market", tmp_path) == 0
 
 
-def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, monkeypatch):
+@pytest.mark.parametrize("fatal", [False, True])
+def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, monkeypatch, fatal):
     from scripts import owner_m3
 
     monkeypatch.setattr(owner_m3, "BACKEND", tmp_path)
@@ -148,11 +149,14 @@ def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, m
     monkeypatch.setattr(owner_m3, "review", lambda rows: {"reported_operational_pass": True})
 
     def fake(name, folder):
+        diagnostic = b"Exception in callback private" if fatal and name == "market" else b""
+        (folder / f"{name}.err").write_bytes(diagnostic)
         (folder / f"{name}.peak").write_text("8192")
         if name == "paper":
             (folder / "paper.json").write_text(json.dumps(paper_wall.exercise(folder / "ledger")))
         else:
             market = {
+                "aud_disagreement_polls": 2,
                 "aud_evidence": {"gap_open": True},
                 "healthy_polls": {"aud_trade": 855},
                 "polls": 900,
@@ -162,7 +166,21 @@ def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, m
         return 0
 
     monkeypatch.setattr(owner_m3, "launch", fake)
-    assert owner_m3.execute("b" * 40) == 0
+    assert owner_m3.execute("b" * 40) == int(fatal)
     [report] = tmp_path.glob("logs/m3-*/report.json")
     result = json.loads(report.read_text())
-    assert result["review_flags"] == ["aud_gap_open_at_end", "aud_trade_at_minimum"]
+    assert result["review_flags"] == [
+        "aud_provider_disagreement", "aud_gap_open_at_end", "aud_trade_at_minimum",
+    ]
+    assert ("market_async_error" in result["failures"]) == fatal
+    assert "private" not in report.read_text()
+
+
+def test_callback_evidence(tmp_path):
+    from scripts.owner_m3 import callback_errors
+
+    path = tmp_path / "market.err"
+    path.write_bytes(b"DeprecationWarning: harmless\n")
+    assert callback_errors(path) == 0
+    path.write_bytes(b"Fatal error on transport\r\nasyncio.exceptions.InvalidStateError\n")
+    assert callback_errors(path) == 2

@@ -12,11 +12,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
-from websockets.asyncio.client import ClientConnection, connect
+from websockets.asyncio.client import ClientConnection
 
 from app.db import MarketAudQuote, record_event
 from app.market_data.models import FeedError, decimal_text, integer, numeric_text
 from app.market_data.source import now_ms
+from app.market_data.ws_client import connect
 
 MAX_AGE = 15_000
 PAIR = "USDT/AUD"

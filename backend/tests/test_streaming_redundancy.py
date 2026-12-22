@@ -3,6 +3,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from dataclasses import asdict, replace
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -230,13 +231,16 @@ def test_metadata_refresh_on_active_connection(
         async def stream(self, symbol: str) -> AsyncGenerator[PriceObservation, None]:
             self.connections += 1
             yield p(TERTIARY, now_ms())
-            await asyncio.sleep(0.32)
+            # Advance only the worker's read of the clock into its refresh window.
+            # The event loop and outer timeout still use real monotonic time.
+            clock.time.return_value += reference_feed.METADATA_RECHECK_SECONDS - 15
             yield p(TERTIARY, now_ms(), trade_id=2)
             await asyncio.Event().wait()
 
     async def exercise() -> None:
         engine = make_engine(f"sqlite:///{tmp_path / 'refresh.db'}")
         Base.metadata.create_all(engine)
+        clock.time.return_value = asyncio.get_running_loop().time()
         source = Source()
         worker = StreamingWorker(engine, source, "BTCUSDT")
         task = asyncio.create_task(worker.run())
@@ -258,7 +262,11 @@ def test_metadata_refresh_on_active_connection(
             await asyncio.gather(task, return_exceptions=True)
             engine.dispose()
 
-    monkeypatch.setattr(reference_feed, "METADATA_RECHECK_SECONDS", .5)
+    api = Mock(wraps=asyncio)
+    api.CancelledError = asyncio.CancelledError
+    clock = Mock()
+    api.get_running_loop.return_value = clock
+    monkeypatch.setattr(reference_feed, "asyncio", api)
     asyncio.run(exercise())
 
 

@@ -104,6 +104,7 @@ def collect(
         "aud_backup_fresh": [v["source"] for v in aud["venues"] if v["fresh"]],
         "aud_disagreement": aud["basis"] == "disagreement",
         "aud_conflict_key": aud.get("conflict_key"),
+        "aud_conflict_detail": aud.get("conflict_detail"),
         "midpoint_selected": aud["basis"] == "quote_midpoint",
         "aud": bool(aud["fresh"] and len(aud["symbols"]) == 2 and all(
             item["indicative_aud"] is not None for item in aud["symbols"]
@@ -241,6 +242,7 @@ def main() -> int:
                         "aud_quote", "aud_stream_connected", "book_fresh",
                         "quote_usable", "quote_primary", "quote_backup")
             midpoint_polls = disagreements = 0
+            conflict_samples: dict[str, dict[str, Any]] = {}
             conflicts: Counter[str] = Counter()
             windows: list[dict[str, int]] = []
             transports: Counter[str] = Counter()
@@ -277,7 +279,11 @@ def main() -> int:
                 backup_fresh.update(latest["aud_backup_fresh"])
                 disagreements += int(latest["aud_disagreement"])
                 if latest["aud_disagreement"]:
-                    conflicts[latest["aud_conflict_key"] or "unknown"] += 1
+                    key = latest["aud_conflict_key"] or "unknown"
+                    conflicts[key] += 1
+                    conflict_samples.setdefault(key, {
+                        "first_poll": polls, "detail": latest.get("aud_conflict_detail"),
+                    })["last_poll"] = polls
                 if latest["aud_trade"]:
                     sources[latest["aud_trade_source"]] += 1
                     if latest["aud_trade_source"] == "kraken_spot":
@@ -297,6 +303,8 @@ def main() -> int:
                         "venue_recovery": latest["venue_recovery"],
                         "book_recovery": latest["book_recovery"],
                         "windows": windows, "trade_sources": dict(sources),
+                        "aud_conflict_counts": dict(conflicts),
+                        "aud_conflict_samples": conflict_samples,
                     })
                     next_save = (elapsed_ms // 60000 + 1) * 60
                 if sampled_at - started >= checkpoint:
@@ -331,6 +339,7 @@ def main() -> int:
                 "aud_backup_fresh_polls": dict(backup_fresh),
                 "aud_disagreement_polls": disagreements,
                 "aud_conflict_counts": dict(conflicts),
+                "aud_conflict_samples": conflict_samples,
                 "midpoint_selected_polls": midpoint_polls,
                 "quote_gate_passed": healthy["quote_usable"] * 100 > 95 * polls,
                 "trade_only_aud_gate_passed": healthy["aud_trade"] * 100 >= 95 * polls,
