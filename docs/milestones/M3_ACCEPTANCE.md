@@ -86,3 +86,41 @@ stderr collector were added during this run and tested separately.
 Keep M3 open pending an uninterrupted run, Windows owner verification on the
 approved merge revision, review of provider conflicts under varying conditions,
 resource review and the existing operational gates.
+
+## Uninterrupted Linux evidence - 22 December 2026
+
+The worker processes started on the unchanged tree of merge
+`28501277f515f9b1eb72c28b8503d837a24daa80`. Both exited zero. The Windows
+assessment reported only the host mismatch. This run predates the proposed
+Independent Reserve retry change. The final journal matched the market report.
+
+| Observation | Result |
+|---|---|
+| Wall time and schedule | 1,800 seconds of public sampling, 900 polls, zero missed slots |
+| AUD trades | 900 Kraken selections, zero disagreements, no backup trade selection |
+| Usable quotes | 895/900, including 48 backup selections. Worst five-minute interval 146/150 |
+| Independent Reserve | Fresh 690/900. 14 failed attempts, three recovery transitions. An invalid spread was observed during retry |
+| Depth | 894/900 healthy, one resync, zero sequence gaps |
+| Replay | Verified 55,880 BTCUSDT and 43,753 ETHUSDT events. No unrepaired trade gaps |
+| Recovery | All 12 reference drills passed. Both workers had zero detected asynchronous error lines |
+| Paper | 180 fills, pause after 61, rollback at 121. Reconciliation passed with AUD 46.14029420 cash, AUD 3.23875895400 fees and zero inventory |
+| Pacing | 1,800.191 seconds, maximum lag 108 ms |
+| Resource profile | Market and paper peak resident bytes 165,253,120 and 60,833,792 respectively. CPU seconds 157.23 and 0.84. Temporary database peak 40,914,944 bytes. Ledger 413,696 bytes |
+
+The workload measures execution costs on synthetic orders. It does not establish
+profitability. Windows qualification, repeat measurements under varying liquidity,
+and an observed need for alternate trade selection remain separate evidence gaps.
+No failed interval was combined with this run.
+
+### Backup book recovery follow-up
+
+Inspect `final_quality_counters.book_recovery.wide_books` in new reports.
+It counts a subset of failures, so do not add it to the failure total.
+A fresh, advancing, uncrossed book above 25 basis points remains rejected.
+Poll it again after the normal five seconds. A repeated or older timestamp
+cannot restore eligibility. Other errors retain backoff and provider delays.
+A simulated 122-second wide spread followed by a valid book produced 25
+rejections instead of five, detecting recovery at second 125 instead of 155.
+This increases requests during wide markets within normal polling frequency.
+Repeat sustained verification on the new revision before attributing a
+real-world availability improvement to this change.

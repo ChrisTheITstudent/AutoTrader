@@ -91,7 +91,9 @@ def collect(
         "quote_usable": aud["quote_usable"],
         "quote_backup": aud["quote_source"] == "independent_reserve",
         "quote_primary": aud["quote_source"] == "kraken_spot",
-        "book_recovery": {k:aud["book"][k] for k in ("state","error","failures","recoveries")},
+        "book_recovery": {
+            k: aud["book"][k] for k in ("state", "error", "failures", "recoveries", "wide_books")
+        },
         "quote_recovery": aud["quote_recovery"],
         "aud_stream_connected": aud["stream_state"] == "observing",
         "aud_detection": aud["detection"],

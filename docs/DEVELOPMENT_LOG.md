@@ -189,3 +189,10 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Reproduced a late HTTP CONNECT response after cancellation. Guard terminal callbacks and abort failed tunnels for all four public WebSocket adapters. Keep default certificate verification, proxy discovery and deadlines. Recheck the internal HTTPProxyConnection interface on websockets upgrades.
 - Preserve AUD pricing gates and capture first spread evidence per conflict label. Earlier disagreements lacked individual prices. No provider was excluded. Windows workers retain private stderr and report callback failures.
 - Ruff, strict mypy and 358 local tests passed with one Starlette deprecation warning. See M3_ACCEPTANCE.md for incomplete Linux evidence and remaining gates. No live or application paper execution enabled. Simulated starting capital remains AUD 50.
+
+## 2026-12-22 (Brisbane) - M3 uninterrupted run and backup book eligibility
+
+- Rechecked PR #23 at 8a3cb278fc89dadbe1db56dde7028efc20d96f6b and all three successful jobs in run 50967992801. Merged as 28501277f515f9b1eb72c28b8503d837a24daa80. No tree differences. Main run 50977853538 passed all three jobs.
+- Concurrent Linux paper and public workers completed 30 minutes. Journal, archives, execution and recovery drills verified. See M3_ACCEPTANCE.md for totals and pending Windows verification.
+- Investigated invalid backup spreads during the low-availability interval. Separate fresh advancing wide books from transport failures while retaining rejection, timestamp checks and rate-limit handling. Original adverse events lack raw bid/ask evidence to classify every failure. No spread, freshness, conversion, capital or execution setting changed.
+- Local verification passed Ruff, strict mypy and 360 pytest tests. The synthetic recovery comparison is documented in M3_ACCEPTANCE.md.
