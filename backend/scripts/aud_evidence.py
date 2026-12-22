@@ -7,6 +7,23 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from app.market_data.aud_venues import MAX_RECEIPT_AGE_MS, MAX_TRADE_AGE_MS
+
+
+def age_reason(record: dict[str, Any] | None, observed: int) -> str:
+    """Measure cached event and receipt ages at the diagnostic client only."""
+    if not record:
+        return "no_record"
+    event_age = observed - record["trade_ms"]
+    receipt_age = observed - record["received_ms"]
+    if receipt_age < 0 or event_age < -5000:
+        return "clock_skew"
+    if receipt_age > MAX_RECEIPT_AGE_MS:
+        return "both_old" if event_age > MAX_TRADE_AGE_MS else "receipt_old"
+    if event_age > MAX_TRADE_AGE_MS:
+        return "event_old"
+    return "within_age"
+
 
 class AudEvidence:
     def __init__(self) -> None:
@@ -17,6 +34,7 @@ class AudEvidence:
         self.gap_start: int | None = None
         self.longest = self.gaps = 0
         self.last = -1
+        self.gap_ages: dict[str, Counter[str]] = {}
 
     def sample(self, aud: dict[str, Any], usable_trade: bool, elapsed_ms: int) -> None:
         if elapsed_ms < 0 or elapsed_ms < self.last:
@@ -40,6 +58,12 @@ class AudEvidence:
                 self.rescued[source] += 1
             self.gap_start = None
         else:
+            if "observed_ms" in aud:
+                records = {v["source"]: v.get("trade") for v in aud["venues"]}
+                records[primary] = aud.get("rate")
+                for venue, record in records.items():
+                    reason = age_reason(record, aud["observed_ms"])
+                    self.gap_ages.setdefault(venue, Counter())[reason] += 1
             if self.gap_start is None:
                 self.gaps += 1
                 self.gap_start = elapsed_ms
@@ -66,6 +90,7 @@ class AudEvidence:
             "trade_gap_count": self.gaps,
             "longest_observed_gap_span_ms": self.longest,
             "gap_open": self.gap_start is not None,
+            "gap_age_counts": {key: dict(counts) for key, counts in self.gap_ages.items()},
         }
 
 

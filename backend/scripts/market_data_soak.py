@@ -61,6 +61,7 @@ def collect(
     micro = client.get("/api/market-data/micro/status").json()
     depth = client.get("/api/market-data/depth/status").json()
     aud = client.get("/api/market-data/aud/status").json()
+    aud["observed_ms"] = time.time_ns() // 1_000_000
     reference = client.get("/api/market-data/reference/status").json()
     if reference["execution_data_available_from_fallback"]:
         raise RuntimeError("Reference execution safeguard failed")

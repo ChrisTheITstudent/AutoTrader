@@ -202,3 +202,9 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Revalidated #24 at 5d10c6130df3b3f7bb999cad82ba97994a72ffef and original jobs in run 50982761378. Merged as 5b15aa626e5ed7d855ae3154f07287b354691b54. No file differences. All main jobs passed in run 51001996299.
 - Validated the pre-change Windows report and assessed two interrupted Linux sessions separately. See M3_ACCEPTANCE.md for the 106-poll trade gap, observed CoinJar fallback and remaining owner checks. No raw owner files committed.
 - Added selector regression coverage and included the permanent stop tests in the Windows procedure. Local Ruff, strict mypy, 361 tests and three accelerated cost scenarios passed. One existing Starlette deprecation warning. No changes to execution, risk, pricing, dependencies or capital.
+
+## 2026-12-22 (Brisbane) - AUD conflict and independent source review
+
+- Verified #25 head 3f433c738c2014d58a474ef236cadf4d9e026245 and unchanged successful jobs in run 51007159787. Merged as 0342fdc37315670de8b976663dff58e8a2b44659. Identical files. Main CI run 51012108181 passed.
+- Completed concurrent Linux endurance. Ledger passed, AUD availability failed. Rechecked OKX trade 93640 against public history. See M3_ACCEPTANCE.md for the failed window and alternate venue findings.
+- Added diagnostic age counts, a standalone CoinSpot timestamp probe and regression tests. Ruff and strict mypy passed, 375 pytest tests passed with one existing Starlette warning. The original probe ran before an explicit missing-timestamp type guard was added. No changes to accepted feeds, pricing, trading, risk, capital or dependencies.

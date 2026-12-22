@@ -370,3 +370,27 @@ def test_repeated_aud_failover_and_recovery(engine: Engine) -> None:
                 )
                 assert result["selected_source"] == expected
                 assert Decimal(result["symbols"][0]["indicative_aud"]) == Decimal("15")
+
+
+def test_okx_trade_93640_blocks_until_expiry(engine: Engine) -> None:
+    """Reproduce the observed 100.419226 bps conflict with rolling fresh inputs."""
+    ref = AudReference(engine, KrakenPublicAudSource(), True, True, True, book_enabled=True)
+    trade_ms = 1797929059579
+    okx = next(v for v in ref.venues if v.source == "okx_spot")
+    okx.state = ref.state = ref.quotes.state = ref.book.state = "observing"
+    okx.until = time.monotonic() + 60
+    for age in (202000, 300000, 300001):
+        now = trade_ms + age
+        okx.trade = VenueTrade(okx.source, PAIR, "93640", trade_ms, now, "1.554", "19.305")
+        ref.rate = AudRate(age, now, now, "1.5388")
+        ref.quotes.quote = AudQuote(now, now, "1.5385", "1.5386", "1", "1")
+        ref.book.quote = AudQuote(now, now, "1.53899", "1.53900", "1", "1")
+        result = ref.snapshot([PRICES[0] | {"event_ms": now}], now)
+        if age <= 300000:
+            assert result["conflict_key"] == "low=kraken_spot/quote,high=okx_spot/trade"
+            assert result["conflict_detail"]["range_bps"] == "100.419226"
+            assert not result["quote_usable"] and result["selected_source"] is None
+            assert result["symbols"][0]["indicative_aud"] is None
+        else:
+            assert result["basis"] == "last_trade" and result["quote_usable"]
+            assert result["selected_source"] == "kraken_spot"
