@@ -122,3 +122,36 @@ following the tail. This was a development sample.
   native venue evidence, test disconnects and restarts, compare subsequent
   executable size and adverse price movement, and document false positives
   and operational overhead. Obtain owner approval before any active change.
+
+## Reproducible fault audit - 23 December 2026
+
+From backend, run `python -m scripts.liquidity_faults SHADOW_JOURNAL_PATH`
+on a complete journal with all slots present. At every supported poll the
+audit forks the preceding comparison state separately for each intervention.
+It checks the rejection reason, streak reset and next two available polls.
+A positive result requires at least one complete recovery window and zero
+violations. Missing follow-ups are reported separately. This tests suppression
+during recovery. It cannot certify network recovery or market acceptance.
+The untouched path reports missed-trade outcomes and subsequent persistence
+for gap candidates only. No synthetic fault enters the original data.
+
+On the prior 900-poll capture all 500 interventions were rejected. There
+were 995 subsequent checks, five unavailable at the end and zero violations.
+Of 100 size changes, 70 triggered revision protection first and 30 reached
+the thin-size veto. This is repeated testing of one sample.
+
+### Separate partial Linux observation
+
+A planned 3,600-second public run was interrupted by loss of the execution
+environment. At the last verified read 904 polls contained 871 aligned trades
+and 33 midpoint fallbacks. Two consecutive fallback polls (slots 82 and 83)
+had shadow support. All five venues' recorded trades exceeded 300 seconds.
+The next samples respectively lacked a dual refresh and lost support.
+These are adjacent observations, not independent recoveries. No final market
+verdict, Windows pass or evidence for changing qualification follows.
+
+The separate concurrent 1,800-second synthetic ledger finished before the
+disconnect. It paused after 61 decisions, rolled back at 121 and reconciled
+180 fills to zero inventory and AUD 46.14029420 from AUD 50, including
+AUD 3.23875895400 in fees. Peak worker memory was 60,989,440 bytes.
+Accounting validation returned no failures. This is a fixed cost exercise.
