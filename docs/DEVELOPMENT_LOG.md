@@ -196,3 +196,9 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Concurrent Linux paper and public workers completed 30 minutes. Journal, archives, execution and recovery drills verified. See M3_ACCEPTANCE.md for totals and pending Windows verification.
 - Investigated invalid backup spreads during the low-availability interval. Separate fresh advancing wide books from transport failures while retaining rejection, timestamp checks and rate-limit handling. Original adverse events lack raw bid/ask evidence to classify every failure. No spread, freshness, conversion, capital or execution setting changed.
 - Local verification passed Ruff, strict mypy and 360 pytest tests. The synthetic recovery comparison is documented in M3_ACCEPTANCE.md.
+
+## 2026-12-22 (Brisbane) - M3 Windows and backup recovery review
+
+- Revalidated #24 at 5d10c6130df3b3f7bb999cad82ba97994a72ffef and original jobs in run 50982761378. Merged as 5b15aa626e5ed7d855ae3154f07287b354691b54. No file differences. All main jobs passed in run 51001996299.
+- Validated the pre-change Windows report and assessed two interrupted Linux sessions separately. See M3_ACCEPTANCE.md for the 106-poll trade gap, observed CoinJar fallback and remaining owner checks. No raw owner files committed.
+- Added selector regression coverage and included the permanent stop tests in the Windows procedure. Local Ruff, strict mypy, 361 tests and three accelerated cost scenarios passed. One existing Starlette deprecation warning. No changes to execution, risk, pricing, dependencies or capital.

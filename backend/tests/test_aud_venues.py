@@ -312,3 +312,61 @@ def test_venue_failure_then_recovery_is_isolated(engine, monkeypatch):
         asyncio.run(worker.run())
     assert waits == [370, 30]
     assert worker.failures == worker.recoveries == 1
+
+
+def test_repeated_aud_failover_and_recovery(engine: Engine) -> None:
+    """One synthetic day of minute snapshots. Rotate through every fallback venue."""
+    ref = AudReference(engine, KrakenPublicAudSource(), True, True, True, book_enabled=True)
+    ir, *others = ref.venues
+    deadline = time.monotonic() + 300
+    for cycle in range(180):
+        first = ref.venues[cycle % len(ref.venues)]
+        second = others[0] if first is ir else ir
+        phases = (
+            "normal",
+            "fallback",
+            "uncorroborated",
+            "conflict",
+            "agreement",
+            "midpoint",
+            "stale",
+            "restored",
+        )
+        for step, phase in enumerate(phases):
+            index = cycle * len(phases) + step
+            now = TS + index * 60000
+            prices = [PRICES[0] | {"event_ms": now}]
+            ref.state = "observing" if phase in ("normal", "restored") else "retry"
+            if ref.state == "observing":
+                ref.rate = AudRate(index + 1, now, now, "1.5")
+            ref.book.state = "observing" if phase == "midpoint" else "retry"
+            if phase == "midpoint":
+                ref.book.quote = AudQuote(now, now, "1.499", "1.501", "1", "1")
+            for worker in ref.venues:
+                worker.state = "retry"
+            for offset, worker in enumerate((first, second)):
+                worker.until = deadline
+                worker.state = "observing"
+                if phase in ("uncorroborated", "midpoint", "stale") and offset:
+                    worker.state = "retry"
+                stamp_ms = now - offset - (300001 if phase in ("midpoint", "stale") else 0)
+                native = (
+                    f"11111111-2222-3333-4444-{index + 1:012x}" if worker is ir else str(index + 1)
+                )
+                price = "1.53" if phase == "conflict" and offset else "1.5"
+                worker.trade = VenueTrade(worker.source, PAIR, native, stamp_ms, now, price, "1")
+
+            result = ref.snapshot(prices, now)
+            if phase in ("uncorroborated", "conflict", "stale"):
+                assert result["basis"] == ("disagreement" if phase == "conflict" else "unavailable")
+                assert result["selected_source"] is None
+                assert result["symbols"][0]["indicative_aud"] is None
+            else:
+                assert result["basis"] == (
+                    "quote_midpoint" if phase == "midpoint" else "last_trade"
+                )
+                expected = {"normal": "kraken_spot", "midpoint": IR, "restored": "kraken_spot"}.get(
+                    phase, first.source
+                )
+                assert result["selected_source"] == expected
+                assert Decimal(result["symbols"][0]["indicative_aud"]) == Decimal("15")
