@@ -6,13 +6,13 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 import httpx
-from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.reference_models import PAIRS, TERTIARY, PriceObservation
 from app.market_data.source import now_ms
+from app.market_data.ws_client import connect
 
 WS_URL = "wss://ws.okx.com/ws/v5/public"
 

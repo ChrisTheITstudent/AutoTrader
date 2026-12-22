@@ -147,6 +147,13 @@ def test_selection_requires_independent_confirmation(engine: Engine) -> None:
     conflict = ref.snapshot(PRICES, TS)
     assert conflict["basis"] == "disagreement" and conflict["selected_source"] is None
     assert conflict["symbols"][0]["indicative_aud"] is None
+    assert conflict["conflict_detail"]["high"] == "independent_reserve/trade"
+    assert conflict["conflict_detail"]["low"] == "kraken_spot/trade"
+    ir.trade = replace(ir.trade, aud_per_usdt="1.51500001")
+    assert ref.snapshot(PRICES, TS)["basis"] == "disagreement"
+    ir.trade = replace(ir.trade, aud_per_usdt="1.515")
+    recovered = ref.snapshot(PRICES, TS)
+    assert recovered["fresh"] and recovered["conflict_detail"] is None
     ir.state = "retry"
     ref.rate = replace(ref.rate, trade_ms=TS - 300001)
     assert ref.snapshot(PRICES, TS)["basis"] == "quote_midpoint"

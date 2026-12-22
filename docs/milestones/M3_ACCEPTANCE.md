@@ -56,3 +56,33 @@ Share only the report for review. Keep the database, console and journal private
 The 1,800-second public-only Linux run at a 250 ms depth target passed the M2 aggregate checks with 900/900 polls. Archive checks passed for 24,974 BTC and 21,158 ETH events. Depth was healthy on 892 polls with one resync, no sequence gaps and no unrepaired trade gaps. CPU time was 91.32 seconds and peak temporary database size was 31,248,384 bytes. Sampled process peak resident memory was 134,680 KiB. These observations describe one environment only.
 
 Usable AUD quotes covered 872/900 polls including 114 from backup. Trade coverage was exactly 855/900, comprising 767 Kraken and 88 CoinJar selections. Of the 45 missing trade conversions, 16 had unavailable or unaligned symbol inputs, one lacked fresh trades and 28 were disagreements. The run ended with an open gap spanning 54.001 seconds between observed misses. The last five-minute interval provided only 122/150 trade conversions. No evidence of subsequent recovery is available in that window. Review the end gap and require follow-up evidence before operational sign-off. The Windows report surfaces an open gap and exact-minimum coverage as separate review flags. Existing pass thresholds are unchanged.
+
+## Provider recovery follow-up - 22 December 2026
+
+The Windows command above now keeps worker stderr locally in separate .err files.
+Share only report.json. Inspect async_error_lines and review_flags. Fatal callback
+markers fail verification even when the worker exits normally. The counts refer
+to matching lines, so multiple lines may describe one incident.
+
+For aud_provider_disagreement, inspect market.aud_conflict_counts and
+market.aud_conflict_samples. Each label has a first sample with compared prices,
+range in basis points and first and last poll numbers. Occurrences may be
+discontinuous. Identity conflicts have no price range. Extrema alone do not
+establish which provider is wrong. Reject conflicting rates and require fresh
+agreement before conversion. An all_observing_none_fresh outcome instead means
+no eligible trade was available. A midpoint cannot satisfy trade coverage.
+
+A 180-second Linux baseline had 39/90 trade conversions, 51 polls without fresh
+trades, 90 usable quotes and no disagreements. The subsequent concurrent run was
+interrupted. Its 19-minute checkpoint had 571 scheduled observations, zero missed
+slots, 527 primary and 44 backup quotes, 568 trade conversions, three initial
+polls without fresh trades and no disagreements. One quote retry and one
+CoinJar failure followed by recovery were recorded. No invalid-state callback
+appeared in the retained stderr. The pause at 61 and rollback at 121 succeeded.
+SQLite integrity passed with 124 entries. No final reconciliation, archive result
+or 30-minute pass can be inferred. Partial journal conflict fields and the Windows
+stderr collector were added during this run and tested separately.
+
+Keep M3 open pending an uninterrupted run, Windows owner verification on the
+approved merge revision, review of provider conflicts under varying conditions,
+resource review and the existing operational gates.

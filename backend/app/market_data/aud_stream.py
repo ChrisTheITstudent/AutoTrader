@@ -8,12 +8,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from websockets.asyncio.client import connect
-
 from app.market_data.aud_venues import stamp
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, integer, numeric_text
 from app.market_data.source import now_ms
+from app.market_data.ws_client import connect
 
 PAIR = "USDT/AUD"
 

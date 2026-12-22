@@ -6,7 +6,6 @@ from contextlib import aclosing
 from typing import Any, Protocol
 
 import httpx
-from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
 from app.market_data.depth_models import (
@@ -18,6 +17,7 @@ from app.market_data.depth_models import (
 )
 from app.market_data.micro_models import AggregateTrade, BookQuote, parse_micro, parse_trade
 from app.market_data.models import MINUTE_MS, Candle, FeedError, integer, rest_candle, stream_candle
+from app.market_data.ws_client import connect
 
 REST_BASE = "https://data-api.binance.vision"
 STREAM_BASE = "wss://data-stream.binance.vision/stream"

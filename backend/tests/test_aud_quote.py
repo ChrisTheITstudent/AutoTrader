@@ -78,7 +78,13 @@ def test_selection_and_fail_closed() -> None:
     assert conflict["basis"] == "disagreement" and not conflict["fresh"]
     assert conflict["symbols"][0]["indicative_aud"] is None
     assert conflict["conflict_key"] == "low=kraken_spot/quote,high=kraken_spot/trade"
-    service.rate = AudRate(3, TS - 300001, TS, "1.50")
+    detail = conflict["conflict_detail"]
+    assert detail["prices"][detail["high"]] == "1.8"
+    assert float(detail["range_bps"]) > 100
+    service.rate = AudRate(3, TS, TS, "1.501")
+    recovered = service.snapshot(prices, TS)
+    assert recovered["fresh"] and recovered["conflict_detail"] is None
+    service.rate = AudRate(4, TS - 300001, TS, "1.50")
     assert service.snapshot(prices, TS)["basis"] == "quote_midpoint"
     service.quotes.state = "retry"
     assert not service.snapshot(prices, TS)["fresh"]

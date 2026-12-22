@@ -219,6 +219,7 @@ class AudReference:
                 stamp, selected_source = best.trade_ms, best.source
         # Record extrema for investigation. Do not infer which venue is correct.
         conflict_key = None
+        spread = None
         if basis == "disagreement":
             observed = {f"{x.source}/trade": Decimal(x.aud_per_usdt) for x in backups}
             if trade_fresh and rate:
@@ -231,7 +232,15 @@ class AudReference:
                 low = min(observed, key=observed.__getitem__)
                 high = max(observed, key=observed.__getitem__)
                 conflict_key = f"low={low},high={high}"
+                with localcontext() as ctx:
+                    ctx.prec = 60
+                    bps = (observed[high] - observed[low]) * 10000 / observed[low]
+                spread = {
+                    "low": low, "high": high, "range_bps": format(bps, ".6f"),
+                    "prices": {k: format(v, "f") for k, v in observed.items()},
+                }
         if self.highest and self.highest.trade_id <= self.conflict_id:
+            spread = None
             conflict_key = "kraken_trade_identity"
             basis, selected, stamp, selected_source = "disagreement", None, None, None
             trade_fresh = False
@@ -260,7 +269,7 @@ class AudReference:
                 "stale" if self.state == "observing" else self.state
             ),
             "selected_source": selected_source, "venues": diagnostics,
-            "conflict_key": conflict_key,
+            "conflict_key": conflict_key, "conflict_detail": spread,
             "trade_fresh": trade_fresh, "trade_state": self.state,
             "trade_transport": transport if trade_fresh else None,
             "stream_state": self.stream_state, "detection": self.detection.report(),

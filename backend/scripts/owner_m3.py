@@ -94,7 +94,10 @@ def launch(name: str, folder: Path) -> int:
         k: v for k, v in os.environ.items() if not k.upper().startswith(("AUTOTRADER_", "PYTHON"))
     }
     env["AUTOTRADER_DEPTH_SAMPLE_MS"] = "250"
-    with (folder / f"{name}.out").open("xb") as output:
+    with (
+        (folder / f"{name}.out").open("xb") as output,
+        (folder / f"{name}.err").open("xb") as errors,
+    ):
         try:
             return subprocess.run(
                 [
@@ -110,11 +113,25 @@ def launch(name: str, folder: Path) -> int:
                 cwd=BACKEND,
                 env=env,
                 stdout=output,
+                stderr=errors,
                 timeout=2400,
                 check=False,
             ).returncode
         except subprocess.TimeoutExpired:
             return 124
+
+
+def callback_errors(path: Path) -> int:
+    """Count fatal asyncio diagnostics without copying private stderr to the report."""
+    markers = (
+        b"Fatal error on",
+        b"Exception in callback",
+        b"InvalidStateError",
+        b"exception was never retrieved",
+        b"Task was destroyed but it is pending",
+    )
+    with path.open("rb") as stream:
+        return sum(any(marker in line for marker in markers) for line in stream)
 
 
 def execute(expected: str) -> int:
@@ -135,6 +152,9 @@ def execute(expected: str) -> int:
     failures = [name + "_exit" for name, code in exits.items() if code]
     result: dict[str, Any] = dict(commit=expected, exits=exits, failures=failures)
     try:
+        diagnostics = {name: callback_errors(folder / f"{name}.err") for name in exits}
+        result["async_error_lines"] = diagnostics
+        failures.extend(name + "_async_error" for name, count in diagnostics.items() if count)
         paper = parse((folder / "paper.json").read_bytes())
         result["paper"] = paper
         failures.extend(validate_paper(paper))
@@ -142,6 +162,8 @@ def execute(expected: str) -> int:
         result["market"] = market
         failures.extend(assess(market))
         result["review_flags"] = []
+        if market.get("aud_disagreement_polls", 0):
+            result["review_flags"].append("aud_provider_disagreement")
         if market["aud_evidence"]["gap_open"]:
             result["review_flags"].append("aud_gap_open_at_end")
         if 100 * market["healthy_polls"]["aud_trade"] == 95 * market["polls"]:
