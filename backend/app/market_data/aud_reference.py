@@ -282,6 +282,7 @@ class AudReference:
             "quote_usable": quote_fresh and basis != "disagreement",
             "book": {"source": IR, "fresh": book_fresh, "state": self.book.state,
                      "failures": self.book.failures, "recoveries": self.book.recoveries,
+                     "wide_books": self.book.wide_books,
                      "error": self.book.error, "quote": asdict(book) if book else None},
             "quote_fresh": kraken_fresh, "quote_state": self.quotes.state,
             "quote": asdict(self.quotes.quote) if self.quotes.quote else None,

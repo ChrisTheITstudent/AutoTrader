@@ -2,6 +2,7 @@
 
 ## M3 offline paper simulation (unreleased)
 
+- Recheck fresh advancing wide backup books at normal cadence while rejecting their prices.
 - Handle cancelled WebSocket proxy opens, record AUD spread samples and detect Windows worker callback failures.
 
 - Add isolated AUD 50 replay with depth, latency, fees, inventory accounting and a synthetic journal example.

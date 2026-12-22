@@ -144,3 +144,50 @@ def test_poll_rejects_duplicate_or_regressing_book(service, monkeypatch):
         assert service.book.quote.received_ms == TS + 1
 
     asyncio.run(exercise())
+
+
+def test_only_advancing_wide_books_keep_normal_cadence(service, monkeypatch):
+    worker = service.book
+
+    def snapshot(second, price):
+        return BOOK | {
+            "CreatedTimestampUtc": f"2027-01-15T08:00:0{second}.000Z",
+            "SellOrders": [ASK | {"Price": Decimal(price)}],
+        }
+
+    responses = iter([
+        snapshot(1, "1.55"), snapshot(2, "1.55"), snapshot(2, "1.55"),
+        snapshot(1, "1.542"), snapshot(3, "1.54"), FeedError("rate_limit", 90),
+        snapshot(4, "1.542"),
+    ])
+    waits = []
+
+    async def fetch(client, url):
+        item = next(responses)
+        if isinstance(item, FeedError):
+            raise item
+        return item
+
+    async def sleep(delay):
+        waits.append(delay)
+        status = service.snapshot(PRICES, TS + 4000)
+        if len(waits) < 7:
+            assert not status["quote_usable"] and worker.state == "retry"
+            assert worker.quote == QUOTE
+        else:
+            assert status["quote_usable"] and worker.quote.event_ms == TS + 4000
+            worker.enabled = False
+
+    monkeypatch.setattr(book, "fetch", fetch)
+    monkeypatch.setattr(book, "now_ms", lambda: TS + 4000)
+    monkeypatch.setattr(book.asyncio, "sleep", sleep)
+    asyncio.run(worker.run())
+    assert waits == [5, 5, 5, 10, 20, 90, 5]
+    assert (worker.failures, worker.wide_books, worker.recoveries) == (6, 2, 1)
+
+
+def test_expired_wide_book_is_not_a_fresh_market_rejection():
+    data = BOOK | {"SellOrders": [ASK | {"Price": Decimal("1.55")}]}
+    with pytest.raises(FeedError) as failure:
+        book.parse_book(data, TS + 15001)
+    assert not isinstance(failure.value, book.WideQuote)

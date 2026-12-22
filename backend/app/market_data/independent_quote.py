@@ -9,7 +9,7 @@ import httpx
 from sqlalchemy.engine import Engine
 
 from app.db import record_event
-from app.market_data.aud_quote import AudQuote, save_quote
+from app.market_data.aud_quote import AudQuote, WideQuote, save_quote
 from app.market_data.aud_venues import IR, fetch, stamp
 from app.market_data.models import FeedError, numeric_text
 from app.market_data.source import now_ms
@@ -56,11 +56,21 @@ class IndependentQuote:
         self.quote: AudQuote | None = None
         self.error: str | None = None
         self.failures = self.recoveries = 0
+        self.wide_books = 0
+        self.last_wide_ms = -1
 
     async def poll(self, client: httpx.AsyncClient) -> None:
         data = await fetch(client, URL)
-        sample = parse_book(data, now_ms())
-        if self.quote and sample.event_ms <= self.quote.event_ms:
+        previous = max(self.last_wide_ms, self.quote.event_ms if self.quote else -1)
+        try:
+            sample = parse_book(data, now_ms())
+        except WideQuote as exc:
+            if exc.event_ms <= previous:
+                raise FeedError("nonadvancing_aud_book") from exc
+            self.last_wide_ms = exc.event_ms
+            self.wide_books += 1
+            raise
+        if sample.event_ms <= previous:
             raise FeedError("nonadvancing_aud_book")
         await asyncio.to_thread(save_quote, self.engine, sample, IR)
         if not sample.fresh(now_ms()):
@@ -92,8 +102,14 @@ class IndependentQuote:
                         self.error = (
                             exc.reason if isinstance(exc, FeedError) else type(exc).__name__
                         )
-                        wait = max(delay, int(exc.retry_after) if isinstance(exc, FeedError) else 0)
-                        delay = min(delay * 2, 120)
+                        # A fresh advancing wide book is a successful public fetch.
+                        # Keep it unavailable, but check again at normal cadence.
+                        if isinstance(exc, WideQuote):
+                            delay = wait = 5
+                        else:
+                            retry = int(exc.retry_after) if isinstance(exc, FeedError) else 0
+                            wait = max(delay, retry)
+                            delay = min(delay * 2, 120)
                         await self.audit(wait)
                     else:
                         previous = self.state

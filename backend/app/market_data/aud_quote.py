@@ -24,6 +24,14 @@ PAIR = "USDT/AUD"
 SUBSCRIBE = {"channel": "ticker", "event_trigger": "bbo", "snapshot": True}
 
 
+class WideQuote(FeedError):
+    """Fresh uncrossed prices outside the spread limit. Never a usable quote."""
+
+    def __init__(self, event_ms: int) -> None:
+        super().__init__("invalid_quote_spread")
+        self.event_ms = event_ms
+
+
 class ExpiredQuote(FeedError):
     """A structurally valid quote beyond the exchange age limit."""
 
@@ -46,7 +54,11 @@ class AudQuote:
         with localcontext() as ctx:
             ctx.prec = 60
             bid, ask = Decimal(self.bid), Decimal(self.ask)
-            if bid >= ask or (ask - bid) * 10000 > bid * 25:
+            if bid >= ask:
+                raise FeedError("invalid_quote_spread")
+            if (ask - bid) * 10000 > bid * 25:
+                if age <= MAX_AGE:
+                    raise WideQuote(self.event_ms)
                 raise FeedError("invalid_quote_spread")
 
         if age > MAX_AGE:
