@@ -180,3 +180,54 @@ liquidity. Require uninterrupted evidence across varied conditions, retain
 the failed window, and review costs against the eventual venue before
 operational use. Never count a midpoint as a trade. M4 risk controls and
 all later live approvals remain separate.
+
+## 22 December 2026 - post-#25 review
+
+M3 remains open. On merge `0342fdc37315670de8b976663dff58e8a2b44659`
+the concurrent Linux workers completed the full interval. The market worker
+correctly exited 1, the ledger exited 0 and neither reported callback errors.
+The journal matched the final report. All 900 slots were collected. Both
+archive checks and reference drills passed. The ledger reconciled 180 fills,
+AUD 46.14029420 ending cash and no inventory after pause and rollback.
+Peak resident sizes were 142,630,912 bytes for market and 60,846,080 for paper.
+
+- Trade conversions were 850/900 (minimum 855). Usable quotes were 851/900
+  (minimum 856), including 18 backups. One missing trade coincided with a
+  feed impairment and no fresh trades. All other misses were disagreements.
+- Polls 365 through 413 rejected OKX USDT-AUD trade 93640 at 1.554 against
+  Kraken midpoint 1.53855, a range of 100.419226 basis points. Kraken trade
+  was 1.5388 and Independent Reserve midpoint 1.538995 at the first rejection.
+  OKX public trade history confirmed the native ID, size 19.305 and timestamp
+  1797929059579 ms. The database first recorded it 52.239 seconds later.
+  The source transition back to trade occurred just after the five-minute
+  event lifetime. This supports real divergence among eligible observations,
+  without establishing which venue was correct. Keep the 100 bps veto.
+- The new regression repeats the observed prices using fresh receipt times.
+  It requires rejection at the age limit and recovery one millisecond after
+  expiry when remaining eligible sources agree. It does not recreate network
+  timing. Adding another source cannot negate a valid conflicting pair.
+- Updated Windows evidence including permanent stop tests remains due. Keep the
+  earlier Windows pass separate. Repeat varied-condition acceptance and review
+  new failures before closing M3. No threshold or source exclusions approved.
+
+### Investigating additional venues
+
+From backend, optionally run `python -m scripts.aud_candidate --seconds 1440`
+to observe [CoinSpot completed orders](https://www.coinspot.com.au/v2/api#histordersmarket).
+It uses a separate public GET, never the price selector. The newest timestamp
+across both sides is a single observation. Matching buy and sell records and
+missing native trade IDs prevent treating these as independently verified fills.
+The 24-minute probe recorded 42 attempts, 15 within five minutes of the reported
+completion, 26 older and one timeout. These observations are not synchronized
+polls or proof of independent liquidity. A historical completion at
+1797926302677 ms overlaps the earlier #24 gap, but timely delivery then is unknown.
+Binance AUDUSDT was on BREAK and USDTAUD invalid. Coinbase returned no product,
+Gemini returned an empty list and Crypto.com listed no direct instrument in the
+checked responses. No new venue was admitted.
+
+For future runs, inspect aud_evidence.gap_age_counts. Each missed trade poll
+contributes one cached observation per provider. Compare event_old, receipt_old,
+both_old, no_record, clock_skew and within_age against the outcome counters.
+These measurements use the diagnostic client's clock immediately after reading
+the snapshot. Within-age records may still fail provenance, state, agreement
+or alignment checks. No age category grants eligibility.
