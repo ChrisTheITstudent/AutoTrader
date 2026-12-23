@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter
+from collections.abc import Iterator
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
@@ -34,9 +35,10 @@ def levels(raw: object, width: int, bids: bool) -> Levels:
     return result
 
 
-def sweep(asks: Levels, bids: Levels) -> Fraction | None:
-    """Gross proceeds selling the quantity displayed for AUD 25 on the other book."""
-    remaining, units = Fraction(SIZE), Fraction(0)
+def sweep(asks: Levels, bids: Levels, spend_aud: Decimal = SIZE) -> Fraction | None:
+    """Gross proceeds selling the same quantity on the other book."""
+    require(0 < spend_aud <= SIZE)
+    remaining, units = Fraction(spend_aud), Fraction(0)
     for price, size in asks:
         spend = min(Fraction(price) * Fraction(size), remaining)
         units += spend / Fraction(price)
@@ -142,14 +144,10 @@ def metrics(
     return counts, (identifier, event, btc_event)
 
 
-def review(path: Path) -> Row:
-    impacts: list[Fraction] = []
-    totals: Counter[str] = Counter()
-    last = (0, 0, 0)
+def samples(path: Path) -> Iterator[Row]:
     expected = None
     count = 0
-    with path.open("rb") as stream, localcontext() as ctx:
-        ctx.prec = 100
+    with path.open("rb") as stream:
         while line := stream.readline(65537):
             require(len(line) <= 65536 and line.endswith(b"\n"))
             row = parse(line)
@@ -159,13 +157,25 @@ def review(path: Path) -> Row:
             require(
                 integer(row["samples"]) == expected and integer(row["index"]) == count < expected
             )
+            yield row
+            count += 1
+    require(count > 0)
+
+
+def review(path: Path) -> Row:
+    impacts: list[Fraction] = []
+    totals: Counter[str] = Counter()
+    last = (0, 0, 0)
+    with localcontext() as ctx:
+        ctx.prec = 100
+        for row in samples(path):
+            expected = row["samples"]
+            count = row["index"] + 1
             try:
                 counts, last = metrics(row["readings"], last, impacts)
             except (ValueError, FeedError, KeyError, TypeError, ArithmeticError, IndexError):
                 counts = Counter({"invalid": 1})
             totals.update(counts)
-            count += 1
-    require(count > 0)
 
     def display(value: Fraction) -> str:
         return format(Decimal(value.numerator) / Decimal(value.denominator), ".8f")

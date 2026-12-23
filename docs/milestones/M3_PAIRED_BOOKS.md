@@ -83,3 +83,54 @@ profitability nor identifies an erroneous provider.
 Keep the current veto. Future comparisons need paired depth recorded
 during distinct fresh-trade disputes and independent holdout periods.
 No provider qualification or risk architecture change is proposed.
+
+## Match books to selector decisions
+
+During a normal public-only soak using --shadow-journal, start a separate
+timestamped observer. From backend, use separate terminals for the first
+two commands and substitute the printed shadow path after both finish.
+
+```powershell
+python -m scripts.market_data_soak --seconds 3600 --warmup-seconds 60 --journal --shadow-journal
+python -m scripts.paired_books logs/paired-hour.jsonl --timestamped --samples 120
+python -m scripts.review_disputes SHADOW_PATH logs/paired-hour.jsonl
+```
+
+The reviewer requires a completed market journal with no missed slots.
+For each valid timestamped pair it selects the first poll at or after
+the last of four receipts. Reject delays over three seconds and recheck
+book expiry at the poll. Earlier polls can never use later data. Pair
+availability can fall outside the run during warmup and retry backoff.
+
+A verified pair veto requires a selector disagreement naming those same
+trade extremes, matching native IDs, timestamps, prices and quantities
+and fresh observations on both paths at the poll. Distinct pairs count
+unique ID combinations. They may share trades. An event occurring between
+samples can be missed. Never label the absence of a match a successful
+disagreement test.
+
+For each displayed cross compare AUD 5, 10 and 25 gross purchase amounts.
+Calculate hypothetical proceeds at 0, 5, 10, 20 and 40 bp fees on each leg.
+Only count strictly positive differences after both fees. Report the subset
+during verified vetoes separately. Empty counters indicate no observations
+of the specified kind. No annualisation or summing repeated apparent gains.
+A successful CLI exit indicates complete inputs and at least one joined
+sample. The original market verdict remains separate and unchanged.
+
+### Concurrent one-hour study - 23 December 2026
+
+The public observer completed 120 attempts (journal SHA-256 prefix
+496557d22a2f3684). Six request failures made the standalone review exit
+nonzero. Of the 114 timed samples, 107 matched a subsequent market poll.
+Seven were outside the timing window, including late samples after backoff.
+All 107 matches were outside vetoes. No inference about depth during a
+real disagreement is justified. Across 114 valid samples OKX had no
+fresh trade and exceeded 25 bp spread throughout. BTC Markets had 25
+fresh trade observations and exceeded 25 bp spread 14 times.
+
+Eleven matched observations showed a cross with sufficient depth for
+all three sizes. At zero fees each was positive. With 5, 10, 20 or 40 bp
+per leg none remained positive at any size. At AUD 25 with 10 bp per
+leg the hypothetical result ranged from -0.04837846 to -0.04188544 AUD.
+No execution or realised strategy P&L. Observations may share the same
+prices. Do not count these as independent opportunities.
