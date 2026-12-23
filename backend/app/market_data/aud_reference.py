@@ -5,6 +5,7 @@ import logging
 from contextlib import aclosing
 from dataclasses import asdict
 from decimal import Decimal, InvalidOperation, localcontext
+from time import monotonic
 from typing import Any, Protocol
 
 import httpx
@@ -25,6 +26,7 @@ from app.market_data.aud_venues import (
     POLL_SECONDS,
     VENUES,
     VenueWorker,
+    retry_seconds,
 )
 from app.market_data.independent_quote import IndependentQuote
 from app.market_data.micro_models import identifier
@@ -76,15 +78,22 @@ class KrakenPublicAudSource:
         async with httpx.AsyncClient(
             base_url="https://api.kraken.com", timeout=10, follow_redirects=False,
         ) as client:
-            response = await client.get("/0/public/Trades", params={"pair": FX_PAIR, "count": 10})
-        if response.status_code != 200:
-            retry = response.headers.get("Retry-After", "")
-            minimum = 300 if response.status_code in (403, 418, 451) else 60
-            raise FeedError(
-                "aud_provider_http_error", max(minimum, int(retry) if retry.isdecimal() else 0)
-            )
+            async with client.stream(
+                "GET", "/0/public/Trades", params={"pair": FX_PAIR, "count": 10}
+            ) as response:
+                if response.status_code != 200:
+                    minimum = 300 if response.status_code in (403, 418, 451) else 60
+                    raise FeedError(
+                        "aud_provider_http_error",
+                        retry_seconds(response.headers.get("Retry-After", ""), minimum),
+                    )
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    if len(body) + len(chunk) > 262144:
+                        raise FeedError("oversized_aud_response")
+                    body.extend(chunk)
         try:
-            payload = json.loads(response.content, parse_float=Decimal)
+            payload = json.loads(body, parse_float=Decimal)
         except ValueError as exc:
             raise FeedError("invalid_aud_json") from exc
         return parse_aud_reference(payload, now_ms())
@@ -365,22 +374,33 @@ class AudReference:
     async def run(self) -> None:
         if not self.enabled:
             return
-        while True:
-            wait: float = POLL_SECONDS
-            try:
-                rate = await self.source.fetch()
-                await self.accept(rate,"rest")
-                if self.state != "observing":
-                    await self._audit("aud_reference.observing", {"source": FX_SOURCE})
-                self.state, self.error = "observing", None
-            except asyncio.CancelledError:
-                self.state = "stopped"
-                raise
-            except Exception as exc:
-                self.state = "reconnecting"
-                self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
-                wait = max(wait, exc.retry_after if isinstance(exc, FeedError) else 0)
-                await self._audit(
-                    "aud_reference.retry", {"reason": self.error, "retry_seconds": wait}
-                )
-            await asyncio.sleep(wait)
+        recovered = False
+        try:
+            while True:
+                wait: float = POLL_SECONDS
+                started = monotonic()
+                fetching = True
+                try:
+                    rate = await self.source.fetch()
+                    fetching = False
+                    await self.accept(rate, "rest")
+                    if self.state != "observing":
+                        await self._audit("aud_reference.observing", {"source": FX_SOURCE})
+                    self.state, self.error = "observing", None
+                    recovered = True
+                except Exception as exc:
+                    self.state = "reconnecting"
+                    self.error = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
+                    # Only the first read timeout following a successful poll can
+                    # consume time from the interval. Never run concurrent retries.
+                    if fetching and recovered and isinstance(exc, httpx.ReadTimeout):
+                        wait = max(5.0, POLL_SECONDS - (monotonic() - started))
+                    elif isinstance(exc, FeedError):
+                        wait = max(wait, exc.retry_after)
+                    recovered = False
+                    await self._audit(
+                        "aud_reference.retry", {"reason": self.error, "retry_seconds": wait}
+                    )
+                await asyncio.sleep(wait)
+        finally:
+            self.state = "stopped"

@@ -286,3 +286,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   regression for delayed REST reconfirmation. Ruff, mypy and 437 tests
   passed with one existing Starlette warning. No provider, risk, capital,
   execution, configuration or dependency changes. M3 open.
+
+## 2026-12-23 (Brisbane) - Kraken REST timeout recovery
+
+- Bound first read-timeout recovery after a successful fetch to the existing
+  request cadence, honour HTTP date backoff, limit successful payloads and
+  mark the worker stopped on cancellation. No new permissions or dependencies.
+- Ruff, strict mypy and 444 local tests passed with one existing Starlette
+  warning. Verified cancellation, rate limits, retry spacing, malformed
+  responses and independent trade expiry. Public fault exercise and M3
+  review are recorded in M3_ACCEPTANCE.md. Windows was not rerun.
+
+## 2026-12-24 (Brisbane) - Archive cutoff at minute rollover
+
+- A five-minute check failed on both final candles. Freeze the sample
+  boundary while collectors are running. Allow up to ten seconds for
+  arrivals after minute close, preserving the original start and every
+  required minute. Log the actual additional time separately.
+- Ruff, strict mypy and 447 tests passed with one existing Starlette
+  warning. Reproduced the cutoff with SQLite and segmented replay across
+  an hour. Confirmed delayed visibility, genuine missing minutes, clock
+  jump rejection and no wait outside the boundary. M3 remains open.

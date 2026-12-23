@@ -134,9 +134,27 @@ def temporary_db_bytes(directory: Path) -> int:
     return total
 
 
+def archive_bounds(capture_start: int, sampling_end: int) -> tuple[int, int]:
+    """Keep the measured window and allow a just-closed candle to arrive."""
+    start = max(capture_start, sampling_end - 3_600_000)
+    remaining_ms = 10_000 - sampling_end % 60_000
+    if remaining_ms <= 0:
+        return start, sampling_end
+    time.sleep(remaining_ms / 1000)
+    end = time.time_ns() // 1_000_000
+    if end < sampling_end or end // 60_000 != sampling_end // 60_000:
+        raise ValueError("Archive clock moved backwards or crossed another minute")
+    return start, end
+
+
 def check_symbol(
     engine: Engine, directory: Path, symbol: str, start: int, end: int,
+    sampling_end: int | None = None,
 ) -> dict[str, Any]:
+    # Replay every arrival through end. The original hour defines required candles.
+    measured = end if sampling_end is None else sampling_end
+    if measured > end or measured // 60_000 != end // 60_000:
+        raise ValueError("Archive drain changed required minutes")
     counts: Counter[str] = Counter()
     segments = []
     trades: list[int] = []
@@ -173,18 +191,20 @@ def check_symbol(
         "streams_present": required.issubset(counts) and any(
             key.endswith("/reference") for key in counts
         ),
-        **window_quality(start, end, trades, candles),
+        **window_quality(start, measured, trades, candles),
     }
 
 
-def check_archives(settings: Settings, directory: Path, start: int, end: int) -> dict[str, Any]:
+def check_archives(
+    settings: Settings, directory: Path, start: int, end: int, sampling_end: int | None = None,
+) -> dict[str, Any]:
     """Round-trip both symbols after collector shutdown. No network access here."""
     engine = make_engine(settings.database_url)
     reports = {}
     try:
         for symbol in settings.market_data_symbols:
             try:
-                reports[symbol] = check_symbol(engine, directory, symbol, start, end)
+                reports[symbol] = check_symbol(engine, directory, symbol, start, end, sampling_end)
             except (OSError, ValueError, FeedError, SQLAlchemyError) as exc:
                 reports[symbol] = {"verified": False, "error": type(exc).__name__}
     finally:
@@ -376,8 +396,11 @@ def main() -> int:
                 "live_execution_enabled": False,
                 "note": "Public-only temporary data; poll-based health, not continuous proof.",
             }
-        end = time.time_ns() // 1_000_000
-        reports = check_archives(settings, Path(tmp), max(capture_start, end - 3_600_000), end)
+            sampling_end = time.time_ns() // 1_000_000
+            archive_start, end = archive_bounds(capture_start, sampling_end)
+            result["archive_sampling_end_ms"] = sampling_end
+            result["archive_drain_ms"] = end - sampling_end
+        reports = check_archives(settings, Path(tmp), archive_start, end, sampling_end)
         result["archive_replay"] = reports
         result["archive_quality_passed"] = all(
             item["verified"] and item["streams_present"] and not item["missing_open_ms"]
