@@ -258,3 +258,12 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   416 backend tests (one existing Starlette warning), six frontend tests,
   production build and local Chromium interaction checks. No real strategy
   earnings evaluated or new runtime dependencies. M3 remains open.
+
+## 2026-12-23 (Brisbane) - Sustained market review
+
+- Completed one uninterrupted hour, independently confirmed both native
+  trades behind a 131-poll veto, and recorded the failed interval in
+  M3_ACCEPTANCE.md. The earlier separate Windows result remains valid.
+- Added a regression for disagreement between two trades each individually
+  close to Kraken. Ruff, mypy and 417 backend tests passed with the existing
+  Starlette warning. No application or policy change, no milestone closure.
