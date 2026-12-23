@@ -12,6 +12,7 @@ from app.market_data.archive import MAX_BYTES
 from app.paper.history import Decision, LimitDecision
 from app.paper.ledger import ReplayStopped, run
 from app.paper.venue import Limit, Rules
+from scripts.profit_report import profit_report
 
 
 def read(path: Path, limit: int) -> bytes:
@@ -31,7 +32,10 @@ def main() -> None:
     parser.add_argument(
         "--exchange-info", type=Path, help="Pinned Binance Spot symbol filters for limit replay"
     )
+    parser.add_argument("--profit-report", type=Path, help="New local JSON file, verify only")
     args = parser.parse_args()
+    if args.profit_report and args.mode != "verify":
+        parser.error("Profit reports require verify mode")
     path = args.ledger.resolve()
     if path.suffix != ".db" or (args.mode != "new" and not path.is_file()):
         parser.error("Use a dedicated .db file. Resume and verify require an existing ledger.")
@@ -62,6 +66,10 @@ def main() -> None:
     }
     try:
         result = run(engine, segments, orders, mode=args.mode, rules=rules, shutdown=shutdown)
+        if args.profit_report:
+            report = profit_report(result, segments, orders, rules)
+            with args.profit_report.open("x", encoding="utf-8") as output:
+                json.dump(report, output, indent=2)
         print(json.dumps(result, indent=2))
         if result.get("status") == "paused":
             raise SystemExit(130)

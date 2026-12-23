@@ -303,3 +303,35 @@ provider exclusion, revised risk model or qualification change was approved.
 [Study, safety evidence and reproduction](M3_SHADOW.md). No incremental
 coverage demonstrated. Linux market success does not close the outstanding
 Windows gate. Keep M3 open and active qualification unchanged.
+
+## Windows owner verification - 23 December 2026
+
+**Passed for revision e63edc3dc6943e999b9e311e4d1500f9683618b5.** The
+supplied summary (SHA-256 prefix bc23236596d3d71b) identifies Windows
+Python 3.12.2. The review reran assess, validate_paper and diagnose, matched
+all 12 health totals across the six checkpoint windows and checked exits,
+flags and resource records. Raw Windows journals and ledger were not supplied.
+
+- All 900 scheduled polls in 1,800 seconds had aligned Kraken trades, usable
+  AUD quotes, candles, microstructure, depth and reference coverage. Zero
+  missed slots, conflicts or midpoint fallbacks. Primary quotes supplied
+  844 polls (93.78%). Independent Reserve covered the remaining 56. A fresh
+  backup book was present on 894 polls. This demonstrates backup quote
+  coverage. All selected trades came from Kraken, so trade failover was
+  untested in this interval. Both symbol archives passed with no missing
+  internal trade IDs or minutes. All drills passed.
+- All 27 matched trades reached the stream before REST. Median stream age
+  was 130 ms, p95 was 699 ms and median lead was 12,896 ms. These measure
+  feed timing. No exchange order was submitted.
+- Controls passed. The fixed ledger paused after 61 decisions, rolled back
+  at 121 and reconciled 180 fills, zero rejections and zero open inventory.
+  Starting AUD 50 less AUD 3.85970580 including AUD 3.23875895400 of fees
+  leaves AUD 46.14029420. This is a synthetic cost scenario.
+- Peak working sets were 70,262,784 bytes for paper and 118,157,312 bytes
+  for market. CPU times were 2.172 and 684.03 seconds respectively. Ledger
+  size was 413,696 bytes and peak temporary market database 27,202,072 bytes.
+  Maximum paper scheduling lag was 0.328 seconds and maximum market interval
+  3.86 seconds. No reported async errors. Host-wide headroom is unmeasured.
+- The previous failed Windows interval remains relevant. Preserve every
+  threshold, the disagreement veto and observation-only isolation. This
+  report neither authorises active changes nor closes M3.
