@@ -394,3 +394,33 @@ def test_okx_trade_93640_blocks_until_expiry(engine: Engine) -> None:
         else:
             assert result["basis"] == "last_trade" and result["quote_usable"]
             assert result["selected_source"] == "kraken_spot"
+
+
+def test_two_backup_trades_disagree_even_when_each_is_near_kraken(engine: Engine) -> None:
+    """Observed native trade pair, with fresh receipts and rolling corroborating quotes."""
+    ref = AudReference(engine, KrakenPublicAudSource(), True, True, True, book_enabled=True)
+    okx = next(v for v in ref.venues if v.source == "okx_spot")
+    btc = next(v for v in ref.venues if v.source == BTCM)
+    okx.state = btc.state = ref.state = ref.quotes.state = ref.book.state = "observing"
+    okx.until = btc.until = time.monotonic() + 60
+    low, center, high = Decimal("1.5295"), Decimal("1.5391"), Decimal("1.5515")
+    assert (center - low) * 100 < low and (high - center) * 100 < center
+    for age in (38768, 298769, 300000, 300001, 300771):
+        now = 1798008518879 + age
+        okx.trade = VenueTrade(okx.source, PAIR, "93662", 1798008518879, now, "1.5515", "728.3274")
+        btc.trade = VenueTrade(
+            BTCM, PAIR, "7010123343", 1798008553531, now, "1.5295", "95.59785046"
+        )
+        ref.rate = AudRate(age, now, now, "1.5391")
+        ref.quotes.quote = AudQuote(now, now, "1.5392", "1.5395", "20", "65")
+        ref.book.quote = AudQuote(now, now, "1.53772", "1.54078", "28", "115")
+        result = ref.snapshot([PRICES[0] | {"event_ms": now}], now)
+        if age <= 300000:
+            assert result["basis"] == "disagreement"
+            assert result["conflict_key"] == "low=btc_markets/trade,high=okx_spot/trade"
+            assert result["conflict_detail"]["range_bps"] == "143.837856"
+            assert result["selected_source"] is None and not result["quote_usable"]
+            assert result["symbols"][0]["indicative_aud"] is None
+        else:
+            assert result["basis"] == "last_trade" and result["selected_source"] == "kraken_spot"
+            assert result["quote_usable"]

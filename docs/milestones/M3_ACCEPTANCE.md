@@ -335,3 +335,40 @@ flags and resource records. Raw Windows journals and ledger were not supplied.
 - The previous failed Windows interval remains relevant. Preserve every
   threshold, the disagreement veto and observation-only isolation. This
   report neither authorises active changes nor closes M3.
+
+## Extended public run - 23 December 2026
+
+Fail for sustained availability. The Linux public worker started with the
+same market and shadow sources as #30. All 1,800 slots over 3,600 seconds
+were recorded. The final report matched the diagnostic journal and the
+offline shadow comparison matched the follower byte for byte (private
+journal SHA-256 prefix 9d2d25d64796219c). No fatal callback markers.
+Archive quality, drills, depth, candles, microstructure, reference and
+secondary availability passed. No concurrent paper test in this interval.
+
+- Trade and usable quote coverage were each 1,669/1,800 (92.72%).
+  Minimum counts were 1,710 and 1,711 respectively. Trades comprised
+  1,652 Kraken and 17 CoinJar selections. Quotes comprised 1,584 primary
+  and 85 backup selections. Raw fresh books numbered 1,708 and 1,750.
+- All 131 misses (slots 1214-1344 inclusive) were vetoes. BTC Markets
+  USDT-AUD trade 7010123343 at 1.5295 for 95.59785046 (1798008553531 ms)
+  and OKX USDT-AUD trade 93662 at 1.5515 for 728.3274 (1798008518879 ms)
+  spanned 143.837856 bp. Both native IDs, sizes, prices and timestamps
+  matched independent reads of the public BTC Markets v3 market trades
+  and OKX v5 history-trades endpoints. Neither price alone differed by
+  100 bp from Kraken's initial 1.5391 trade. This shows why checking
+  only against one central venue could mask a real cross-market conflict.
+- OKX trade age was 298,769 ms at the last veto and 300,771 ms at the
+  next poll. Kraken selection resumed when OKX expired. The regression
+  uses refreshed receipts and rolling Kraken data to test the exact expiry
+  boundary. No conclusion about which exchange was correct.
+- Shadow support covered 288 trade-backed polls and no additional polls.
+  Four retained two-sided liquidity on dual refresh at the next sample,
+  214 lacked dual refresh, 60 lost support and 10 worsened. Fault audit
+  rejected 1,440 interventions and suppressed 2,880 recovery samples.
+  No missing follow-ups. Preserve the market failure independently.
+
+Keep M3 open. Retain the full 100 bp range veto, 300-second lifetime and
+all coverage gates. No provider removal, quote promotion or risk changes.
+Further evidence should include multiple independent disagreement intervals
+and executable depth at both extreme venues before considering a proposal.
