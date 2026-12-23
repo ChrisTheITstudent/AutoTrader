@@ -239,3 +239,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   ledger run and interrupted public run. Reconstructed the patch through
   GitHub after the workspace disconnected. Require CI on the published head.
 - No runtime, provider, risk, execution or capital changes. M3 remains open.
+
+## 2026-12-23 (Brisbane) - Windows M3 acceptance evidence
+
+- Reviewed supplied #30 owner summary against the pinned merge. All six
+  checkpoint windows reconciled, paper and market assessments passed.
+  See M3_ACCEPTANCE.md for numeric results and scope.
+- Recovered the interrupted Linux journal through 1,079 of 1,800 scheduled
+  polls. 1,046 aligned trades and 33 midpoint observations. No final record.
+  Excluded from acceptance. No private journal or owner report committed.
+
+## 2026-12-23 (Brisbane) - AUD profit reporting
+
+- Replaced the daily percentage goal with the owner's weekly AUD comparison.
+  Added a local replay exporter and dashboard views for actuals, scenarios,
+  historical pace and goal. See M3_PROFIT.md for definitions and limits.
+- Verified both export routes on the existing synthetic ledger. Ruff, mypy,
+  416 backend tests (one existing Starlette warning), six frontend tests,
+  production build and local Chromium interaction checks. No real strategy
+  earnings evaluated or new runtime dependencies. M3 remains open.
