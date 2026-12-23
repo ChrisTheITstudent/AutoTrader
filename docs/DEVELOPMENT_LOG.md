@@ -276,3 +276,13 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Completed two overlapping captures and checked all six timed crosses
   independently. Ruff, mypy and 428 backend tests passed locally with one
   existing Starlette warning. No qualifying fresh-trade dispute observed.
+
+## 2026-12-23 (Brisbane) - Correlate paired depth and selector evidence
+
+- Completed another 3,600-second Linux market run and a separate 120-attempt
+  timed study. Recorded the market pass, six observer errors, 107 matches
+  and absent veto overlap separately. See M3_ACCEPTANCE.md and M3_PAIRED_BOOKS.md.
+- Added offline trade-identity checks, bounded size/fee comparisons and a
+  regression for delayed REST reconfirmation. Ruff, mypy and 437 tests
+  passed with one existing Starlette warning. No provider, risk, capital,
+  execution, configuration or dependency changes. M3 open.

@@ -424,3 +424,23 @@ def test_two_backup_trades_disagree_even_when_each_is_near_kraken(engine: Engine
         else:
             assert result["basis"] == "last_trade" and result["selected_source"] == "kraken_spot"
             assert result["quote_usable"]
+
+
+def test_stream_receipt_expires_until_same_trade_is_reconfirmed(engine: Engine) -> None:
+    """Reproduce the observed REST timeout without treating an open socket as a new receipt."""
+    ref = AudReference(engine, KrakenPublicAudSource(), True, True, True, book_enabled=True)
+    ref.state = "reconnecting"
+    ref.stream_state = ref.quotes.state = "observing"
+    event, received = 1798015542640, 1798015542771
+    ref.highest = ref.stream_rate = AudRate(4934591, event, received, "1.5382")
+    ref.quotes.quote = AudQuote(1798015597762, 1798015597889, "1.5383", "1.5384", "8985", "61")
+    for age in (65000, 65001, 65695, 67701):
+        result = ref.snapshot([], received + age)
+        assert result["trade_fresh"] is (age == 65000)
+        assert result["basis"] == ("last_trade" if age == 65000 else "quote_midpoint")
+    ref.rate = AudRate(4934591, event, 1798015610778, "1.538200")
+    ref.state = "observing"
+    result = ref.snapshot([], 1798015612466)
+    assert result["basis"] == "last_trade" and result["trade_transport"] == "rest"
+    ref.rate = replace(ref.rate, received_ms=event + 300001)
+    assert ref.snapshot([], event + 300001)["trade_fresh"] is False

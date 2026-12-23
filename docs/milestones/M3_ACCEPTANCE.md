@@ -378,3 +378,29 @@ and executable depth at both extreme venues before considering a proposal.
 [BTC Markets and OKX observations](M3_PAIRED_BOOKS.md) found no timed
 sample meeting both size and spread checks and no overlap in fresh trades.
 The prior one-hour failure remains open. No changes to acceptance gates.
+
+## Independent one-hour follow-up - 23 December 2026
+
+Linux public-only soak on the #33 market code with 250 ms depth sampling
+target, a parallel shadow reader and an isolated BTC Markets / OKX observer.
+The prior failed hour and this successful hour are separate evidence.
+
+- Passed the market checks. All 1,800 slots were recorded. Aligned
+  Kraken trades covered 1,798 (99.89%) and usable quotes 1,793 (99.61%),
+  including 80 backup selections. No disagreement. All candles, depth,
+  microstructure, reference and secondary checks healthy. Drills and archive
+  quality passed. No fatal callback markers. No concurrent ledger or Windows
+  run. The standard journal matched the final report, and offline replay
+  matched the parallel reader exactly (shadow SHA-256 prefix 0ebc87e86ab9395c).
+- Slots 1444 and 1445 used midpoints. Kraken trade 4934591 remained within
+  five minutes but its receipt was 65,695 and 67,701 ms old. REST reported
+  ReadTimeout with the stream observing. All four alternatives had expired
+  event times. The same trade returned via REST 68,007 ms after the stream
+  receipt. The regression preserves both the 65-second receipt boundary and
+  the independent 300-second event boundary even after reconfirmation.
+- Shadow support covered 302 trade-backed polls, zero additional polls.
+  The offline audit rejected 1,510 injections and withheld all 3,015
+  available follow-ups, with five beyond the end of the journal.
+- Keep M3 open. This run cannot show whether the earlier disagreement
+  reflected executable depth. See [paired studies](M3_PAIRED_BOOKS.md).
+  Preserve the earlier failure, the Windows pass and all existing limits.

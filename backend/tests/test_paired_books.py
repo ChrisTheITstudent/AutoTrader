@@ -161,3 +161,125 @@ def test_fee_impact_uses_both_legs_without_summing_repeated_opportunities(tmp_pa
     assert result["all_samples_event_aligned"] and result["timed_crosses_with_depth"] == 1
     assert result["hypothetical_max_aud"] == "0.07487500"
     assert result["counts"]["btc_markets_wide"] == 1
+
+
+def dispute_poll(rows, when=T):
+    return {
+        "basis": "disagreement",
+        "observed_ms": when,
+        "conflict_key": "low=btc_markets/trade,high=okx_spot/trade",
+        "conflict_detail": {
+            "prices": {f"{name}/trade": rows[name]["data"]["aud_per_usdt"] for name in (BTCM, OKX)}
+        },
+        "venues": [
+            {"source": name, "fresh": True, "trade": deepcopy(rows[name]["data"])}
+            for name in (BTCM, OKX)
+        ],
+    }
+
+
+def paired_path(tmp_path, *data):
+    path = tmp_path / "observations.jsonl"
+    path.write_text(
+        "".join(
+            json.dumps(dict(index=i, samples=len(data), readings=r)) + "\n"
+            for i, r in enumerate(data)
+        )
+    )
+    return path
+
+
+def test_dispute_alignment_never_uses_future_observations(tmp_path):
+    from scripts.review_disputes import join
+
+    rows = readings()
+    path = paired_path(tmp_path, rows)
+    report = join([dispute_poll(rows, T - 1)], path)
+    assert report["outcomes"] == {"no_timely_poll": 1}
+    report = join([dispute_poll(rows, T + 3001)], path)
+    assert report["joined"] == 0
+    report = join([dispute_poll(rows, T + 1)], path)
+    assert report["outcomes"] == {"expired": 1}
+    report = join([dispute_poll(rows, T), dispute_poll(rows, T + 1)], path)
+    assert report["outcomes"] == {"verified_pair_veto": 1}
+    assert report["distinct_veto_pairs"] == 1
+    costs = report["verified_veto_scenarios"]
+    assert costs[5]["positive_10bp"] == 1 and costs[25]["positive_10bp"] == 0
+    assert costs[25]["positive_0bp"] == 1
+
+
+def test_distinguish_stale_books_and_unrelated_veto(tmp_path):
+    from scripts.review_disputes import join
+
+    rows = readings()
+    rows["btc_book"]["data"]["event_ms"] = T - 15000
+    rows["okx_book"]["data"]["event_ms"] = str(T - 15000)
+    assert join([dispute_poll(rows, T + 1)], paired_path(tmp_path, rows))["outcomes"] == {
+        "expired_book": 1
+    }
+    rows = readings()
+    poll = dispute_poll(rows)
+    poll["conflict_key"] = "low=coinjar/trade,high=okx_spot/trade"
+    assert join([poll], paired_path(tmp_path, rows))["outcomes"] == {"other_veto": 1}
+
+
+def test_matching_trade_requires_same_economics(tmp_path):
+    from scripts.review_disputes import join
+
+    rows = readings()
+    path = paired_path(tmp_path, rows)
+    poll = dispute_poll(rows)
+    poll["venues"][0]["trade"]["native_id"] = "2"
+    assert join([poll], path)["outcomes"] == {"different_trade": 1}
+    poll = dispute_poll(rows)
+    poll["venues"][0]["trade"]["quantity"] = "2"
+    with pytest.raises(ValueError):
+        join([poll], path)
+
+
+def test_repeated_pair_is_one_dispute_identity(tmp_path):
+    from scripts.review_disputes import join
+
+    a = readings()
+    for name in (BTCM, OKX):
+        a[name]["data"]["trade_ms"] = T - 10000
+    b = deepcopy(a)
+    for row in b.values():
+        row["end"] += 30000
+        row["start"] += 30000
+    for name in (BTCM, OKX):
+        b[name]["data"]["received_ms"] += 30000
+    b["btc_book"]["data"]["snapshot_id"] += 1
+    b["btc_book"]["data"]["event_ms"] += 30000
+    b["okx_book"]["data"]["event_ms"] = str(T + 30000)
+    result = join([dispute_poll(a), dispute_poll(b, T + 30000)], paired_path(tmp_path, a, b))
+    assert result["outcomes"] == {"verified_pair_veto": 2}
+    assert result["distinct_veto_pairs"] == 1
+    assert result["veto_books"]["trade_conflict"] == 2
+
+
+def test_combined_audit_preserves_failed_acceptance_and_refuses_partial(tmp_path):
+    from scripts.review_disputes import audit
+
+    rows = readings()
+    paired = paired_path(tmp_path, rows)
+    shadow = tmp_path / "shadow.jsonl"
+    entries = [dict(stage="start", evidence=dict(seconds=60))]
+    for i in range(30):
+        aud = dispute_poll(rows, T + i * 2000)
+        entries.append(dict(stage="poll", evidence=dict(slot=i, aud=aud, trade=False)))
+    shadow.write_text("".join(json.dumps(r) + "\n" for r in entries))
+    with pytest.raises(ValueError):
+        audit(shadow, paired)
+    with shadow.open("a") as stream:
+        final = dict(polls=30, trade=0, market_passed=False)
+        stream.write(json.dumps(dict(stage="final", evidence=final)) + "\n")
+    result = audit(shadow, paired)
+    assert not result["market_passed"] and result["veto_polls"] == 30
+    assert result["joined"] == result["distinct_veto_pairs"] == 1
+
+
+@pytest.mark.parametrize("budget", ["0", "-1", "25.01"])
+def test_stress_size_is_bounded(budget):
+    with pytest.raises(ValueError):
+        sweep([], [], Decimal(budget))
