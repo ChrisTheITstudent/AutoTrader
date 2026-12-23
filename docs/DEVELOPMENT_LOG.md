@@ -267,3 +267,12 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Added a regression for disagreement between two trades each individually
   close to Kraken. Ruff, mypy and 417 backend tests passed with the existing
   Starlette warning. No application or policy change, no milestone closure.
+
+## 2026-12-23 (Brisbane) - Paired book diagnostics
+
+- Isolated public BTC Markets and OKX observation, bounded local journals,
+  deterministic review and exact depth/fee comparison. No app, dependency,
+  credential, capital or execution changes. See M3_PAIRED_BOOKS.md.
+- Completed two overlapping captures and checked all six timed crosses
+  independently. Ruff, mypy and 428 backend tests passed locally with one
+  existing Starlette warning. No qualifying fresh-trade dispute observed.

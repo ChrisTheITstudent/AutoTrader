@@ -372,3 +372,9 @@ Keep M3 open. Retain the full 100 bp range veto, 300-second lifetime and
 all coverage gates. No provider removal, quote promotion or risk changes.
 Further evidence should include multiple independent disagreement intervals
 and executable depth at both extreme venues before considering a proposal.
+
+### Paired book follow-up
+
+[BTC Markets and OKX observations](M3_PAIRED_BOOKS.md) found no timed
+sample meeting both size and spread checks and no overlap in fresh trades.
+The prior one-hour failure remains open. No changes to acceptance gates.
