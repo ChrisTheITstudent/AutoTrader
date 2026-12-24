@@ -428,3 +428,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, strict mypy and 580 backend tests passed. Existing Starlette
   warning. No change to execution, risk policy, thresholds or market
   qualification. M3 remains open.
+
+## 2026-12-24 (Brisbane) - Make Windows owner progress visible
+
+- Display elapsed minutes and pending work about every five minutes in
+  the controller. No worker polling changes, additional network requests
+  or reads of the active journal. Keep timeouts and exit codes unchanged.
+- Explain collected vs scheduled observations, usable quotes, matching
+  trades and recorded causes for review without guessing the root cause.
+  Reports with failed checks do not receive a positive summary.
+- Replayed the historical Windows totals and simulated waits. Ruff,
+  strict mypy and 586 backend tests passed with one existing Starlette
+  warning. Native Windows launch remains unverified for this revision.
+  M3 remains open and paper-only.
