@@ -4,8 +4,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
 
-import httpx
-
+from app.market_data.kraken_http import KrakenPublicHTTP
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.reference_models import PAIRS, SECONDARY, PriceObservation
@@ -83,13 +82,9 @@ class SecondarySource(Protocol):
     async def fetch(self, symbol: str) -> PriceObservation: ...
 
 
-class KrakenPublicPriceSource:
+class KrakenPublicPriceSource(KrakenPublicHTTP):
     async def _get(self, path: str, params: dict[str, str | int]) -> Any:
-        async with httpx.AsyncClient(
-            base_url="https://api.kraken.com",
-            timeout=10,
-            follow_redirects=False,
-        ) as client:
+        async with self.client() as client:
             reply = await client.get(path, params=params)
         if reply.status_code != 200:
             retry = reply.headers.get("Retry-After", "")

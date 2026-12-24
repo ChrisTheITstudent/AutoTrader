@@ -158,8 +158,8 @@ class DepthWorker:
                         await audit(self.engine, "depth.refreshed", {
                             "symbol": self.symbol, "update_id": book.last_id,
                         })
-                    observed = book.observation(now_ms(), self.stale_ms)
-                    if observed is None:
+                    # Validate every change, but only sort and copy levels for a sample.
+                    if not book.fresh(now_ms(), self.stale_ms):
                         if ready or time.monotonic() - started > 30:
                             raise FeedError("stale_depth_event")
                         return
@@ -170,6 +170,10 @@ class DepthWorker:
                         })
                     current = time.monotonic()
                     if current - last_sample >= self.sample_seconds:
+                        # An awaited ready/refresh audit can consume the freshness window.
+                        observed = book.observation(now_ms(), self.stale_ms)
+                        if observed is None:
+                            raise FeedError("stale_depth_event")
                         await asyncio.to_thread(save_depth, self.engine, observed, now_ms())
                         self.samples += 1
                         last_sample = current

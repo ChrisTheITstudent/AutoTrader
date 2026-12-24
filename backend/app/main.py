@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
@@ -62,14 +62,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sample_ms=config.depth_sample_ms,
     )
 
-    aud = AudReference(engine, KrakenPublicAudSource(), config.aud_reference_enabled,
+    aud_source = KrakenPublicAudSource()
+    price_source = KrakenPublicPriceSource()
+    aud = AudReference(engine, aud_source, config.aud_reference_enabled,
                        config.aud_quote_enabled, config.aud_venues_enabled,
                        config.aud_stream_enabled, config.aud_book_enabled)
 
     reference = RedundantReferenceFeed(
         engine,
         micro,
-        KrakenPublicPriceSource(),
+        price_source,
         config.market_data_symbols,
         config.redundant_reference_enabled,
         config.market_data_stale_seconds,
@@ -79,10 +81,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        resources = AsyncExitStack()
+        resources.callback(engine.dispose)
         tasks: list[asyncio.Task[None]] = []
         try:
             # Schema is managed by Alembic. Fail closed if migrations have not run.
             record_startup(engine)
+            if config.aud_reference_enabled:
+                await resources.enter_async_context(aud_source.lifespan())
+            if config.redundant_reference_enabled:
+                await resources.enter_async_context(price_source.lifespan())
             if config.market_data_enabled:
                 tasks.append(asyncio.create_task(feed.run()))
             if config.micro_data_enabled:
@@ -107,10 +115,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             for task in tasks:
                 task.cancel()
-            for task in tasks:
-                with suppress(asyncio.CancelledError):
-                    await task
-            engine.dispose()
+            try:
+                # Drain every worker before closing shared clients, including when
+                # another worker has already failed. Still propagate genuine failures.
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                for result in results:
+                    if isinstance(result, BaseException) and not isinstance(
+                        result, asyncio.CancelledError
+                    ):
+                        raise result
+            finally:
+                await resources.aclose()
 
     app = FastAPI(title="AutoTrader AI", version="0.2.0", lifespan=lifespan)
 
