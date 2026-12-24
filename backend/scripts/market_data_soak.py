@@ -242,6 +242,11 @@ def check_archives(
     return reports
 
 
+def partial_due(elapsed_ms: int, next_save: int, seconds: int) -> bool:
+    # The final report owns the duration boundary, even if the last read runs long.
+    return next_save < seconds and elapsed_ms >= next_save * 1000
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=int, default=300)
@@ -367,7 +372,7 @@ def main() -> int:
                 before = time.monotonic()
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
                 timing.measure("db_file_scan", time.monotonic() - before)
-                if journal and elapsed_ms >= next_save * 1000:
+                if journal and partial_due(elapsed_ms, next_save, args.seconds):
                     before = time.monotonic()
                     journal.write("partial", {
                         "missed_slots": slot + 1 - polls,

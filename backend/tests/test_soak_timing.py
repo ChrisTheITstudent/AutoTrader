@@ -191,3 +191,12 @@ def test_fractional_late_wake_assigns_actual_slot(clock):
     clock.late = 2.0
     assert list(slots) == [2, 3]
     assert timing.report()["skipped_at_wake"] == 1
+
+
+@pytest.mark.parametrize("duration", [60, 1800, 3600])
+def test_final_boundary_never_adds_a_partial_checkpoint(duration):
+    if duration > 60:
+        assert not soak.partial_due((duration - 60) * 1000 - 1, duration - 60, duration)
+        assert soak.partial_due((duration - 60) * 1000, duration - 60, duration)
+    assert not soak.partial_due(duration * 1000, duration, duration)
+    assert not soak.partial_due(duration * 1000 + 2609, duration, duration)

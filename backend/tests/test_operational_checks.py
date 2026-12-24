@@ -273,6 +273,49 @@ def test_independent_thresholds_and_continuity() -> None:
     }
 
 
+def test_historical_owner_report_cannot_substitute_for_current_timing():
+    report = evidence()
+    assert acceptance.assess(report) == []
+    report.update(scheduled_polls=900, missed_slots=0)
+    assert acceptance.assess(report) == []
+    assert acceptance.assess(report, require_timing=True) == ["sampling_evidence"]
+    report.update(
+        max_collection_seconds=0.021,
+        max_poll_interval_seconds=2.015,
+        poll_timing={
+            "max_ms": {
+                "wake_lag": 1, "safety": 1, "candles": 3, "micro": 3, "depth": 1,
+                "aud": 4, "reference": 2, "drills": 2, "collection": 20.999,
+                "db_file_scan": 2, "post_collection": 4, "journal_write": 2,
+            },
+            "skipped_after_work": 0, "skipped_at_wake": 0, "omitted_missed_slots": 0,
+            "gaps": [],
+        },
+    )
+    assert acceptance.assess(report, require_timing=True) == []
+    report["poll_timing"]["skipped_at_wake"] = 1
+    assert acceptance.assess(report) == ["sampling_evidence"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"scheduled_polls": 900}, {"missed_slots": 0}, {"poll_timing": None},
+        {"scheduled_polls": 899, "missed_slots": 0},
+        {"scheduled_polls": 900, "missed_slots": False},
+        {"scheduled_polls": 900, "missed_slots": 1},
+        {"max_poll_interval_seconds": float("inf")}, {"max_collection_seconds": -0.1},
+    ],
+)
+def test_reject_inconsistent_owner_sampling(change):
+    assert acceptance.assess(evidence() | change) == ["sampling_evidence"]
+
+
+@pytest.mark.parametrize("elapsed", [1799.999, 1860, 2000, float("nan"), float("inf"), True])
+def test_owner_duration_matches_journal_bound(elapsed):
+    assert acceptance.assess(evidence() | {"elapsed_seconds": elapsed}) == ["duration"]
+
+
 @pytest.mark.parametrize(
     "dirty,branch,remote", [("M app/main.py", "main", "a"), ("", "feature", "a"), ("", "main", "b")]
 )
