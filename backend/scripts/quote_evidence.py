@@ -22,6 +22,9 @@ class QuoteEvidence:
         self.streak = self.longest = self.gaps = 0
         self.instrumented = self.skipped_fresh_misses = 0
         self.misses: Counter[str] = Counter()
+        self.backup_vetoes = self.neither = self.with_trade = self.read_timeout = 0
+        self.absent = self.max_absent = self.absences = self.interrupted = 0
+        self.returns: Counter[str] = Counter()
 
     def sample(self, aud: Row, slot: int) -> None:
         fresh = aud["quote_fresh"]
@@ -43,6 +46,26 @@ class QuoteEvidence:
         if diag is not None:
             require(type(diag["skipped_fresh"]) is bool)
             self.instrumented += 1
+        # A missing slot breaks the sequence. The next observation cannot
+        # identify the first source to recover across an unobserved interval.
+        if self.last + 1 != slot and self.absent:
+            self.interrupted += 1
+            self.absent = 0
+        if expected is None:
+            self.neither += 1
+            self.absences += int(self.absent == 0)
+            self.absent += 1
+            self.max_absent = max(self.max_absent, self.absent)
+            self.read_timeout += int(aud["book"].get("error") == "ReadTimeout")
+            self.with_trade += int(
+                aud["basis"] == "last_trade" and len(aud["symbols"]) == 2
+                and all(s["indicative_aud"] is not None for s in aud["symbols"])
+            )
+        else:
+            self.backup_vetoes += int(veto and not fresh)
+            if self.absent:
+                self.returns["vetoed" if veto else expected] += 1
+                self.absent = 0
         if self.last + 1 != slot or fresh:
             self.streak = 0
         self.last = slot
@@ -67,6 +90,17 @@ class QuoteEvidence:
             "fresh_but_vetoed": self.vetoed,
             "backup_selected": self.backup,
             "misses_by_state": dict(self.misses),
+            "overlap": {
+                "backup_only_vetoed": self.backup_vetoes,
+                "neither_fresh": self.neither,
+                "trade_aligned_during_absence": self.with_trade,
+                "backup_read_timeout_during_absence": self.read_timeout,
+                "sequences": self.absences,
+                "longest_polls": self.max_absent,
+                "trailing_polls": self.absent,
+                "interrupted": self.interrupted,
+                "first_return": dict(self.returns),
+            },
             "gap_sequences": self.gaps,
             "longest_gap_polls": self.longest,
             "trailing_gap_polls": self.streak,

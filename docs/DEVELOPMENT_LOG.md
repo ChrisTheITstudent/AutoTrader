@@ -335,3 +335,15 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff and strict mypy passed. 491 local tests passed with the existing
   Starlette warning. Replay rejected interrupted, corrupted, clock-skewed
   and unconfirmed inputs. No changes to provider selection or execution.
+
+## 2026-12-24 (Brisbane) - Verify simultaneous quote failures
+
+- Separate concurrent unavailability from rejected fresh quotes, including
+  backup-only disagreements. Reconcile overlap counts in journal review
+  while retaining older evidence. Add offline dual-worker tests and guard
+  against attributing recovery across missing samples.
+- Replayed eight completed observation journals. The interrupted journal
+  failed review. Ruff, strict mypy and 494 tests passed with one existing
+  Starlette warning. No new market run or Windows verification claimed.
+  Provider qualification, execution, AUD 50 paper settings and risk limits
+  remain unchanged. M3 stays open.
