@@ -347,3 +347,17 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Starlette warning. No new market run or Windows verification claimed.
   Provider qualification, execution, AUD 50 paper settings and risk limits
   remain unchanged. M3 stays open.
+
+## 2026-12-24 (Brisbane) - First practice walkthrough
+
+- Added a release requirement for a beginner guide with screenshots,
+  a Windows walkthrough, and an example from a verified synthetic ledger.
+  Corrected the status endpoint's milestone label to match the M3 page.
+- Used the built dashboard with offline responses from a disposable test
+  database. Exercised saved section choices, the weekly example, period
+  switching, local file loading, clearing, history and an unavailable
+  service. Verified all five lossless captures against the originals.
+- Ruff, mypy, 494 backend tests, six dashboard tests and the production
+  build passed. One existing Starlette deprecation warning. Windows guide
+  setup has not been tested on the owner PC. M3 remains open. No changes
+  to execution, learning, starting capital, pricing or risk controls.

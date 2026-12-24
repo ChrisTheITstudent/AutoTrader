@@ -127,7 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/status")
     async def status() -> dict[str, Any]:
         return {
-            "milestone": "M2",
+            "milestone": "M3",
             "mode": config.mode,
             "live_execution_enabled": False,
             "paper_execution_enabled": False,

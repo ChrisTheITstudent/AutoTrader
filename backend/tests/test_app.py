@@ -34,6 +34,7 @@ def test_health(client: TestClient) -> None:
 
 def test_status_is_paper_only(client: TestClient) -> None:
     status = client.get("/api/status").json()
+    assert status["milestone"] == "M3"
     assert status["mode"] == "paper"
     assert status["starting_capital_aud"] == "50.00"
     assert status["capital_is_configured_not_funded"] is True

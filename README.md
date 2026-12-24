@@ -1,6 +1,8 @@
 # AutoTrader AI
 
-Private, personal-use autonomous trading research platform. M1 is the accepted paper-only foundation. M2 introduces an optional public market-data collector, not a working trading bot. The configured AUD 50 is not a funded balance. No order execution, learning or authenticated broker access exists. Never expose the development service to the internet.
+Private, personal-use research platform. M3 is in progress. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
+
+**First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
 
