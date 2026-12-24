@@ -29,6 +29,7 @@ from app.market_data.aud_venues import (
     retry_seconds,
 )
 from app.market_data.independent_quote import IndependentQuote
+from app.market_data.kraken_http import KrakenPublicHTTP
 from app.market_data.micro_models import identifier
 from app.market_data.models import FeedError, decimal_text, integer
 from app.market_data.source import now_ms
@@ -73,11 +74,9 @@ class AudSource(Protocol):
     async def fetch(self) -> AudRate: ...
 
 
-class KrakenPublicAudSource:
+class KrakenPublicAudSource(KrakenPublicHTTP):
     async def fetch(self) -> AudRate:
-        async with httpx.AsyncClient(
-            base_url="https://api.kraken.com", timeout=10, follow_redirects=False,
-        ) as client:
+        async with self.client() as client:
             async with client.stream(
                 "GET", "/0/public/Trades", params={"pair": FX_PAIR, "count": 10}
             ) as response:

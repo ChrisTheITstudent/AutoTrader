@@ -141,12 +141,15 @@ class LocalBook:
         self.received_ms = update.received_ms
         return True
 
+    def fresh(self, current_ms: int, stale_ms: int) -> bool:
+        return (
+            self.valid and self.event_ms is not None and self.received_ms is not None
+            and -5000 <= current_ms - self.event_ms <= stale_ms
+            and 0 <= current_ms - self.received_ms <= stale_ms
+        )
+
     def observation(self, current_ms: int, stale_ms: int) -> dict[str, Any] | None:
-        if (
-            not self.valid or self.event_ms is None or self.received_ms is None
-            or not -5000 <= current_ms - self.event_ms <= stale_ms
-            or not 0 <= current_ms - self.received_ms <= stale_ms
-        ):
+        if not self.fresh(current_ms, stale_ms):
             return None
         return {
             "symbol": self.symbol, "update_id": self.last_id,

@@ -382,3 +382,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   with and without instrumentation. Four new boundary cases bring the
   full local suite to 507 passing tests. The Windows summary cannot
   attribute its three missed slots to this issue.
+
+## 2026-12-24 (Brisbane) - Reduce avoidable work between market polls
+
+- Scope the Kraken reference and AUD public clients separately to the
+  enabled app lifespan. Disallow response cookies and redirects. Keep
+  standalone client cleanup, public URLs, TLS verification, rate limits,
+  provider eligibility, failure delays and request timeouts intact.
+  Drain workers before closing transports, including worker failure.
+- Validate each depth event as before. Sort levels only for actual
+  consumers. Check age again before preparing a sample after a slow audit.
+- Offline replay of 3,000 consecutive updates at 100 ms, 1,000 bid and
+  ask levels each, 250 ms sampling, simulated storage. Sorted 1,000
+  times instead of 3,000. Both produced 1,000 identical records. Linux
+  process time in this single comparison was 1.280 vs 0.483 seconds.
+  This does not measure total feed cost or prove the Windows cause.
+- 519 backend tests passed, including public client cleanup and faults
+  between samples. Ruff and strict mypy passed. Existing Starlette
+  deprecation warning. The concurrent Linux run uses the earlier #40
+  revision. New Windows timing evidence and M3 sign-off remain outstanding.

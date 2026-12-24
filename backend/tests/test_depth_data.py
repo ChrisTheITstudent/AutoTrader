@@ -228,3 +228,77 @@ def test_refresh_requires_contiguous_verified_replacement(mode: str) -> None:
         assert refresh.task is None and not refresh.buffer
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("fault", ["stale", "sequence", "crossed", "depleted"])
+def test_between_samples_still_rejects_faults(tmp_path, monkeypatch, fault):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from app.market_data import depth_feed
+
+    rendered = []
+    original = LocalBook.observation
+
+    def observe(self, current_ms, stale_ms):
+        rendered.append(self.last_id)
+        return original(self, current_ms, stale_ms)
+
+    class Burst(FakeSource):
+        async def depth_stream(self, symbol):
+            self.opened = True
+            yield delta(101, 101)
+            for i in range(102, 112):
+                yield delta(i, i, (("99", str(i)),))
+            if fault == "stale":
+                yield replace(delta(112, 112), event_ms=now_ms() - 15_001)
+            elif fault == "sequence":
+                yield delta(113, 113)
+            elif fault == "crossed":
+                yield delta(112, 112, (("101", "1"),))
+            else:
+                yield delta(112, 112, tuple((str(i), "0") for i in range(100, 70, -1)))
+
+    reasons = {
+        "stale": "stale_depth_event",
+        "sequence": "depth_sequence_gap",
+        "crossed": "crossed_depth_book",
+        "depleted": "depth_known_region_depleted",
+    }
+    monkeypatch.setattr(depth_feed, "time", SimpleNamespace(monotonic=lambda: 100.0))
+    monkeypatch.setattr(LocalBook, "observation", observe)
+    engine = make_engine(f"sqlite:///{tmp_path / 'burst.db'}")
+    Base.metadata.create_all(engine)
+    worker = DepthWorker(engine, Burst(), SYMBOL, 15_000, True, sample_ms=250)
+    try:
+        with pytest.raises(FeedError, match=reasons[fault]):
+            asyncio.run(worker.cycle())
+        assert rendered == [101]
+        assert worker.samples == 1 and worker.book is None
+    finally:
+        engine.dispose()
+
+
+def test_depth_readiness_audit_cannot_persist_an_expired_book(tmp_path, monkeypatch):
+    from app.market_data import depth_feed
+
+    clock = now_ms()
+
+    async def delayed(engine, kind, details):
+        nonlocal clock
+        if kind == "depth.ready":
+            clock += 16_000
+
+    monkeypatch.setattr(depth_feed, "audit", delayed)
+    monkeypatch.setattr(depth_feed, "now_ms", lambda: clock)
+    monkeypatch.setitem(globals(), "now_ms", lambda: clock)
+    engine = make_engine(f"sqlite:///{tmp_path / 'expired.db'}")
+    Base.metadata.create_all(engine)
+    worker = DepthWorker(engine, FakeSource(), SYMBOL, 15_000, True, sample_ms=250)
+    try:
+        with pytest.raises(FeedError, match="stale_depth_event"):
+            asyncio.run(worker.cycle())
+        assert worker.samples == 0 and worker.book is None
+        assert recent_depth(engine, SYMBOL, 10) == []
+    finally:
+        engine.dispose()
