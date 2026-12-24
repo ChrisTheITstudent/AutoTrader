@@ -158,3 +158,62 @@ frames by itself would substantially overstate the possible benefit.
 Keep active sampling, same-time handling, independent checks and all
 thresholds unchanged. Do not credit a late correction to an earlier
 sample or use this analysis for orders or earnings projections.
+
+## Concurrent connection comparison, 24 December 2026
+
+The 1,200-second capture 1798077987407100838 used a separate public
+connection alongside the #40 Linux soak. The reader was fixed before
+examining this capture. Of 600 two-second observations, 565 had matching
+fresh ticker and book prices. Neither had a fresh price at 35. The
+capture contained 644 ticker frames, 5,359 validated book frames and
+1,198 heartbeats. Two timestamp groups had price conflicts and 13 had
+size conflicts. Of 438 ticker frames suppressed by the receipt filter
+in replay, keeping all unique events yielded just one additional fresh
+observation with matching best prices and sizes.
+
+### Compare at the actual collector times
+
+The following exploratory analysis was developed after the new capture.
+Use two complete, simultaneous files from the same host. The first is
+the soak's AUD shadow journal and the second is the separate Kraken
+capture. File times alone cannot establish common provenance. Never
+join observations from different hosts or intervals.
+
+```powershell
+python -m scripts.review_kraken_overlap logs/shadow/soak-PRIMARY.jsonl logs/kraken-shadow/soak-PAIR.jsonl
+```
+
+The active count means Kraken reported a fresh primary quote. The probe
+requires matching prices and sizes from its own ticker and validated
+book, without a conflicting same-time ticker update. Both remain a
+single venue. Counts compare availability, not equality of prices across
+sockets, independent liquidity, or eligibility to trade.
+
+The comparison samples immediately before the collector's recorded
+observation time, after the status read. The guard excludes the final
+part of the frame history to test sensitivity to timing. Both recording
+and elapsed clocks must precede the cutoff. Exchange event times must
+be no later than the cutoff. Expiry always uses the full observation time.
+A primary reported fresh that expired by the read time is separate from
+both fresh and missed counts. Observations at or beyond the earlier of
+the recorded and planned capture end are excluded. The guard can exclude observations at the start of
+the shared interval. No interpolation or unobserved slots.
+
+| Excluded recent history | Observations | Both | Active only | Probe only | Neither |
+|---|---:|---:|---:|---:|---:|
+| 0 ms | 600 | 554 | 3 | 8 | 35 |
+| 250 ms | 600 | 550 | 7 | 8 | 35 |
+| 1,000 ms | 599 | 546 | 10 | 8 | 35 |
+
+Across all three comparisons the same eight probe-only observations
+appeared. At zero-based slots 317-322 the active collector was waiting
+to retry twice and connecting four times after no price progress. It
+returned at slot 323. At 352 and 548 it was receiving with a stale
+published quote and a recent sampled-out frame. Independent Reserve
+covered all eight. There was no disagreement veto at these times.
+
+This is one reconnect episode. It cannot establish what a different
+retry policy would have delivered, or that the sampled-out frames would
+have been safe to publish. No watchdog, freshness, eligibility or
+connection policy changes. Repeat on a separate interval and investigate
+active-only observations before considering any architecture proposal.

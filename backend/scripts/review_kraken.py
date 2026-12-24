@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -150,7 +151,9 @@ class Comparison:
             self.spacing["neither"] += 1
 
 
-def review(path: Path) -> Row:
+def review(
+    path: Path, *, before_frame: Callable[[int, int, int, Comparison], None] | None = None
+) -> Row:
     """Use only frames logged before each two-second boundary. Reject partial captures."""
     require(0 < path.stat().st_size <= LIMIT)
     comparison = Comparison()
@@ -181,6 +184,12 @@ def review(path: Path) -> Row:
             boundary = max(elapsed, at - origin)
             if record["stage"] == "final":
                 boundary = elapsed
+            if before_frame is not None:
+                # Drain earlier observations against the state before this frame.
+                end = origin + seconds * NS
+                if record["stage"] == "final":
+                    end = min(end, at)
+                before_frame(origin, end, origin + boundary, comparison)
             while next_slot <= seconds * NS and next_slot <= boundary:
                 comparison.sample((origin + next_slot) // 1_000_000)
                 next_slot += 2 * NS

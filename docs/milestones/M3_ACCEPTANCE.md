@@ -756,3 +756,41 @@ out of 900. A quote shows available prices. A trade is a completed
 exchange. A report with missing checks cannot prove uninterrupted coverage.
 The summary distinguishes work overruns from late starts without guessing
 a cause. The machine-readable report remains the record for review.
+
+### 24 December 2026 - Instrumented 30 minutes on PR #40
+
+Pinned main aa903003354b550f3cdb71ac394384b6bfa01f89, Linux, temporary
+SQLite and 250 ms depth sampling. Soak journal 1798077693587181244 matched
+the final JSON. Shadow journal 1798077693588848833 reproduced every primary
+quote counter. Both workers exited zero, without asynchronous errors.
+Review with the newer schedule checks passed. The independent Windows
+assessment returned only host. No owner-host claim.
+
+- Market collection covered 900/900 slots in 1,800 seconds. Maximum
+  observation interval 2.089 seconds, collection 101.257 ms, wake delay
+  5.582 ms, shadow write 219.552 ms, post-collection work 219.772 ms.
+  No missing slot. All 12 drills passed. Verified 26,786 BTCUSDT events
+  and 18,453 ETHUSDT events with the required archive continuity.
+- All 900 observations had usable AUD quotes. Kraken provided 827
+  (91.89%) and Independent Reserve 73. Of the 73 primary misses, 54 were
+  stale with heartbeats and no new published or sampled-out update.
+  Three lacked a sample and 16 were retries. Ten of 13 missing-quote
+  sequences returned on the same subscription. Three involved retries.
+  The longest sequence spanned 14 observed polls.
+- 897 aligned trades (821 Kraken and 76 CoinJar), three symbol or
+  alignment misses, no disagreements and no midpoints. All 20 matched
+  trades arrived by stream first. The 95th percentile stream age was
+  154 ms. The isolated comparison supported 184 trade-backed polls and
+  zero additional polls. All 920 injected faults were rejected. The
+  audit checked 1,825 subsequent samples with zero violations. Fifteen
+  potential follow-ups were beyond the data.
+- The parallel [Kraken comparison](M3_KRAKEN_OBSERVATION.md) overlapped
+  part of this run and included one no-progress reconnect with available
+  same-venue observations elsewhere. No operational policy changed.
+- Paper validation and separate read-only ledger replay passed. 180 fills
+  and no holdings after pause 61 and rollback 121. AUD 50 to 46.14029420,
+  fees 3.23875895400, elapsed 1,800.187 seconds and maximum lag 0.100
+  seconds rounded up. Ledger 413,696 bytes. Paper and market CPU 0.889
+  and 115.45 seconds, peak resident memory 60,817,408 and 137,977,856
+  bytes. Peak temporary market database 31,510,528 bytes. This synthetic
+  exercise is separate from the public feeds.

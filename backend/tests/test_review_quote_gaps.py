@@ -166,3 +166,156 @@ def test_claimed_return_requires_publication_and_retry_needs_new_ack(tmp_path):
         run(tmp_path, poll(0), poll(1, "stale"), poll(2))
     with pytest.raises(ValueError):
         run(tmp_path, poll(0), poll(1, "retry", retries=1), poll(2, retries=1, published=2))
+
+
+def paired_capture(tmp_path, *, variant="", start=1_800_000_000_000_000_000):
+    from zlib import crc32
+
+    from scripts.kraken_capture import BOOK, PAIR, SUBSCRIBE
+
+    rows = [dict(stage="start", recorded_ns=start - 1, evidence={"seconds": 60})]
+
+    def frame(ms, msg, wall=None):
+        rows.append(
+            dict(
+                stage="frame",
+                recorded_ns=start + (ms if wall is None else wall) * 1_000_000,
+                evidence=dict(elapsed_ns=ms * 1_000_000, raw=json.dumps(msg)),
+            )
+        )
+
+    for sub in [SUBSCRIBE, BOOK]:
+        frame(0, dict(method="subscribe", result={**sub, "symbol": PAIR}, success=True))
+    tick = dict(
+        symbol=PAIR, timestamp="2027-01-15T08:00:02Z", bid=1.5, ask=1.501, bid_qty=1, ask_qty=2
+    )
+    frame(1800, dict(channel="ticker", type="snapshot", data=[tick]))
+    book = dict(
+        symbol=PAIR,
+        timestamp=tick["timestamp"],
+        bids=[dict(price=1.5, qty=1)],
+        asks=[dict(price=1.501, qty=2)],
+        checksum=crc32(b"15012151") + int(variant == "bad_checksum"),
+    )
+    # One clock can appear early. Both must precede the cutoff.
+    frame(
+        1800 if variant == "early_elapsed" else 2000,
+        dict(channel="book", type="snapshot", data=[book]),
+        1800 if variant == "early_wall" else 2000,
+    )
+    if variant == "ambiguous":
+        frame(2300, dict(channel="ticker", type="update", data=[dict(tick, bid_qty=3)]))
+    for second in [10, 20, 30, 40, 50]:
+        frame(second * 1000, dict(channel="heartbeat"))
+    if variant != "partial":
+        rows.append(
+            dict(
+                stage="final",
+                recorded_ns=start + 60_000_000_000,
+                evidence={"frames": len(rows) - 1, "elapsed_ns": 60_000_000_000},
+            )
+        )
+    path = tmp_path / "capture.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    return path
+
+
+def observed_gaps(tmp_path, *, early=False):
+    polls = [poll(slot, "retry", retries=1) for slot in (1, 2, 8, 9)]
+    for row in polls:
+        row["recorded_ns"] = row["evidence"]["aud"]["observed_ms"] * 1_000_000 - int(early)
+    run(tmp_path, *polls)
+    return tmp_path / "shadow.jsonl"
+
+
+@pytest.mark.parametrize("variant", ["early_elapsed", "early_wall", ""])
+def test_same_host_probe_never_credits_a_frame_on_the_boundary(tmp_path, variant):
+    from scripts.review_kraken_overlap import review as overlap
+
+    result = overlap(observed_gaps(tmp_path), paired_capture(tmp_path, variant=variant))
+    assert result["observation_only"] and result["venues"] == 1 and not result["market_passed"]
+    assert [w["guard_ms"] for w in result["windows"]] == [0, 250, 1000]
+    for window in result["windows"]:
+        assert window["availability"] == {"neither": 2, "probe_only": 2}
+        assert window["probe_only_slots"] == [2, 8]
+        assert window["probe_only_states"] == {"retry": 2}
+        assert window["probe_only_phases"] == {"backoff": 2}
+        assert window["observed"] == 4  # No credit for unobserved slots.
+    assert "bid" not in json.dumps(result)
+
+
+def test_ambiguous_size_and_expired_quotes_do_not_count(tmp_path):
+    from scripts.review_kraken_overlap import review as overlap
+
+    result = overlap(observed_gaps(tmp_path), paired_capture(tmp_path, variant="ambiguous"))
+    for window in result["windows"]:
+        assert window["probe_only_slots"] == []
+        assert window["probe_status"] == {"missing": 2, "ambiguous": 2}
+
+
+@pytest.mark.parametrize("fault", ["bad_checksum", "partial", "early", "no_overlap"])
+def test_overlap_rejects_untrustworthy_or_disjoint_logs(tmp_path, fault):
+    from scripts.review_kraken_overlap import review as overlap
+
+    start = 1_800_000_000_000_000_000 + (100_000_000_000 if fault == "no_overlap" else 0)
+    with pytest.raises((ValueError, FeedError)):
+        overlap(
+            observed_gaps(tmp_path, early=fault == "early"),
+            paired_capture(tmp_path, variant=fault, start=start),
+        )
+
+
+@pytest.mark.parametrize("finish_offset_ms", [-500, -200])
+def test_guarded_overlap_stops_at_earlier_wall_end(tmp_path, finish_offset_ms):
+    from scripts.review_kraken_overlap import review as overlap
+
+    capture = paired_capture(tmp_path)
+    rows = [json.loads(r) for r in capture.read_text().splitlines()]
+    end = rows[-1]["recorded_ns"] + finish_offset_ms * 1_000_000
+    rows[-1]["recorded_ns"] = end
+    # A guarded lookback can make the evaluation run before the end is known.
+    rows.insert(-1, json.loads(json.dumps(rows[-2])))
+    rows[-1]["evidence"]["frames"] += 1
+    rows[-2]["recorded_ns"] = end - 20_000_000
+    rows[-2]["evidence"]["elapsed_ns"] = 59_800_000_000
+    capture.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    first, outside = poll(1, "retry"), poll(29, "retry")
+    outside["evidence"]["aud"]["observed_ms"] = 1_800_000_059_800
+    for item in [first, outside]:
+        item["recorded_ns"] = item["evidence"]["aud"]["observed_ms"] * 1_000_000
+    run(tmp_path, first, outside)
+    result = overlap(tmp_path / "shadow.jsonl", capture)
+    assert all(w["observed"] == 1 for w in result["windows"])
+    run(tmp_path, outside)
+    with pytest.raises(ValueError):
+        overlap(tmp_path / "shadow.jsonl", capture)
+
+
+def test_guard_checks_exchange_clock_and_poll_age():
+    from types import SimpleNamespace
+
+    from app.market_data.aud_quote import AudQuote
+    from scripts.review_kraken_overlap import matching_pair
+
+    quote = AudQuote(10_100, 10_000, "1.5", "1.501", "2", "1")
+    data = SimpleNamespace(
+        ticker=quote, book=SimpleNamespace(quote=quote), changed_size=False, changed_at_event=False
+    )
+    assert matching_pair(data, 10_500, 10_000) == "missing"
+    assert matching_pair(data, 10_500, 10_250) == "matched"
+    assert matching_pair(data, 25_001, 24_001) == "missing"
+
+
+def test_reported_fresh_price_expired_by_read_time_gets_no_overlap_credit(tmp_path):
+    from scripts.review_kraken_overlap import review as overlap
+
+    sample = poll(2)
+    aud = sample["evidence"]["aud"]
+    aud["quote"]["event_ms"] -= 90_000
+    aud["quote"]["received_ms"] -= 90_000
+    sample["recorded_ns"] = aud["observed_ms"] * 1_000_000
+    run(tmp_path, sample)
+    result = overlap(tmp_path / "shadow.jsonl", paired_capture(tmp_path))
+    for window in result["windows"]:
+        assert window["availability"] == {"active_expired_at_read": 1}
+        assert window["probe_only_slots"] == []
