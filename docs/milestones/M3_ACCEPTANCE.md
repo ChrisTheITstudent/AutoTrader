@@ -651,3 +651,68 @@ heartbeats, a no-progress retry, a backup timeout, an expired snapshot,
 separate recoveries and a disagreement. Both variants pass with and
 without a reference trade. Recent activity in the same venue does not
 extend the lifetime of a quote. No feed, retry or qualification rule changed.
+
+### Windows owner evidence on PR #37 and timing follow-up
+
+The supplied Windows Python 3.12.2 summary for main
+61744b7c879c869f49b8e7286534f0a96d090678 passed the existing aggregate
+requirements. Summary SHA-256 as received in the pasted attachment
+b7943b7ed1913196874088ebd26e443d5522e95ca6ae9a9c8460e3420e06b72c.
+Reapplied assess, validate_paper and quote checks, and reconciled the
+checkpoint totals. Both workers, the controls and the owner runner
+exited zero. No asynchronous errors were reported. The owner runner
+compared its journal with the final result locally. Only the summary
+was supplied for this review, so the raw ledger and journal could not
+be independently replayed here.
+
+- Paper completed 180 decisions and fills over 1,800.391 seconds,
+  maximum start lag 0.25 seconds. Pause at 61 and rollback at 121.
+  AUD 50 to 46.14029420, flat, with fees of 3.23875895400 included in
+  the realised loss of 3.85970580. This synthetic cost exercise gives
+  no estimate of returns from a trading strategy.
+- Market collection lasted 1,800 seconds with 897 of 900 slots observed
+  (99.67%). The market_missed_slots review flag is justified. Maximum
+  collection 2.609 seconds and maximum observation interval 4.578 seconds.
+  All 12 reference drills and both archive checks passed. No unrepaired
+  trade gaps or final candle gap flag. This run cannot establish continuous
+  Windows sampling.
+- Usable quotes at 897 of 897 observed polls. Kraken was fresh on 841
+  (93.76%). Independent Reserve covered the other 56. Kraken misses
+  comprised 41 stale, 10 retry, four awaiting an update and one missing
+  sample. Twelve sequences, longest 15 polls. Two misses coincided with a
+  fresh sampled-out frame. Its eligibility is unknown. No disagreement.
+- 885 of 897 aligned trade conversions (98.66%), all Kraken. Minutes
+  10 to 15 had 138 of 150 (92%), three midpoints and nine unavailable.
+  The report separates nine symbol availability or alignment failures
+  from three polls without any fresh trade. The gap closed. Checkpoint
+  boundaries and elapsed-time buckets differ. Neither identifies the exact
+  skipped slots. All 21 matched trades arrived via the stream first.
+  Negative median stream age (-38 ms) warrants clock review before
+  interpreting one-way delay.
+- Paper and market peak working sets were 69,890,048 and 119,492,608
+  bytes. CPU times were 1.9375 and 696.02 seconds. Ledger 413,696 bytes,
+  peak temporary market database 26,133,024 bytes. These process metrics
+  do not establish total host headroom or identify the slow phase.
+
+### Reading poll_timing on subsequent runs
+
+The final market result adds local elapsed times in milliseconds for the
+six status reads including decoding, reference drills, total collection,
+database file scan, optional journal and shadow writes, and work after
+collection. Timings use the monotonic clock. Maxima can belong to different
+polls. Collection and post-collection totals include substeps, so do not
+sum all fields. The phase names identify where a delay was observed.
+They cannot establish an exchange outage or explain the earlier run.
+
+Slot numbers start at zero. skipped_after_work counts slots passed by the
+scheduler after the preceding work. skipped_at_wake counts additional slots
+lost when the next wake was observed late. Their sum should equal
+missed_slots. Inspect the first eight gap groups for previous_ms, previous
+and next slot numbers and wake_lag_ms. A terminal group has no resumed
+slot. omitted_missed_slots counts additional skipped slots without detail.
+No extra market queries or per-poll file writes. Existing safety, sampling
+and acceptance criteria are unchanged.
+
+M3 remains open. Review these timings on a new Windows interval, check
+clock synchronisation and compare weak and adverse market intervals before
+requesting closure. Keep the earlier failed and interrupted evidence.

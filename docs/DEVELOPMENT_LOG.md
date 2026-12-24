@@ -361,3 +361,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   build passed. One existing Starlette deprecation warning. Windows guide
   setup has not been tested on the owner PC. M3 remains open. No changes
   to execution, learning, starting capital, pricing or risk controls.
+
+## 2026-12-24 (Brisbane) - Windows evidence and sampling delays
+
+- Rechecked the Windows owner summary pinned to PR #37. The aggregate
+  pass includes three missed market slots. Recorded quote coverage, the
+  weaker trade window, process metrics and evidence limitations in
+  M3_ACCEPTANCE.md. No raw owner data committed.
+- Added bounded timing diagnostics to the final market result. A fake
+  clock exercises slow status reads, work overruns, delayed starts,
+  terminal gaps, the diagnostic cap and the safety request order.
+- Ruff and strict mypy passed. 503 backend tests passed with the existing
+  Starlette deprecation warning. No new Windows or public-data run claimed.
+  M3 remains open with unchanged safety and paper-only constraints.

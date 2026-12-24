@@ -25,9 +25,10 @@ from app.market_data.models import FeedError
 from scripts.aud_evidence import AudEvidence, Journal
 from scripts.quote_evidence import QuoteEvidence
 from scripts.reference_drill import Exercises
+from scripts.soak_timing import PollTiming
 
 
-def poll_slots(started: float, seconds: int) -> Iterator[int]:
+def poll_slots(started: float, seconds: int, timing: PollTiming | None = None) -> Iterator[int]:
     """Schedule poll starts every two seconds. Skip missed slots without backfilling."""
     end = started + seconds
     slot = 0
@@ -38,9 +39,15 @@ def poll_slots(started: float, seconds: int) -> Iterator[int]:
             time.sleep(deadline - now)
             now = time.monotonic()
         if now >= end:
+            if timing is not None:
+                total = (seconds + 1) // 2
+                timing.wake(min(slot, total), total, now - deadline, terminal=True)
             return
         # A delayed wake belongs to the current slot, never to a past slot.
-        slot = int((now - started) // 2)
+        actual = int((now - started) // 2)
+        if timing is not None:
+            timing.wake(slot, actual, now - deadline)
+        slot = actual
         yield slot
         slot += 1
         # A slow collection must not cause an immediate catch-up burst.
@@ -51,24 +58,35 @@ def poll_slots(started: float, seconds: int) -> Iterator[int]:
 
 def collect(
     client: TestClient, exercises: Exercises | None = None, started: float = 0,
+    timing: PollTiming | None = None,
 ) -> dict[str, Any]:
-    status = client.get("/api/status").json()
+    def read(phase: str, path: str) -> dict[str, Any]:
+        before = time.monotonic()
+        data: dict[str, Any] = client.get(path).json()
+        if timing is not None:
+            timing.measure(phase, time.monotonic() - before)
+        return data
+
+    status = read("safety", "/api/status")
     if (
         status["mode"] != "paper" or status["live_execution_enabled"]
         or status["paper_execution_enabled"] or status["learning_enabled"]
     ):
         raise RuntimeError("Execution safeguard failed")
-    candles = client.get("/api/market-data/status").json()
-    micro = client.get("/api/market-data/micro/status").json()
-    depth = client.get("/api/market-data/depth/status").json()
-    aud = client.get("/api/market-data/aud/status").json()
+    candles = read("candles", "/api/market-data/status")
+    micro = read("micro", "/api/market-data/micro/status")
+    depth = read("depth", "/api/market-data/depth/status")
+    aud = read("aud", "/api/market-data/aud/status")
     aud["observed_ms"] = time.time_ns() // 1_000_000
-    reference = client.get("/api/market-data/reference/status").json()
+    reference = read("reference", "/api/market-data/reference/status")
     if reference["execution_data_available_from_fallback"]:
         raise RuntimeError("Reference execution safeguard failed")
     if exercises is not None:
+        before = time.monotonic()
         exercises.sample(reference, time.time_ns() // 1_000_000,
                          int((time.monotonic() - started) * 1000))
+        if timing is not None:
+            timing.measure("drills", time.monotonic() - before)
     return {
         "reference": bool(reference["reference_available"]),
         "secondary_ready": bool(reference["redundancy_ready"]),
@@ -292,19 +310,23 @@ def main() -> int:
             quotes = QuoteEvidence()
             peak_db_bytes = 0
             max_collection_seconds = 0.0
-            for slot in poll_slots(started, args.seconds):
+            timing = PollTiming()
+            for slot in poll_slots(started, args.seconds, timing):
                 poll_start = time.monotonic()
-                latest = collect(client, exercises, started)
+                latest = collect(client, exercises, started, timing)
                 sampled_at = time.monotonic()
+                timing.measure("collection", sampled_at - poll_start)
                 max_collection_seconds = max(max_collection_seconds, sampled_at - poll_start)
                 max_interval = max(max_interval, sampled_at - last_poll)
                 last_poll = sampled_at
                 polls += 1
                 elapsed_ms = int((sampled_at - started) * 1000)
                 if shadow:
+                    before = time.monotonic()
                     shadow.write("poll", {
                         "slot": slot, "trade": latest["aud_trade"], "aud": latest["aud_status"],
                     })
+                    timing.measure("shadow_write", time.monotonic() - before)
                 quotes.sample(latest["aud_status"], slot)
                 evidence.sample(latest.pop("aud_status"), latest["aud_trade"], elapsed_ms)
                 bucket = min(int((sampled_at-started)//300), (args.seconds-1)//300)
@@ -332,8 +354,11 @@ def main() -> int:
                     healthy[name] += int(latest[name])
                     streak[name] = 0 if latest[name] else streak[name] + 1
                     longest[name] = max(longest[name], streak[name])
+                before = time.monotonic()
                 peak_db_bytes = max(peak_db_bytes, temporary_db_bytes(Path(tmp)))
+                timing.measure("db_file_scan", time.monotonic() - before)
                 if journal and elapsed_ms >= next_save * 1000:
+                    before = time.monotonic()
                     journal.write("partial", {
                         "missed_slots": slot + 1 - polls,
                         "elapsed_ms": elapsed_ms, "healthy_polls": healthy,
@@ -347,6 +372,7 @@ def main() -> int:
                         "aud_conflict_counts": dict(conflicts),
                         "aud_conflict_samples": conflict_samples,
                     })
+                    timing.measure("journal_write", time.monotonic() - before)
                     next_save = (elapsed_ms // 60000 + 1) * 60
                 if sampled_at - started >= checkpoint:
                     print(json.dumps({
@@ -358,6 +384,7 @@ def main() -> int:
                                    for row in period.values()],
                     }), file=sys.stderr, flush=True)
                     checkpoint += 300
+                timing.measure("post_collection", time.monotonic() - sampled_at)
             elapsed = time.monotonic() - started
             pct = {name: round(count / polls * 100, 2) for name, count in healthy.items()}
             passed = warmed and all(healthy[name] * 100 >= 95 * polls for name in components)
@@ -391,6 +418,7 @@ def main() -> int:
                 "sampling_coverage_passed": sampling_ok,
                 "scheduled_polls": (args.seconds + 1) // 2,
                 "missed_slots": (args.seconds + 1) // 2 - polls,
+                "poll_timing": timing.report(),
                 "max_collection_seconds": round(max_collection_seconds, 3),
                 "max_poll_interval_seconds": round(max_interval, 3),
                 "longest_unhealthy_streak_polls": longest,
