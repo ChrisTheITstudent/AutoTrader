@@ -1,0 +1,13 @@
+{
+  "format": "autotrader.paper.realized.v1",
+  "start_ms": 1800000000010,
+  "end_ms": 1800001790303,
+  "realized_aud": {
+    "minute": "-0.12865686",
+    "hour": null,
+    "week": null
+  },
+  "pace_aud": null,
+  "open_inventory": false,
+  "synthetic_cost_drill": true
+}
