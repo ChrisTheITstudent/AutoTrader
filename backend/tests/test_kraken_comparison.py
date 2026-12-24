@@ -214,3 +214,74 @@ def test_receipt_clock_drift_cannot_hide_monotonic_timeout(tmp_path):
     rows[7]["evidence"]["elapsed_ns"] = 28 * NS + 1
     with pytest.raises(ValueError):
         review(save(tmp_path, rows))
+
+
+def spacing_fixture():
+    from scripts.review_kraken import Comparison
+
+    c = Comparison()
+    items = list(frames())
+    for _, msg in items[:4]:
+        c.frame(json.loads(json.dumps(msg), parse_float=Decimal), T // 1_000_000)
+    tick = json.loads(json.dumps(items[2][1]), parse_float=Decimal)
+    tick["type"] = "update"
+    tick["data"][0]["timestamp"] = "2027-01-15T08:00:01.500Z"
+    return c, tick, T // 1_000_000
+
+
+def test_receipt_spacing_separates_skipped_frames_from_missed_polls():
+    c, tick, base = spacing_fixture()
+    c.frame(tick, base + 1500)
+    assert c.sampled_out == 1
+    c.sample(base + 15000)
+    c.sample(base + 15001)
+    c.sample(base + 16501)
+    assert c.spacing == {"both": 1, "unspaced_only": 1, "neither": 1}
+    assert c.additional == {"book_absent": 1}
+    c, tick, base = spacing_fixture()
+    c.frame(tick, base + 2000)
+    c.sample(base + 16000)
+    assert c.sampled_out == 0 and c.spacing == {"both": 1}
+
+
+def test_repeated_size_corrections_do_not_grant_age_or_change_prior_samples():
+    c, tick, base = spacing_fixture()
+    c.frame(tick, base + 1500)
+    c.sample(base + 15001)
+    for size in (3, 4, 1):
+        tick["data"][0]["bid_qty"] = size
+        c.frame(tick, base + 15002)
+    c.sample(base + 15500)
+    assert c.size_conflicts == 1 and c.conflict_groups == 0
+    assert c.additional == {"book_absent": 1, "ambiguous_stamp": 1}
+    c.sample(base + 16501)
+    assert c.spacing["neither"] == 1
+
+
+@pytest.mark.parametrize(
+    ("bid", "qty", "expected"),
+    [("1.5", "1", "same_prices_and_sizes"), ("1.5", "3", "size_differs"),
+     ("1.499", "1", "price_differs")],
+)
+def test_spacing_evidence_compares_both_prices_and_sizes(bid, qty, expected):
+    from app.market_data.aud_quote import AudQuote
+
+    c, tick, base = spacing_fixture()
+    c.frame(tick, base + 1500)
+    c.book.quote = AudQuote(base + 1500, base + 1500, bid, "1.501", qty, "2")
+    c.sample(base + 16000)
+    assert c.additional == {expected: 1}
+    tick["data"][0]["timestamp"] = "2027-01-15T08:00:16Z"
+    tick["data"][0]["ask"] = Decimal("1.55")
+    c.frame(tick, base + 16001)
+    c.sample(base + 16002)
+    assert c.spacing["neither"] == 1 and c.spaced is None
+
+
+def test_future_dated_event_does_not_invalidate_measured_spacing_totals():
+    c, tick, base = spacing_fixture()
+    tick["data"][0]["timestamp"] = "2027-01-15T08:00:04Z"
+    c.frame(tick, base + 1500)
+    c.sample(base + 2000)
+    assert c.spacing == {"spaced_only": 1}
+    assert not c.additional

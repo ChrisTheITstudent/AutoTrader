@@ -104,3 +104,57 @@ two channels as independent liquidity.
 After the fixed-reader run, review was tightened to reject monotonic
 frame gaps over 12 seconds even if the wall clock drifts. Both original
 journals reproduced the same counts under that additional check.
+
+## Locate stale intervals and estimate sampling effects offline
+
+Run these commands from the backend environment. The first takes a
+completed per-poll AUD shadow journal. The second expects a different file
+containing simultaneous ticker and order book frames from kraken_capture.
+
+```powershell
+python -m scripts.review_quote_gaps logs/shadow/soak-EXAMPLE.jsonl
+python -m scripts.review_kraken logs/kraken-shadow/soak-EXAMPLE.jsonl
+```
+
+The [Kraken ticker](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ticker)
+subscription uses the best bid and offer change trigger.
+[Heartbeats](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/heartbeat)
+tell us about the connection. They never refresh the quote. The gap
+review classifies consecutive missing or stale Kraken quotes, checks
+exchange and receipt expiry at the time of reading, and compares frame
+counters only across adjacent observations. A missing slot breaks a
+sequence. A fresh quote can still be vetoed. Price selection is unchanged.
+
+Eight completed journals parsed. The interrupted one failed review.
+Journal 1798072642740773442 had 14 primary gaps. Ten recovered on the
+same subscription, three involved a retry, and one reached the final
+sample. All 64 stale polls saw heartbeat progress without a new published
+or sampled-out frame. Sixty exceeded both age checks and four exceeded
+only exchange age. The evidence cannot prove why no new quote arrived.
+For older journals without frame counters, no retry observed does not
+establish a continuous subscription.
+
+### Two-second receipt filter
+
+The replay compares the first eligible message per exchange millisecond
+against the same stream with the existing two-second receipt filter.
+Both comparisons keep the original exchange time, local receipt time,
+freshness and spread checks. Replay withholds future-dated observations.
+The filter is isolated from database delays, retries and provider
+disagreements, so this measures a sampling effect, not production uptime.
+
+| Journal | Polls | Fresh in both | Neither fresh | Fresh only without spacing | Suppressed frames | Same-ms size conflicts |
+|---|---:|---:|---:|---:|---:|---:|
+| 1798071125385586744 | 600 | 506 | 93 | 1 | 429 | 19 |
+| 1798072372780596708 | 900 | 829 | 68 | 3 | 635 | 88 |
+
+No spaced-only polls occurred in these two captures. Four additional
+observations matched both best prices and displayed sizes on Kraken's
+checksum-validated book at the time. The channels share one venue. In
+these captures, ignoring spacing gained only 4 of 1,500 observations.
+Neither approach supplied fresh data at 161 polls. The count of skipped
+frames by itself would substantially overstate the possible benefit.
+
+Keep active sampling, same-time handling, independent checks and all
+thresholds unchanged. Do not credit a late correction to an earlier
+sample or use this analysis for orders or earnings projections.
