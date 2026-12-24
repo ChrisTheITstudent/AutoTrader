@@ -342,7 +342,10 @@ def test_kraken_gap_evidence_separates_veto_backup_and_slot_loss(tmp_path):
         path.write_text("".join(json.dumps(row) + "\n" for row in data))
 
     write(rows)
-    assert replay(path) == {
+    summary = replay(path)
+    overlap = summary.pop("overlap")
+    assert overlap["neither_fresh"] == overlap["backup_only_vetoed"] == 0
+    assert summary == {
         "polls": 5, "fresh": 2, "fresh_but_vetoed": 1, "backup_selected": 3,
         "misses_by_state": {"stale": 1, "retry": 2}, "gap_sequences": 2,
         "longest_gap_polls": 2, "trailing_gap_polls": 2, "instrumented_polls": 5,

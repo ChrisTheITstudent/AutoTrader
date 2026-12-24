@@ -59,6 +59,32 @@ def delta(current: Row, previous: Row) -> Row:
     return diff
 
 
+def verify_overlap(evidence: Row, current: Row) -> None:
+    """Partition every unavailable quote into absence or a veto, exactly once."""
+    data = evidence["overlap"]
+    returns = data["first_return"]
+    require(isinstance(returns, dict))
+    require(set(returns) <= {"kraken_spot", "independent_reserve", "vetoed"})
+    for key in (
+        "backup_only_vetoed", "neither_fresh", "trade_aligned_during_absence",
+        "backup_read_timeout_during_absence", "sequences", "longest_polls",
+        "trailing_polls", "interrupted",
+    ):
+        require(type(data[key]) is int and data[key] >= 0)
+    require(all(type(n) is int and n > 0 for n in returns.values()))
+    absent = data["neither_fresh"]
+    vetoes = data["backup_only_vetoed"] + evidence["fresh_but_vetoed"]
+    require(current["polls"] == current["quote_usable"] + vetoes + absent)
+    require(data["backup_only_vetoed"] + current["quote_backup"] <= current["book_fresh"])
+    require(absent <= current["polls"] - current["book_fresh"])
+    require(data["trade_aligned_during_absence"] <= min(absent, current["aud_trade"]))
+    require(data["backup_read_timeout_during_absence"] <= absent)
+    require(data["trailing_polls"] <= data["longest_polls"] <= absent)
+    require(bool(absent) == bool(data["longest_polls"]) == bool(data["sequences"]))
+    closed = sum(returns.values()) + data["interrupted"]
+    require(closed + int(data["trailing_polls"] > 0) == data["sequences"] <= absent)
+
+
 def verify_quotes(row: Row, current: Row, final: bool) -> None:
     """Cross-check instrumentation against the separate poll and retry counts."""
     evidence = row["kraken_quote_evidence"]
@@ -85,6 +111,8 @@ def verify_quotes(row: Row, current: Row, final: bool) -> None:
     require(evidence["fresh_but_vetoed"] == current["aud_quote"] - current["quote_primary"])
     require(evidence["backup_selected"] == current["quote_backup"])
     require(0 <= evidence["misses_with_fresh_sampled_out_frame"] <= sum(misses.values()))
+    if "overlap" in evidence:
+        verify_overlap(evidence, current)
 
 
 def review(rows: list[Row]) -> Row:
@@ -110,6 +138,8 @@ def review(rows: list[Row]) -> Row:
         current = counts(row, final)
         require(("kraken_quote_evidence" in row) == ("kraken_quote_evidence" in report))
         if "kraken_quote_evidence" in row:
+            require(("overlap" in row["kraken_quote_evidence"]) ==
+                    ("overlap" in report["kraken_quote_evidence"]))
             verify_quotes(row, current, final)
         delta(current, previous)
         previous = current

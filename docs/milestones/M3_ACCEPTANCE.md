@@ -621,3 +621,33 @@ review the current Windows host before requesting milestone closure.
 The [isolated Kraken study](M3_KRAKEN_OBSERVATION.md) found a price
 ordering issue and no extra coverage from the same venue's book.
 No active qualification, risk limit, trading or learning changes.
+
+### 24 December 2026 - Simultaneous quote outages and recovery
+
+The new overlap section of kraken_quote_evidence separates a missing
+quote from a fresh quote rejected on disagreement. Count each scheduled
+observation actually collected exactly once as usable, primary fresh
+but vetoed, backup alone fresh but vetoed, or neither fresh. If no
+source is fresh, count the poll as an absence even if trades disagree.
+Fresh trade conversions never receive quote credit. A skipped slot
+breaks a sequence. The first subsequent observation of a fresh source
+is classified by the selected source or as vetoed, with no claim about
+the exact recovery time between polls.
+
+Offline replay of eight completed shadow journals reproduced these cases.
+The interrupted capture remained ineligible.
+
+| Journal | Primary fresh vetoes | Backup-only vetoes | Neither fresh | Longest absence in polls |
+|---|---:|---:|---:|---:|
+| 1798006107329654103 | 124 | 7 | 0 | 0 |
+| 1798012696115000935 | 0 | 0 | 7 | 4 |
+| 1798072642740773442 | 0 | 0 | 4 | 4 |
+
+In the last two rows all 11 absence polls still had an aligned trade and
+a backup read timeout reported. The later interval returned to Independent
+Reserve at slot 872 and Kraken at 875. Coincidence does not prove causality.
+The offline test drives both workers and real SQLite through expiry,
+heartbeats, a no-progress retry, a backup timeout, an expired snapshot,
+separate recoveries and a disagreement. Both variants pass with and
+without a reference trade. Recent activity in the same venue does not
+extend the lifetime of a quote. No feed, retry or qualification rule changed.
