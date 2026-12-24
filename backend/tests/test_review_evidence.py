@@ -104,3 +104,28 @@ def test_cli_separates_failures_from_incomplete(tmp_path, monkeypatch):
     rows[-1]["evidence"]["operational_passed"] = True
     path.write_text("\n".join(map(json.dumps, rows)))
     assert audit.main() == 0
+
+
+def test_reconcile_quote_diagnostics_with_independent_totals():
+    rows = journal()
+    for m, record in enumerate(rows[1:], 1):
+        row = record["evidence"]
+        row["kraken_quote_evidence"] = dict(
+            polls=30 * m, instrumented_polls=30 * m, fresh=29 * m, fresh_but_vetoed=0,
+            gap_sequences=m, longest_gap_polls=1, trailing_gap_polls=0,
+            backup_selected=m, misses_by_state={"stale": m}, misses_with_fresh_sampled_out_frame=0,
+        )
+        meta = row if m < 30 else row.setdefault("final_quality_counters", {})
+        meta["quote_diagnostics"] = {"retry_causes": {"no_progress": 1}}
+        meta["quote_recovery"] = {"retries": 1}
+    assert audit.review(rows)["polls"] == 900
+    meta["quote_recovery"]["retries"] = 2
+    with pytest.raises(ValueError):
+        audit.review(rows)
+    meta["quote_recovery"]["retries"] = 1
+    rows[8]["evidence"]["kraken_quote_evidence"]["misses_by_state"]["stale"] += 1
+    with pytest.raises(ValueError):
+        audit.review(rows)
+    del rows[8]["evidence"]["kraken_quote_evidence"]
+    with pytest.raises(ValueError):
+        audit.review(rows)

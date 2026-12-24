@@ -137,8 +137,19 @@ def test_owner_environment(monkeypatch, tmp_path):
     assert owner_m3.launch("market", tmp_path) == 0
 
 
-@pytest.mark.parametrize("fatal", [False, True])
-def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, monkeypatch, fatal):
+@pytest.mark.parametrize(
+    "fatal,missed,fresh,expected",
+    [
+        (False, 0, 1, []),
+        (True, 0, 1, []),
+        (False, 1, 1, ["market_missed_slots"]),
+        (False, 0, 0, ["kraken_aud_quote_absent_5m"]),
+        (False, 1, 0, ["market_missed_slots", "kraken_aud_quote_absent_5m"]),
+    ],
+)
+def test_owner_flags_without_changing_aggregate_gate(
+    clock, tmp_path, monkeypatch, fatal, missed, fresh, expected,
+):
     from scripts import owner_m3
 
     monkeypatch.setattr(owner_m3, "BACKEND", tmp_path)
@@ -146,7 +157,10 @@ def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, m
     monkeypatch.setattr(owner_m3, "sys", SimpleNamespace(version_info=(3, 12)))
     monkeypatch.setattr(owner_m3, "revision", lambda: "b" * 40)
     monkeypatch.setattr(owner_m3, "assess", lambda market: [])
-    monkeypatch.setattr(owner_m3, "review", lambda rows: {"reported_operational_pass": True})
+    windows = [
+        {"aud_quote": fresh if i in (1, 5) else 150, "quote_primary": 0} for i in range(6)
+    ]
+    monkeypatch.setattr(owner_m3, "review", lambda rows: {"windows": windows})
 
     def fake(name, folder):
         diagnostic = b"Exception in callback private" if fatal and name == "market" else b""
@@ -159,7 +173,9 @@ def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, m
                 "aud_disagreement_polls": 2,
                 "aud_evidence": {"gap_open": True},
                 "healthy_polls": {"aud_trade": 855},
-                "polls": 900,
+                "polls": 900 - missed,
+                "scheduled_polls": 900,
+                "missed_slots": missed,
             }
             (folder / "market.out").write_text(json.dumps(market))
             (folder.parent / "soak-test.jsonl").write_text(json.dumps({"evidence": market}))
@@ -169,9 +185,11 @@ def test_owner_flags_open_gap_without_changing_aggregate_gate(clock, tmp_path, m
     assert owner_m3.execute("b" * 40) == int(fatal)
     [report] = tmp_path.glob("logs/m3-*/report.json")
     result = json.loads(report.read_text())
-    assert result["review_flags"] == [
-        "aud_provider_disagreement", "aud_gap_open_at_end", "aud_trade_at_minimum",
-    ]
+    flags = ["aud_provider_disagreement", "aud_gap_open_at_end"]
+    if not missed:
+        flags.append("aud_trade_at_minimum")
+    assert result["review_flags"] == flags + expected
+    assert result["passed"] is (not fatal)
     assert ("market_async_error" in result["failures"]) == fatal
     assert "private" not in report.read_text()
 

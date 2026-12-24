@@ -480,3 +480,43 @@ All 30 usable quotes came from backups, with 30 fresh trade polls.
 This induced timing check cannot count as endurance evidence. Retain
 the independent source requirement and investigate primary quote
 availability over a longer unmodified run before closure.
+
+### 2026-12-24 - Kraken quote reliability investigation
+
+Use the existing market soak with --journal and optional --shadow-journal.
+The status API adds quote_diagnostics for the current worker lifetime.
+Frame counters include warmup, duplicate event timestamps, successful
+publications, validated frames omitted by the two-second sampler,
+acknowledgements and heartbeats. Retry causes distinguish no advancing
+quote in 30 seconds from read timeout, connection, validation and
+storage failures. The last reason and delay persist after recovery.
+No heartbeat or omitted frame renews a quote. Cancellation clears the
+sample and marks the worker stopped even during retry sleep.
+
+Each measured checkpoint and final report includes kraken_quote_evidence.
+Misses are grouped by state. A missing sample during close can occur
+while the worker still reports observing. A skipped frame within both
+age limits is counted for diagnosis only. This says nothing about
+whether it could have passed persistence and disagreement checks.
+Consecutive gap counts break on missing slots. Journal review reconciles
+these totals against independent health and retry counts. Old journals
+remain readable. The Windows summary flags missing polls and reviewed
+five-minute checkpoint groups with zero raw Kraken freshness. Inspect
+flags manually even after aggregate success. No new numerical gate.
+
+From backend, replay a completed private shadow journal offline with
+`python -m scripts.quote_evidence PATH`. Incomplete evidence is rejected.
+Old journals report null for the unmeasured skipped-frame statistic.
+
+| Shadow journal ID | Polls | Raw fresh | Fresh vetoed | Stale | No sample | Awaiting update | Retry |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1798006107329654103 | 1800 | 1708 | 124 | 86 | 1 | 0 | 5 |
+| 1798012696115000935 | 1800 | 1713 | 0 | 74 | 2 | 1 | 10 |
+| 1798070183378119137 | 30 | 0 | 0 | 0 | 0 | 19 | 11 |
+
+Each row covers its own interval with no missed slots. The final row is
+the earlier induced cutoff exercise. The incomplete 1797965510545978074
+journal was rejected. The two longer captures mostly lost freshness
+while an older sample remained present. Recovering a socket cannot
+restore those seconds retroactively. A fresh vetoed quote is included
+in raw freshness and excluded from usable coverage.

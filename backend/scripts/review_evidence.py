@@ -59,6 +59,34 @@ def delta(current: Row, previous: Row) -> Row:
     return diff
 
 
+def verify_quotes(row: Row, current: Row, final: bool) -> None:
+    """Cross-check instrumentation against the separate poll and retry counts."""
+    evidence = row["kraken_quote_evidence"]
+    meta = row["final_quality_counters"] if final else row
+    diag = meta["quote_diagnostics"]
+    retry = meta["quote_recovery"]["retries"]
+    causes = diag["retry_causes"]
+    misses = evidence["misses_by_state"]
+    require(isinstance(misses, dict) and isinstance(causes, dict))
+    require(all(type(n) is int and n >= 0 for n in (*misses.values(), *causes.values(), retry)))
+    for key in (
+        "polls", "instrumented_polls", "fresh", "fresh_but_vetoed", "backup_selected",
+        "gap_sequences", "longest_gap_polls", "trailing_gap_polls",
+        "misses_with_fresh_sampled_out_frame",
+    ):
+        require(type(evidence[key]) is int and evidence[key] >= 0)
+    missing = sum(misses.values())
+    require(evidence["trailing_gap_polls"] <= evidence["longest_gap_polls"] <= missing)
+    require(evidence["gap_sequences"] <= missing)
+    require(bool(missing) == bool(evidence["gap_sequences"]) == bool(evidence["longest_gap_polls"]))
+    require(sum(causes.values()) == retry)
+    require(evidence["polls"] == evidence["instrumented_polls"] == current["polls"])
+    require(evidence["fresh"] == current["aud_quote"] == current["polls"] - sum(misses.values()))
+    require(evidence["fresh_but_vetoed"] == current["aud_quote"] - current["quote_primary"])
+    require(evidence["backup_selected"] == current["quote_backup"])
+    require(0 <= evidence["misses_with_fresh_sampled_out_frame"] <= sum(misses.values()))
+
+
 def review(rows: list[Row]) -> Row:
     require(rows[0]["stage"] == "start" and rows[-1]["stage"] == "final")
     start = rows[0]["evidence"]
@@ -80,6 +108,9 @@ def review(rows: list[Row]) -> Row:
         if not final:
             require(minute * 60000 <= row["elapsed_ms"] < (minute + 1) * 60000)
         current = counts(row, final)
+        require(("kraken_quote_evidence" in row) == ("kraken_quote_evidence" in report))
+        if "kraken_quote_evidence" in row:
+            verify_quotes(row, current, final)
         delta(current, previous)
         previous = current
         if minute % 5 == 0:

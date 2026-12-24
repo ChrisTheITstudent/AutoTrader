@@ -317,3 +317,44 @@ def test_gap_followups_exclude_trade_backed_targets(tmp_path):
     result = audit(path)
     assert result["gap_outcomes"] == {"supported": 2, "missing_book": 1}
     assert result["supported_gap_next_poll"] == {"retained": 1, "lost_support": 1, "pending": 0}
+
+
+def test_kraken_gap_evidence_separates_veto_backup_and_slot_loss(tmp_path):
+    from scripts.quote_evidence import replay
+
+    path = tmp_path / "shadow.jsonl"
+    rows = [{"stage": "start", "evidence": {"seconds": 60}}]
+    for slot in (0, 1, 2, 4, 5):
+        aud = status(slot)
+        aud.update(quote_source=PRIMARY, quote_diagnostics={"skipped_fresh": False})
+        if slot == 1:
+            aud.update(basis="disagreement", quote_source=None, quote_usable=False)
+        if slot >= 2:
+            aud.update(quote_source=IR, quote_fresh=False)
+            if slot == 2:
+                aud.update(quote_diagnostics={"skipped_fresh": True})
+            else:
+                aud.update(quote_state="retry", quote=None)
+        rows.append({"stage": "poll", "evidence": {"slot": slot, "trade": False, "aud": aud}})
+    rows.append({"stage": "final", "evidence": {"polls": 5, "trade": 0, "market_passed": False}})
+
+    def write(data):
+        path.write_text("".join(json.dumps(row) + "\n" for row in data))
+
+    write(rows)
+    assert replay(path) == {
+        "polls": 5, "fresh": 2, "fresh_but_vetoed": 1, "backup_selected": 3,
+        "misses_by_state": {"stale": 1, "retry": 2}, "gap_sequences": 2,
+        "longest_gap_polls": 2, "trailing_gap_polls": 2, "instrumented_polls": 5,
+        "misses_with_fresh_sampled_out_frame": 1, "missed_slots": 25,
+    }
+    del rows[1]["evidence"]["aud"]["quote_diagnostics"]
+    write(rows)
+    assert replay(path)["misses_with_fresh_sampled_out_frame"] is None
+    write(rows[:-1])
+    with pytest.raises(ValueError):
+        replay(path)
+    rows[3]["evidence"]["aud"]["quote_source"] = PRIMARY
+    write(rows)
+    with pytest.raises(ValueError):
+        replay(path)

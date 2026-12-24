@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal, localcontext
@@ -13,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
 from websockets.asyncio.client import ClientConnection
+from websockets.exceptions import WebSocketException
 
 from app.db import MarketAudQuote, record_event
 from app.market_data.models import FeedError, decimal_text, integer, numeric_text
@@ -134,6 +136,44 @@ class QuoteFeed:
         self.expired_snapshots = 0
         self.recovered_snapshots = 0
         self.retries = 0
+        self.phase = "idle"
+        self.frames: Counter[str] = Counter()
+        self.retry_causes: Counter[str] = Counter()
+        self.last_retry: str | None = None
+        self.last_delay = 0
+        self._skipped: AudQuote | None = None
+
+    def diagnostics(self, current: int) -> dict[str, Any]:
+        """No prices or raw errors. A skipped frame is never a replacement quote."""
+        return {
+            "phase": self.phase,
+            "frames": dict(self.frames),
+            "retry_causes": dict(self.retry_causes),
+            "last_retry": self.last_retry,
+            "last_delay_s": self.last_delay,
+            "skipped_fresh": bool(
+                self.phase == "receiving" and self._skipped and self._skipped.fresh(current)
+            ),
+        }
+
+    def retry_cause(self, exc: Exception) -> str:
+        if self.phase == "saving":
+            return "storage"
+        if isinstance(exc, FeedError):
+            if exc.reason == "quote_stream_stalled":
+                return "no_progress"
+            if exc.reason == "quote_expired_during_save":
+                return "expired_during_save"
+            if exc.reason == "venue_offline":
+                return "offline"
+            if exc.reason == "subscription_rejected":
+                return "subscription"
+            return "invalid_frame"
+        if isinstance(exc, TimeoutError):
+            return "read_timeout" if self.phase == "receiving" else "connection_timeout"
+        if isinstance(exc, (ValueError, TypeError, AttributeError, IndexError, KeyError)):
+            return "invalid_frame"
+        return "connection" if isinstance(exc, (OSError, WebSocketException)) else "other"
 
     async def audit(self, state: str, **details: Any) -> None:
         self.state = state
@@ -151,11 +191,13 @@ class QuoteFeed:
             finally:
                 # Invalidate before the socket close handshake can block.
                 self.quote = None
+                self._skipped = None
 
     async def receive(self, ws: ClientConnection) -> None:
         await ws.send(
             json.dumps({"method": "subscribe", "params": {**SUBSCRIBE, "symbol": [PAIR]}})
         )
+        self.phase = "receiving"
         ready = False
         first = True
         waiting = False
@@ -181,9 +223,11 @@ class QuoteFeed:
                     or not {**SUBSCRIBE, "symbol": PAIR}.items() <= msg["result"].items()
                 ):
                     raise FeedError("subscription_rejected")
+                self.frames["ack"] += 1
                 ready = True
                 continue
             if msg.get("channel") == "heartbeat":
+                self.frames["heartbeat"] += 1
                 continue
             if not ready:
                 raise FeedError("unconfirmed_quote")
@@ -205,6 +249,7 @@ class QuoteFeed:
             if sample.event_ms < self.last_event:
                 raise FeedError("regressed_quote")
             if sample.event_ms == self.last_event:
+                self.frames["duplicate"] += 1
                 continue
             deadline = asyncio.get_running_loop().time() + 30
             self.last_event = sample.event_ms
@@ -213,10 +258,16 @@ class QuoteFeed:
                 and self.quote.fresh(sample.received_ms)
                 and sample.received_ms - self.quote.received_ms < 2000
             ):
+                self.frames["sampled_out"] += 1
+                self._skipped = sample
                 continue
+            self._skipped = None
+            self.phase = "saving"
             await asyncio.to_thread(save_quote, self.engine, sample)
+            self.phase = "receiving"
             if not sample.fresh(now_ms()):
                 raise FeedError("quote_expired_during_save")
+            self.frames["published"] += 1
             self.quote = sample
             if waiting:
                 self.recovered_snapshots += 1
@@ -225,20 +276,27 @@ class QuoteFeed:
                 await self.audit("observing", event_ms=sample.event_ms)
 
     async def run(self) -> None:
+        if not self.enabled:
+            return
         delay = 5
-        while self.enabled:
-            try:
-                await self.stream()
-            except asyncio.CancelledError:
-                self.quote = None
-                self.state = "stopped"
-                raise
-            except Exception as exc:
-                if self.state == "observing":
-                    delay = 5
-                self.quote = None
-                reason = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
-                self.retries += 1
-                await self.audit("retry", reason=reason, delay=delay)
-                await asyncio.sleep(delay)
-                delay = min(120, delay * 2)
+        try:
+            while self.enabled:
+                self.phase = "connecting"
+                try:
+                    await self.stream()
+                except Exception as exc:
+                    if self.state == "observing":
+                        delay = 5
+                    self.quote = self._skipped = None
+                    reason = exc.reason if isinstance(exc, FeedError) else type(exc).__name__
+                    self.retries += 1
+                    self.last_retry = self.retry_cause(exc)
+                    self.retry_causes[self.last_retry] += 1
+                    self.last_delay = delay
+                    self.phase = "backoff"
+                    await self.audit("retry", reason=reason, delay=delay)
+                    await asyncio.sleep(delay)
+                    delay = min(120, delay * 2)
+        finally:
+            self.quote = self._skipped = None
+            self.phase = self.state = "stopped"

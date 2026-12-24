@@ -307,3 +307,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   warning. Reproduced the cutoff with SQLite and segmented replay across
   an hour. Confirmed delayed visibility, genuine missing minutes, clock
   jump rejection and no wait outside the boundary. M3 remains open.
+
+## 2026-12-24 (Brisbane) - Kraken quote diagnostics and shutdown
+
+- Track bounded failure categories and the last retry delay, clear state
+  on shutdown during backoff, and distinguish unselected fresh quotes,
+  stale quotes, sampled-out frames and reconnect gaps. No sampling change.
+- Add offline shadow analysis, independent journal counter checks and
+  Windows review flags. Replayed seven completed journals and rejected
+  an interrupted one. See M3_ACCEPTANCE for the two one-hour intervals.
+- Ruff, strict mypy and 455 tests passed on the staged backend in an
+  isolated checkout. One existing Starlette warning. Windows not rerun.
+  No changes to cost, schema, execution, provider selection or limits.
+  M3 remains open.
