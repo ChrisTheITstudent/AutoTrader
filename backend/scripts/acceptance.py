@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from scripts.sampling_evidence import verify_schedule
+
 BACKEND = Path(__file__).resolve().parents[1]
 SYMBOLS = {"BTCUSDT", "ETHUSDT"}
 REQUIRED = ("candles", "micro", "depth", "aud", "aud_trade", "reference", "secondary_ready")
@@ -78,13 +80,22 @@ def coherent_aud_evidence(report: dict[str, Any]) -> bool:
     )
 
 
-def assess(report: dict[str, Any]) -> list[str]:
+def assess(report: dict[str, Any], *, require_timing: bool = False) -> list[str]:
     """Check raw counts and archive evidence independently of the summary booleans."""
     reasons: list[str] = []
     if report["system"] != "Windows" or not report["python"].startswith("3.12."):
         reasons.append("host")
-    if report["requested_seconds"] != 1800 or report["elapsed_seconds"] < 1800:
+    elapsed = report["elapsed_seconds"]
+    if (
+        report["requested_seconds"] != 1800
+        or type(elapsed) not in (int, float)
+        or not 1800 <= elapsed < 1860
+    ):
         reasons.append("duration")
+    try:
+        verify_schedule(report, require_timing=require_timing)
+    except ValueError:
+        reasons.append("sampling_evidence")
     if any(
         report[k] is not False
         for k in ("live_execution_enabled", "paper_execution_enabled", "learning_enabled")

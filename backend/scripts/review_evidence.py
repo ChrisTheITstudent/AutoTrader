@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.acceptance import REQUIRED, assess
+from scripts.sampling_evidence import verify_checkpoint, verify_schedule
 
 Row = dict[str, Any]
 FIELDS = (
@@ -122,10 +123,13 @@ def review(rows: list[Row]) -> Row:
     seconds = report["requested_seconds"]
     require(type(seconds) is int and seconds in (1800, 3600))
     require(start["requested_seconds"] == seconds and start["system"] == report["system"])
+    require(type(report["elapsed_seconds"]) in (int, float))
     require(seconds <= report["elapsed_seconds"] < seconds + 60)
+    verify_schedule(report)
     require(len(rows) == seconds // 60 + 1)
     require(type(report["operational_passed"]) is bool)
     previous: Row = {}
+    skipped = 0
     checkpoint: Row = {}
     windows = []
     for minute, record in enumerate(rows[1:], 1):
@@ -133,9 +137,11 @@ def review(rows: list[Row]) -> Row:
         require(record["stage"] == ("final" if final else "partial"))
         require(record["recorded_ns"] > rows[minute - 1]["recorded_ns"])
         row = record["evidence"]
-        if not final:
-            require(minute * 60000 <= row["elapsed_ms"] < (minute + 1) * 60000)
         current = counts(row, final)
+        if not final:
+            require(type(row["elapsed_ms"]) is int)
+            require(minute * 60000 <= row["elapsed_ms"] < (minute + 1) * 60000)
+            skipped = verify_checkpoint(row, report, current["polls"], skipped)
         require(("kraken_quote_evidence" in row) == ("kraken_quote_evidence" in report))
         if "kraken_quote_evidence" in row:
             require(("overlap" in row["kraken_quote_evidence"]) ==

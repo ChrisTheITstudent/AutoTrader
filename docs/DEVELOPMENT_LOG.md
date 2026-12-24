@@ -401,3 +401,17 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   between samples. Ruff and strict mypy passed. Existing Starlette
   deprecation warning. The concurrent Linux run uses the earlier #40
   revision. New Windows timing evidence and M3 sign-off remain outstanding.
+
+## 2026-12-24 (Brisbane) - Verify sampling reports and journal boundaries
+
+- Rejected contradictory schedule totals, invalid durations and impossible
+  gaps. Reconcile partial missed-slot counts with the final report. Require
+  timing for the current Windows runner and retain compatible older evidence.
+- A late final read previously could create a second entry for the duration
+  boundary. Only the final record can own that boundary now. Earlier missing
+  checkpoints remain errors.
+- The earlier Windows report still passes historical review and cannot
+  supply the missing phase evidence. Tests rejected edits to its cadence,
+  duration and timing. Ruff, strict mypy and 561 backend tests passed,
+  with one existing Starlette warning. No changes to market eligibility,
+  risk controls, trading or learning. No new Windows run claimed.

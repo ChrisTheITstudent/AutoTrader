@@ -160,7 +160,7 @@ def execute(expected: str) -> int:
         failures.extend(validate_paper(paper))
         market = parse((folder / "market.out").read_bytes())
         result["market"] = market
-        failures.extend(assess(market))
+        failures.extend(assess(market, require_timing=True))
         result["review_flags"] = []
         if market.get("aud_disagreement_polls", 0):
             result["review_flags"].append("aud_provider_disagreement")

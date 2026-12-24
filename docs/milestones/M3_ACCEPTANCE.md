@@ -722,3 +722,21 @@ deadline when deriving a slot. In offline testing, subtracting 0.1 from
 4.1 rounded just below four seconds and assigned an on-time sample to
 slot 1 twice. The corrected assignment is slot 2. A late wake still skips
 past slots. No prior run has been credited with extra observations.
+
+### Consistency checks for Windows sampling evidence
+
+The current Windows runner requires poll_timing and reconciles the slot
+totals with the two-second schedule, the per-minute checkpoints, the
+recorded gaps and the number omitted from the detailed list. Timing
+durations must be finite and nonnegative. Phase measurements must fit
+their parent intervals and maxima. Wake delays and slot numbers must be
+consistent. The existing journal duration bound applies to the final
+assessment as well. A final read crossing the duration boundary cannot
+add an extra partial checkpoint at the same boundary.
+
+Historical summaries with no timing data retain their original status
+when their supplied fields are consistent. Missing attribution remains
+unknown. The #37 summary still passes historical assessment with three
+missed observations. It cannot stand in for evidence from a newly
+instrumented run. The existing aggregate availability gates and missed
+slot review flag are unchanged.

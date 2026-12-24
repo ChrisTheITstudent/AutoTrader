@@ -156,7 +156,12 @@ def test_owner_flags_without_changing_aggregate_gate(
     monkeypatch.setattr(owner_m3, "platform", SimpleNamespace(system=lambda: "Windows"))
     monkeypatch.setattr(owner_m3, "sys", SimpleNamespace(version_info=(3, 12)))
     monkeypatch.setattr(owner_m3, "revision", lambda: "b" * 40)
-    monkeypatch.setattr(owner_m3, "assess", lambda market: [])
+
+    def assess(market, *, require_timing):
+        assert require_timing is True
+        return []
+
+    monkeypatch.setattr(owner_m3, "assess", assess)
     windows = [
         {"aud_quote": fresh if i in (1, 5) else 150, "quote_primary": 0} for i in range(6)
     ]
