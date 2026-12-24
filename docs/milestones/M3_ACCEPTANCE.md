@@ -740,3 +740,19 @@ unknown. The #37 summary still passes historical assessment with three
 missed observations. It cannot stand in for evidence from a newly
 instrumented run. The existing aggregate availability gates and missed
 slot review flag are unchanged.
+
+### What appears on the Windows screen
+
+While the two checks run, the controller reports elapsed minutes and
+which tasks it is still waiting for about every five minutes. This timer
+includes startup and final checks. A progress message only means the
+controller is waiting. Leave the PC awake until the report is ready.
+There are no additional price requests or reads of active evidence files.
+
+The final console summary separates scheduled checks, actual observations,
+usable quotes, source selection and matching trades. For example, 897
+usable quotes in 897 observations can coexist with three missed checks
+out of 900. A quote shows available prices. A trade is a completed
+exchange. A report with missing checks cannot prove uninterrupted coverage.
+The summary distinguishes work overruns from late starts without guessing
+a cause. The machine-readable report remains the record for review.

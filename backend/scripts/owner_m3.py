@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.acceptance import BACKEND, assess, revision
+from scripts.owner_progress import explain, wait_for_workers
 from scripts.review_evidence import parse, review
 
 
@@ -148,7 +149,7 @@ def execute(expected: str) -> int:
     previous = set(folder.parent.glob("soak-*.jsonl"))
     with ThreadPoolExecutor(max_workers=2) as pool:
         jobs = {name: pool.submit(launch, name, folder) for name in ("paper", "market")}
-        exits = {name: job.result() for name, job in jobs.items()}
+        exits = wait_for_workers(jobs)
     failures = [name + "_exit" for name, code in exits.items() if code]
     result: dict[str, Any] = dict(commit=expected, exits=exits, failures=failures)
     try:
@@ -199,6 +200,8 @@ def execute(expected: str) -> int:
     with path.open("x", encoding="utf8") as stream:
         json.dump(result, stream, indent=2)
     print(f"Report {path}", flush=True)
+    for line in explain(result):
+        print(line, flush=True)
     if result.get("review_flags"):
         print("Review required: " + ", ".join(result["review_flags"]))
     print("Failed checks " + ", ".join(failures) if failures else "Owner checks passed")
