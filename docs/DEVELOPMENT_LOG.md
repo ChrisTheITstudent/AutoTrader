@@ -441,3 +441,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   strict mypy and 586 backend tests passed with one existing Starlette
   warning. Native Windows launch remains unverified for this revision.
   M3 remains open and paper-only.
+
+## 2026-12-24 (Brisbane) - Align parallel Kraken observations
+
+- Completed the #40 Linux run with all 900 slots observed. Replayed
+  journal, paper ledger, simultaneous connection and isolated fault
+  evidence. Independent Reserve covered 73 primary quote misses.
+- Added a read-only same-host comparison with three time cutoffs. All
+  three identified the same six retry and two stale observations. No
+  price output, source promotion, execution or safety changes.
+- Reviewed two clock edge cases. Exclude observations outside either
+  capture end and separately classify reported fresh quotes that expired
+  by receipt. The real overlap counts were unchanged after both fixes.
+- Ruff and strict mypy passed. 598 backend tests passed with the existing
+  Starlette warning. Windows sampling remains unverified for the new
+  implementation. A separate run on #44 is tracked independently.

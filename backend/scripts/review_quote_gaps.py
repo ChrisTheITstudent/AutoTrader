@@ -3,7 +3,7 @@
 import argparse
 import json
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
@@ -99,7 +99,7 @@ def ending(before: Sample | None, after: Sample | None, terminal: bool) -> str:
     return "same_subscription"
 
 
-def review(path: Path) -> Row:
+def review(path: Path, *, on_poll: Callable[[Sample, Row], None] | None = None) -> Row:
     evidence = QuoteEvidence()
     samples: list[Sample] = []
 
@@ -110,6 +110,8 @@ def review(path: Path) -> Row:
                 aud, slot = data["aud"], data["slot"]
                 evidence.sample(aud, slot)
                 samples.append(read(slot, aud, samples[-1] if samples else None))
+                if on_poll is not None:
+                    on_poll(samples[-1], row)
             yield row
 
     summary = compare(observe())
