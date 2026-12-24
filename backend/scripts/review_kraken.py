@@ -34,6 +34,10 @@ def same_prices(a: AudQuote, b: AudQuote) -> bool:
     return Decimal(a.bid) == Decimal(b.bid) and Decimal(a.ask) == Decimal(b.ask)
 
 
+def same_sizes(a: AudQuote, b: AudQuote) -> bool:
+    return Decimal(a.bid_qty) == Decimal(b.bid_qty) and Decimal(a.ask_qty) == Decimal(b.ask_qty)
+
+
 def outcome(tick: AudQuote | None, book: AudQuote | None) -> str:
     if tick and book:
         return "both_same_prices" if same_prices(tick, book) else "both_different_prices"
@@ -47,6 +51,12 @@ class Comparison:
         self.ordered: AudQuote | None = None
         self.changed_at_event = False
         self.conflict_groups = 0
+        self.size_conflicts = 0
+        self.changed_size = False
+        self.spaced: AudQuote | None = None
+        self.sampled_out = 0
+        self.spacing: Counter[str] = Counter()
+        self.additional: Counter[str] = Counter()
         self.ticker_event = -1
         self.wide_tickers = 0
         self.acks: set[str] = set()
@@ -78,7 +88,7 @@ class Comparison:
                 except WideQuote as exc:
                     require(exc.event_ms >= self.ticker_event)
                     self.ticker_event = exc.event_ms
-                    self.ticker = self.ordered = None
+                    self.ticker = self.ordered = self.spaced = None
                     self.wide_tickers += 1
                 except ExpiredQuote:
                     require(snapshot)
@@ -87,13 +97,25 @@ class Comparison:
                     if q.event_ms > self.ticker_event:
                         self.ticker_event = q.event_ms
                         self.ticker = self.ordered = q
-                        self.changed_at_event = False
+                        self.changed_at_event = self.changed_size = False
+                        # Model the two-second receipt filter alone. There is no
+                        # storage or connection simulation in this offline replay.
+                        if (
+                            self.spaced and self.spaced.fresh(received)
+                            and received - self.spaced.received_ms < 2000
+                        ):
+                            self.sampled_out += 1
+                        else:
+                            self.spaced = q
                     elif self.ticker is not None:
                         # Same-millisecond messages can carry distinct prices. Only
                         # compare the latest one after it arrives, with no age credit.
                         if not self.changed_at_event and not same_prices(q, self.ticker):
                             self.conflict_groups += 1
                             self.changed_at_event = True
+                        if not self.changed_size and not same_sizes(q, self.ticker):
+                            self.size_conflicts += 1
+                            self.changed_size = True
                         self.ordered = q
         self.frames[channel] += 1
 
@@ -105,6 +127,27 @@ class Comparison:
         self.samples[outcome(tick, book)] += 1
         ordered = visible(self.ordered) if tick else None
         self.ordered_samples[outcome(ordered, book)] += 1
+        spaced = visible(self.spaced)
+        if spaced and tick:
+            self.spacing["both"] += 1
+        elif spaced:
+            self.spacing["spaced_only"] += 1
+        elif tick:
+            self.spacing["unspaced_only"] += 1
+            # Same-venue agreement is a diagnostic only. Count available
+            # information at this instant, never a later same-ms correction.
+            if self.changed_at_event or self.changed_size:
+                self.additional["ambiguous_stamp"] += 1
+            elif book is None:
+                self.additional["book_absent"] += 1
+            elif not same_prices(tick, book):
+                self.additional["price_differs"] += 1
+            elif not same_sizes(tick, book):
+                self.additional["size_differs"] += 1
+            else:
+                self.additional["same_prices_and_sizes"] += 1
+        else:
+            self.spacing["neither"] += 1
 
 
 def review(path: Path) -> Row:
@@ -154,7 +197,8 @@ def review(path: Path) -> Row:
             last = at
             frames += 1
     require(comparison.frames["book"] > 0 and comparison.frames["ticker"] > 0)
-    require(comparison.samples.total() == seconds // 2)
+    require(comparison.samples.total() == comparison.spacing.total() == seconds // 2)
+    require(comparison.additional.total() == comparison.spacing["unspaced_only"])
     return {
         "seconds": seconds,
         "polls": comparison.samples.total(),
@@ -162,6 +206,13 @@ def review(path: Path) -> Row:
         "outcomes": dict(comparison.samples),
         "last_arrival_outcomes": dict(comparison.ordered_samples),
         "same_ms_price_conflict_groups": comparison.conflict_groups,
+        "same_ms_size_conflict_groups": comparison.size_conflicts,
+        "receipt_spacing": {
+            "interval_ms": 2000,
+            "suppressed_frames": comparison.sampled_out,
+            "freshness": dict(comparison.spacing),
+            "unspaced_only_detail": dict(comparison.additional),
+        },
         "wide_ticker_frames": comparison.wide_tickers,
         "venues": 1,
         "observation_only": True,

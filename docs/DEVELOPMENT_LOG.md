@@ -415,3 +415,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   duration and timing. Ruff, strict mypy and 561 backend tests passed,
   with one existing Starlette warning. No changes to market eligibility,
   risk controls, trading or learning. No new Windows run claimed.
+
+## 2026-12-24 (Brisbane) - Isolate quote gaps from sampling effects
+
+- Added offline attribution of Kraken gap sequences and recovery with
+  unknown states for missing evidence. Extended paired replay to count
+  size conflicts and compare the two-second receipt filter against the
+  same unique ticker events without spacing. No new production path.
+- Eight completed shadow journals reviewed. The interrupted capture
+  remained ineligible. Historical ticker replay found four extra fresh
+  observations in 1,500 checks. See M3_KRAKEN_OBSERVATION.md.
+- Ruff, strict mypy and 580 backend tests passed. Existing Starlette
+  warning. No change to execution, risk policy, thresholds or market
+  qualification. M3 remains open.
