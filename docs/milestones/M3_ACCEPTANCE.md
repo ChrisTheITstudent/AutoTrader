@@ -404,3 +404,79 @@ The prior failed hour and this successful hour are separate evidence.
 - Keep M3 open. This run cannot show whether the earlier disagreement
   reflected executable depth. See [paired studies](M3_PAIRED_BOOKS.md).
   Preserve the earlier failure, the Windows pass and all existing limits.
+
+## Kraken REST recovery - 23 December 2026
+
+The earlier two-poll receipt gap followed a REST read timeout. The
+polling loop previously waited another 30 seconds after every timeout.
+With a ten-second read timeout, that can put 40 seconds between starts.
+
+After a successful REST acceptance, the first HTTP read timeout during
+fetch now credits elapsed time toward the 30-second interval, leaving
+at least five seconds after the timeout. This keeps request starts at
+least 30 seconds apart. There is no overlapping retry. Startup errors,
+subsequent timeouts, connect failures, validation errors and storage
+errors retain full waits. HTTP errors respect both Retry-After formats
+and existing floors before reading a body. Successful payloads are
+bounded to 256 KiB. Cancellation during sleep leaves the worker stopped.
+
+A failed request never updates a receipt. No change to the existing
+65-second receipt limit, 300-second trade lifetime, 15-second quote limit,
+25 bp spread limit or 100 bp disagreement veto. The receiver can still
+expire while awaiting a valid response. Recovery must not be assumed.
+
+### Isolated wall-clock check
+
+In a temporary SQLite database two successful public Kraken requests
+surrounded a deliberately injected ten-second read timeout. The third
+fetch began 30.004 seconds after the second began. The response supplied
+a fresh trade, the worker returned to observing and cancellation stopped
+the worker. This is one controlled incident. It cannot establish whether
+the previously observed network gap would have been avoided.
+
+### M3 decision
+
+The prior Windows test, completed Linux ledger runs, stop controls and
+rollback evidence stand for their recorded revisions. One hour of market
+evidence failed due to an actual spread between trades. The later passing
+hour contained no equivalent veto. The recovery change only addresses
+REST timing. Continue collecting adverse-market evidence with paired
+books and retain the earlier failure. The shadow study remains isolated.
+No provider promotion, strategy deployment or milestone closure.
+
+### 2026-12-24 - Archive cutoff investigation
+
+The five-minute Linux check failed despite 150/150 fresh AUD trade and
+usable quote polls. Both archives missed only the candle opening at
+1798017540000 ms. The old cutoff was 332 ms after its close, after
+collector shutdown. Publication timing is a plausible cause. That run
+remains failed because the missing observations cannot be reconstructed.
+
+The diagnostic now measures the cutoff with feeds running. During the
+first ten seconds of a UTC minute it allows collectors to run through
+second ten. Replay keeps actual receipt times and covers the extra
+arrivals without shifting the start or counting extra health polls.
+A backwards clock or crossing another minute during this wait aborts
+the check. The ten seconds are a bounded collection allowance, with no
+guarantee of delivery. Missing candles still fail archive quality.
+
+A two-minute Linux public smoke check passed both archives, 60/60
+usable quotes (one backup), 57/60 fresh AUD trades and 57/60 healthy
+candle polls. OKX was ready throughout and the separate Kraken
+redundancy indicator was 0/60. This run ended outside the drain
+interval and preceded the full-hour aggregate guard. It provides
+limited smoke evidence only. The trade result sits exactly at 95%.
+
+An initial induced-boundary harness moved only the archive clock past
+the next close. The measured cutoff was still in the preceding minute.
+Both symbols rejected the mismatched bounds as designed. This was an
+invalid test setup. A regression now explicitly checks this rejection.
+
+The corrected harness delayed the end of the polling loop after 30
+samples to reproduce a cutoff 333 ms after close. After 9667 ms of
+additional collection both archives had complete minutes and zero
+internal trade gaps. Overall FAIL. No Kraken AUD quote was archived.
+All 30 usable quotes came from backups, with 30 fresh trade polls.
+This induced timing check cannot count as endurance evidence. Retain
+the independent source requirement and investigate primary quote
+availability over a longer unmodified run before closure.

@@ -279,3 +279,54 @@ def test_endurance_split_checks_cross_segment_gaps(engine: Engine, tmp_path: Pat
     assert report["segments"][0]["end_ms"] == report["segments"][1]["start_ms"] == TS + 300000
     assert report["missing_internal_trade_ids"] == 1
     assert len(report["missing_open_ms"]) == 10
+
+
+def test_final_candle_drain_preserves_hour(engine, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from scripts import market_data_soak as soak
+
+    close = TS + 3_600_000
+    measured = close + 332
+    waits = []
+    fake = SimpleNamespace(time_ns=lambda: (close + 10_000) * 1_000_000, sleep=waits.append)
+    monkeypatch.setattr(soak, "time", fake)
+    start, end = soak.archive_bounds(TS, measured)
+    assert (start, end) == (TS + 332, close + 10_000)
+    assert waits == [9.668]
+    opened = close - 60_000
+    save_micro(engine, [trade(i, TS + i * 120_000) for i in range(1, 30)], [])
+    monkeypatch.setattr("app.market_data.storage.time.time_ns", lambda: (close + 2000) * 1_000_000)
+    save_closed(engine, [Candle(SYM, opened, close - 1, "1", "2", "1", "2", "1", "1", 2, True)])
+    before = soak.check_symbol(engine, tmp_path, SYM, start, measured)
+    (tmp_path / "after").mkdir()
+    after = soak.check_symbol(engine, tmp_path / "after", SYM, start, end, measured)
+    assert before["missing_open_ms"] == [*after["missing_open_ms"], opened]
+    assert after["expected_full_minutes"] == before["expected_full_minutes"] == 59
+    assert after["full_minutes_complete"] is False
+    assert after["segments"][-1]["end_ms"] == end
+    assert list(replay(capture(engine, SYM, opened, end), through_ms=measured)) == []
+
+
+def test_archive_cutoff_ignores_shutdown_and_rejects_clock_jumps(monkeypatch):
+    from types import SimpleNamespace
+
+    from scripts import market_data_soak as soak
+
+    waits = []
+    fake = SimpleNamespace(time_ns=lambda: TS * 1_000_000, sleep=waits.append)
+    monkeypatch.setattr(soak, "time", fake)
+    assert soak.archive_bounds(TS, TS + 119999) == (TS, TS + 119999)
+    assert not waits
+    with pytest.raises(ValueError):
+        soak.archive_bounds(TS, TS + 60000)
+    fake.time_ns = lambda: (TS + 120000) * 1_000_000
+    with pytest.raises(ValueError):
+        soak.archive_bounds(TS, TS + 60000)
+
+
+def test_reject_drain_across_an_extra_close(engine, tmp_path):
+    from scripts.market_data_soak import check_symbol
+
+    with pytest.raises(ValueError, match="changed required minutes"):
+        check_symbol(engine, tmp_path, SYM, TS, TS + 70000, TS + 59999)
