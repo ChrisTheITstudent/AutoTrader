@@ -520,3 +520,104 @@ journal was rejected. The two longer captures mostly lost freshness
 while an older sample remained present. Recovering a socket cannot
 restore those seconds retroactively. A fresh vetoed quote is included
 in raw freshness and excluded from usable coverage.
+
+## 2026-12-24 - Linux endurance and fault recovery
+
+These are separate runs on clean local trees matched to GitHub merges.
+They must not be stitched into one continuous hour. Each wall-clock pair
+runs a disposable public market worker with 250 ms depth sampling and a
+separate synthetic paper ledger. No orders use the observed market feed.
+All host checks retain their Windows requirement.
+
+### Baseline after PR #35
+
+Source tree 3499e82c7a037a402bb65c477e234c613d4fe0a4 corresponding to
+merge e4c7aac4b9bb1ffeb6668d97f906361f8e2d5ada. Journal 1798070792263451649
+matched the final market result exactly. Both worker exits were zero.
+The market operational result passed. Independent assess returned only
+host. No asynchronous callback errors. Both symbol archives passed
+including every required minute, both AUD quote sources and no internal
+trade ID gaps. The cutoff allowed 3,406 ms extra collection. Both symbols
+passed all six outage drills each.
+
+- 900/900 scheduled polls in 1,800 seconds. Maximum poll interval 2.072 s.
+  Usable AUD quotes 895 (99.44%), comprising Kraken 777 (86.33% of all
+  polls) and Independent Reserve 118. The longest raw Kraken gap was
+  24 polls. The longest combined gap was five polls, all in the fifth
+  checkpoint group. Backup books were fresh on 884 polls. The worker recorded four retries
+  and recovered one expired opening snapshot on the same connection.
+- 896 fresh aligned trade conversions, all Kraken. Four missed trade
+  conversions and four unhealthy candle polls. Zero disagreements.
+  All 25 matched trades arrived on the stream first. Stream age p95
+  was 141 ms. No conclusion about independent trade failover.
+- Paper validation passed with 180 fills and no open position. Starting
+  AUD 50, final AUD 46.14029420, fees AUD 3.23875895400. Planned pause at
+  61 and rollback at 121. Elapsed 1,800.128 s, maximum start lag 0.092 s
+  rounded up. Paper and market CPU 0.718 and 100.8 s respectively.
+  Peak resident sizes 60,993,536 and 134,623,232 bytes respectively.
+  Ledger 413,696 bytes. Peak temporary market SQLite 31,330,304 bytes.
+
+### Independent diagnostics exercise on the PR #36 worker
+
+A separate Linux process ran only the instrumented QuoteFeed with temporary
+SQLite for 1,500 seconds. Its 750 observations include startup. There were
+633 fresh samples and 117 misses (83 observing, 32 retry, two starting).
+Four no-progress retries and one connection timeout were recorded. Only
+one missed poll had a fresh sampled-out frame. This is an observation
+of a potential sampling loss, without proof it would have qualified.
+Cancellation cleared the worker. This exercise cannot count as a full
+market run or as corroboration from a different venue.
+
+### Accelerated cost checks after PR #36
+
+The 48 synthetic hours used three separate AUD 50 ledgers of 768
+decisions each. Each scenario paused, resumed and verified with no
+inventory. The 10 and 20 basis point fee settings per leg filled all
+768 decisions and finished at AUD 33.53192192 and 19.71321344.
+The 50 basis point scenario filled 342 and rejected 213 exposure-limit
+and 213 short-sale attempts, ending at AUD 18.05196911. These deliberate
+round trips measure accounting and cost sensitivity. They provide no strategy return estimate.
+
+### Instrumented endurance after PR #36
+
+Source tree 79a8b70e2b57ae943fe77316859dc9572d56fffc corresponding to
+merge 123fae576932298ac10e599d79ae52ddd5f9d457. Market journal
+1798072642678373628 matched the final JSON. Per-poll shadow journal
+1798072642740773442 reproduced every Kraken gap counter. Both worker
+exits were zero. No asynchronous callback errors. Independent assess
+returned only host. The market operational result, 12 drills, archive
+round trips and required minute and trade continuity checks passed.
+
+- 900/900 scheduled polls in 1,800 seconds. Maximum interval 2.108 s.
+  All 900 had fresh aligned AUD trade conversions. Kraken provided 888
+  and CoinJar provided 12 while the primary trade was ineligible.
+  No disagreements were observed. All 24 matched trades arrived on
+  stream first. Stream age p95 was 440 ms.
+- 896/900 usable quotes (99.56%). Kraken supplied 811 (90.11%) and
+  Independent Reserve 85. Of 89 Kraken misses, 64 were stale, one
+  lacked a sample, 17 were in retry and seven awaited an update.
+  The longest sequence was 19 polls. Three no-progress retries and
+  two expired snapshots with two same-connection recoveries were
+  recorded. No miss coincided with a still-fresh sampled-out frame.
+- Four consecutive missing usable quotes at zero-based slots 868-871
+  coincided with an Independent Reserve ReadTimeout and Kraken retry
+  or awaiting_update. All four still had a Kraken trade. A trade does
+  not fill a quote gap. The existing independent liquidity study
+  supported zero polls. Its reason counts were 552 no overlap, 237
+  time skew, 89 missing book, 18 combined spread and four unavailable.
+- Both control points (61 and 121), all 180 fills, fees AUD 3.23875895400,
+  flat inventory and AUD 46.14029420 ending cash reconciled. Ledger
+  413,696 bytes. Paper elapsed 1,800.203 s and maximum lag under 0.437 s.
+  CPU paper 0.829 s and market 112.43 s. Peak resident sizes 61,009,920
+  and 142,462,976 bytes. Peak market SQLite size 32,649,216 bytes.
+
+### Acceptance decision
+
+M3 remains open. Neither Linux interval updates the Windows evidence
+for PR #30. These runs demonstrated backup selection and recovery but
+did not reproduce the earlier disagreement. Investigate simultaneous
+timeouts and quote inactivity, compare adverse-market intervals, and
+review the current Windows host before requesting milestone closure.
+The [isolated Kraken study](M3_KRAKEN_OBSERVATION.md) found a price
+ordering issue and no extra coverage from the same venue's book.
+No active qualification, risk limit, trading or learning changes.

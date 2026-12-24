@@ -320,3 +320,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   isolated checkout. One existing Starlette warning. Windows not rerun.
   No changes to cost, schema, execution, provider selection or limits.
   M3 remains open.
+
+## 2026-12-24 (Brisbane) - Isolated Kraken book comparison and endurance
+
+- Added manual public-only paired capture and forward-only offline
+  replay with checksum verification. Kept observation code outside
+  the application. No price outputs, new dependencies or credentials.
+- Examined 20 minutes and then a separate 30-minute capture. The
+  last-arrival comparison improved same-venue price agreement without
+  extending quote lifetime. See M3_KRAKEN_OBSERVATION for limitations.
+- Recorded two separate uninterrupted Linux 30-minute market and paper
+  runs, a 25-minute quote worker exercise and 48-hour accelerated cost
+  scenarios in M3_ACCEPTANCE. No Windows rerun. No milestone closure.
+- Ruff and strict mypy passed. 491 local tests passed with the existing
+  Starlette warning. Replay rejected interrupted, corrupted, clock-skewed
+  and unconfirmed inputs. No changes to provider selection or execution.
