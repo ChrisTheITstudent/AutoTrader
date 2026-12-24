@@ -5,14 +5,14 @@
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
 | M2 | Market data infrastructure | Complete for BTCUSDT and ETHUSDT with indicative AUD. [Windows acceptance](M2_ACCEPTANCE.md) passed after #16 |
-| M3 | Paper trading engine | [In progress](M3.md) - [acceptance review](M3_ACCEPTANCE.md) Windows passed on #30, mixed one-hour results, dispute evidence pending |
+| M3 | Paper trading engine | [In progress](M3.md) - [acceptance review](M3_ACCEPTANCE.md) [Windows checks](M3_ACCEPTANCE.md#windows-owner-evidence-on-pr-37-and-timing-follow-up) passed on #37 with three missing observations. New Windows timing and adverse conditions remain under review. |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |
 | M6 | Backtesting engine | Not started |
 | M7 | Trading strategies and benchmarks | Not started |
 | M8 | Machine learning engine | Not started |
 | M9 | Autonomous optimisation | Not started |
-| M10 | Customisable dashboard | Not started (M1 minimal prototype only) |
+| M10 | Customisable dashboard | Not started. [Practice dashboard](../USER_GUIDE.md) and [profit reports](M3_PROFIT.md) available as previews. |
 | M11 | Reliability and security | Not started |
 | M12 | Multi-market expansion | Not started |
 | M13 | Extended autonomous paper trading | Not started |

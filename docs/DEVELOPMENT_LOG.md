@@ -456,3 +456,17 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff and strict mypy passed. 598 backend tests passed with the existing
   Starlette warning. Windows sampling remains unverified for the new
   implementation. A separate run on #44 is tracked independently.
+
+## 2026-12-24 (Brisbane) - Post-change operational review
+
+- Repeated the 30-minute public-market and isolated AUD 50 exercise on
+  Linux main after #44, without overlapping the previous market workers.
+  Both intervals collected 900/900 scheduled observations. Independent
+  Reserve covered all primary quote misses. Kraken reached 799/900
+  on the second interval. No claim of improved primary availability.
+- Checked final JSON against the journal, timing arithmetic, archive
+  continuity, callback diagnostics and the ledger in read-only mode.
+  Both worker exits were zero. The Windows assessment returned host.
+- Updated milestone tracking and the changelog. M3 remains open pending
+  Windows timing, sustained reliability and adverse-market evidence.
+  No milestone closure, risk adjustment, order integration or learning.

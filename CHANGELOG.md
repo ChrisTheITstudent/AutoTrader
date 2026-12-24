@@ -2,6 +2,11 @@
 
 ## M3 offline paper simulation (unreleased)
 
+- Add an illustrated Windows practice guide, a synthetic report and a plain-English owner check summary.
+- Report missed market observations separately from stale quotes and disagreement vetoes. Check timing totals against the schedule and journal.
+- Reuse isolated public Kraken clients. Avoid unnecessary depth sorting while retaining checks on every update.
+- Compare simultaneous Kraken connections, quote expiry and sampling effects in offline analysis only. No provider promotion.
+
 - Recheck fresh advancing wide backup books at normal cadence while rejecting their prices.
 - Handle cancelled WebSocket proxy opens, record AUD spread samples and detect Windows worker callback failures.
 

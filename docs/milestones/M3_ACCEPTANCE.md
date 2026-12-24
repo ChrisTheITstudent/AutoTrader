@@ -2,6 +2,22 @@
 
 M3 remains open. A successful owner report is evidence for one Windows host, revision and interval. No paper strategy, broker adapter, live execution or learning is activated.
 
+## Current decision on 24 December 2026
+
+**Keep M3 open.** Two separate [30-minute Linux checks](#24-december-2026---repeat-on-pr-44)
+observed every scheduled slot. Independent Reserve covered every Kraken
+quote gap. The next owner check must measure the revised sampling path
+on Windows. The previous pass on PR #37 had three missing observations.
+Preserve the prior adverse-market evidence. The
+[concurrent Kraken comparison](M3_KRAKEN_OBSERVATION.md#concurrent-connection-comparison-24-december-2026)
+is a one-venue diagnostic and cannot justify provider promotion.
+
+For a new Windows interval use the [owner procedure](#windows-verification-after-merge).
+Keep the device awake, avoid concurrent test runs and share only the
+summary. Review the slot counts even after an aggregate pass. Record
+any new interruptions, weak five-minute intervals and disagreements.
+The milestone still requires owner approval to close.
+
 | Check | Evidence or condition |
 |---|---|
 | Sustained pacing | 180 synthetic decisions at 10-second start intervals over 1,800 real seconds. Reject a missed slot. Require completion before 1,860 seconds. |
@@ -794,3 +810,57 @@ assessment returned only host. No owner-host claim.
   and 115.45 seconds, peak resident memory 60,817,408 and 137,977,856
   bytes. Peak temporary market database 31,510,528 bytes. This synthetic
   exercise is separate from the public feeds.
+
+### 24 December 2026 - Repeat on PR #44
+
+Linux main a65fb631c6f0a475022eff4204aa512ca5f65e14. Fresh source tree,
+temporary SQLite, public market and separate paced paper workers launched
+after both #40 workers had exited. Used the normal owner worker commands
+with the 250 ms depth target. The Windows platform guard remained intact.
+The separate controller observed both futures and emitted five-minute
+updates. This second run had no optional per-poll shadow writer.
+
+The final market JSON matched journal 1798079542674171447. Reconciled
+every checkpoint and the new timing evidence. Both workers exited zero
+with no asynchronous errors. The market operational checks, 12 drills and
+independent paper review passed. The separate Windows assessor returned
+only host. BTCUSDT (25,511 events) and ETHUSDT (17,155 events) archives
+replayed with complete internal minutes and trade IDs.
+
+| Measurement | PR #40 | PR #44 |
+|---|---:|---:|
+| Seconds sampled in this interval | 1,800 | 1,800 |
+| Actual / scheduled observations | 900 / 900 | 900 / 900 |
+| Usable AUD quotes | 900 | 900 |
+| Kraken quotes | 827 (91.89%) | 799 (88.78%) |
+| Independent Reserve selections | 73 | 101 |
+| Aligned AUD trades | 897 | 900 |
+| Longest interval between observations | 2.089 s | 2.065 s |
+| Maximum collection duration | 101.257 ms | 73.066 ms |
+| Maximum scheduler wake delay | 5.582 ms | 1.434 ms |
+| Market process CPU time | 115.45 s | 103.23 s |
+
+On #44, Kraken had 77 stale observations, 22 in retry and two with no
+sample. Fourteen gaps, longest 15 polls. Five misses coincided with a
+recent sampled-out frame of unknown eligibility. Independent Reserve
+covered all 101. The weakest checkpoint interval, minutes 20-25, had
+112 primary quotes and 38 backup selections. All 900 aligned trades were
+Kraken. No midpoint selection or disagreement. All 26 matched trades
+arrived first by stream, with 95th percentile stream age 156 ms.
+
+Separate synthetic exercise on #44, AUD 50 to AUD 46.14029420, 180
+fills and no open position. The committed ledger verified read-only,
+including the pause at 61 and rollback at 121. Fees AUD 3.23875895400.
+Elapsed 1,800.125 s and maximum start lag below 0.085 s. CPU 0.810 s.
+Ledger 413,696 bytes. Peak resident memory for paper and market was
+60,731,392 and 126,615,552 bytes. Peak temporary market database
+30,978,048 bytes.
+
+The intervals are separate. They do not prove an uninterrupted hour or
+a performance improvement on Windows. Market conditions, event volume
+and shadow writes differed. Lower processing times in the second run
+cannot establish a causal effect. Both passed the existing combined
+quote and trade thresholds. Neither established sustained primary-only
+coverage above 95%. Retain the archived adverse-market failure and the
+previous Windows review flag. No change to any source, risk threshold,
+learning or trading permission follows from this evidence.
