@@ -166,3 +166,28 @@ def test_exact_cadence_boundary_counts_real_polls(clock):
     assert seen == [0, 1, 2]
     assert result["gaps"] == [] and result["omitted_missed_slots"] == 0
     assert result["skipped_after_work"] == result["skipped_at_wake"] == 0
+
+
+@pytest.mark.parametrize("start", [0.1, 77.95, 8191.211])
+def test_fractional_clock_origin_never_repeats_a_slot(clock, start):
+    # For example (4.1 - 0.1) rounds below 4 even at the exact deadline.
+    timing = PollTiming()
+    clock.now = start
+    seen = []
+    for slot in soak.poll_slots(start, 1800, timing):
+        assert slot == len(seen)
+        assert clock.now >= start + 2 * slot
+        seen.append(slot)
+        clock.now += 0.021
+    assert len(seen) == 900
+    assert timing.report()["gaps"] == []
+
+
+def test_fractional_late_wake_assigns_actual_slot(clock):
+    clock.now = 0.1
+    timing = PollTiming()
+    slots = soak.poll_slots(0.1, 8, timing)
+    assert next(slots) == 0
+    clock.late = 2.0
+    assert list(slots) == [2, 3]
+    assert timing.report()["skipped_at_wake"] == 1

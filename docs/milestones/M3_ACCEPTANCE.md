@@ -716,3 +716,9 @@ and acceptance criteria are unchanged.
 M3 remains open. Review these timings on a new Windows interval, check
 clock synchronisation and compare weak and adverse market intervals before
 requesting closure. Keep the earlier failed and interrupted evidence.
+
+For fractional clock starts the scheduler now checks the actual absolute
+deadline when deriving a slot. In offline testing, subtracting 0.1 from
+4.1 rounded just below four seconds and assigned an on-time sample to
+slot 1 twice. The corrected assignment is slot 2. A late wake still skips
+past slots. No prior run has been credited with extra observations.

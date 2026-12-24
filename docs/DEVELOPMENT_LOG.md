@@ -374,3 +374,11 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff and strict mypy passed. 503 backend tests passed with the existing
   Starlette deprecation warning. No new Windows or public-data run claimed.
   M3 remains open with unchanged safety and paper-only constraints.
+- Additional simulation exposed an existing boundary error. A fractional
+  clock origin could assign a poll to the preceding slot because elapsed
+  seconds rounded down. Compare against absolute deadlines. After the fix
+  3,000 simulated schedules (243,390 scheduled slots including artificial
+  delays) preserved slot uniqueness, skip counts and identical scheduling
+  with and without instrumentation. Four new boundary cases bring the
+  full local suite to 507 passing tests. The Windows summary cannot
+  attribute its three missed slots to this issue.

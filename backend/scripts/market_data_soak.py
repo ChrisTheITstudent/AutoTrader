@@ -28,6 +28,16 @@ from scripts.reference_drill import Exercises
 from scripts.soak_timing import PollTiming
 
 
+def _slot_at(started: float, now: float) -> int:
+    """Match absolute deadlines even when subtraction rounds a boundary down."""
+    candidate = int((now - started) // 2)
+    if now < started + 2 * candidate:
+        return candidate - 1
+    if now >= started + 2 * (candidate + 1):
+        return candidate + 1
+    return candidate
+
+
 def poll_slots(started: float, seconds: int, timing: PollTiming | None = None) -> Iterator[int]:
     """Schedule poll starts every two seconds. Skip missed slots without backfilling."""
     end = started + seconds
@@ -44,7 +54,7 @@ def poll_slots(started: float, seconds: int, timing: PollTiming | None = None) -
                 timing.wake(min(slot, total), total, now - deadline, terminal=True)
             return
         # A delayed wake belongs to the current slot, never to a past slot.
-        actual = int((now - started) // 2)
+        actual = _slot_at(started, now)
         if timing is not None:
             timing.wake(slot, actual, now - deadline)
         slot = actual
@@ -53,7 +63,7 @@ def poll_slots(started: float, seconds: int, timing: PollTiming | None = None) -
         # A slow collection must not cause an immediate catch-up burst.
         now = time.monotonic()
         if started + 2 * slot < now:
-            slot = int((now - started) // 2) + 1
+            slot = _slot_at(started, now) + 1
 
 
 def collect(
