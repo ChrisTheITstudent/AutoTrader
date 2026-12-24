@@ -241,3 +241,83 @@ def test_expired_sample_does_not_block_replacement(quote_engine):
     with pytest.raises(FeedError, match="stop"):
         asyncio.run(feed.receive(Frames(ACK, message(), FeedError("stop"))))
     assert feed.quote.event_ms == TS
+
+
+def test_sampled_out_frame_never_refreshes_quote(quote_engine, monkeypatch):
+    service = AudReference(quote_engine, KrakenPublicAudSource(), True, True)
+    feed = service.quotes
+
+    def burst():
+        monkeypatch.setattr(aud_quote, "now_ms", lambda: TS + 1000)
+        return message(timestamp="2027-01-15T08:00:01Z", bid="1.499")
+
+    frames = Frames(ACK, message(), message(), burst, {"channel": "heartbeat"}, FeedError("end"))
+    with pytest.raises(FeedError, match="end"):
+        asyncio.run(feed.receive(frames))
+    row = service.snapshot([], TS + 15001)
+    assert row["quote_diagnostics"]["frames"] == {
+        "ack": 1, "published": 1, "duplicate": 1, "sampled_out": 1, "heartbeat": 1,
+    }
+    assert row["quote_diagnostics"]["skipped_fresh"]
+    assert row["quote"]["event_ms"] == TS
+    assert not row["quote_fresh"] and not row["quote_usable"] and row["quote_source"] is None
+    assert not feed.diagnostics(TS + 16001)["skipped_fresh"]
+
+
+def test_quote_retry_categories_and_shutdown_in_backoff(quote_engine, monkeypatch):
+    feed = QuoteFeed(quote_engine, True)
+    failures = iter([
+        ("connecting", TimeoutError()),
+        ("receiving", TimeoutError()),
+        ("receiving", FeedError("quote_stream_stalled")),
+        ("saving", RuntimeError("private")),
+        ("receiving", FeedError("invalid_quote_age")),
+    ])
+    delays = []
+
+    async def stream():
+        feed.phase, error = next(failures)
+        raise error
+
+    async def wait(seconds):
+        delays.append(seconds)
+        assert feed.state == "retry" and feed.phase == "backoff"
+        if len(delays) == 5:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr(feed, "stream", stream)
+    monkeypatch.setattr(asyncio, "sleep", wait)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(feed.run())
+    diag = feed.diagnostics(TS)
+    assert diag["phase"] == feed.state == "stopped" and feed.quote is None
+    assert delays == [5, 10, 20, 40, 80]
+    assert diag["last_retry"] == "invalid_frame" and diag["last_delay_s"] == 80
+    assert diag["retry_causes"] == dict.fromkeys(
+        ["connection_timeout", "read_timeout", "no_progress", "storage", "invalid_frame"], 1
+    )
+    assert "private" not in json.dumps(diag)
+    assert feed.retries == sum(diag["retry_causes"].values())
+
+
+def test_retry_after_recovery_retains_failure_history(quote_engine, monkeypatch):
+    feed = QuoteFeed(quote_engine, True)
+    delays = []
+
+    async def stream():
+        if len(delays) == 2:
+            await feed.receive(Frames(ACK, message(), FeedError("venue_offline")))
+        raise ConnectionError()
+
+    async def wait(seconds):
+        delays.append(seconds)
+        assert feed.quote is None
+        if len(delays) == 3:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr(feed, "stream", stream)
+    monkeypatch.setattr(asyncio, "sleep", wait)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(feed.run())
+    assert delays == [5, 10, 5]
+    assert feed.diagnostics(TS)["retry_causes"] == {"connection": 2, "offline": 1}

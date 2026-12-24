@@ -23,6 +23,7 @@ from app.main import create_app
 from app.market_data.archive import capture, replay, save, window_quality
 from app.market_data.models import FeedError
 from scripts.aud_evidence import AudEvidence, Journal
+from scripts.quote_evidence import QuoteEvidence
 from scripts.reference_drill import Exercises
 
 
@@ -96,6 +97,7 @@ def collect(
             k: aud["book"][k] for k in ("state", "error", "failures", "recoveries", "wide_books")
         },
         "quote_recovery": aud["quote_recovery"],
+        "quote_diagnostics": aud["quote_diagnostics"],
         "aud_stream_connected": aud["stream_state"] == "observing",
         "aud_detection": aud["detection"],
         "aud_transport": aud["trade_transport"],
@@ -287,6 +289,7 @@ def main() -> int:
             checkpoint = 300
             next_save = 60
             evidence = AudEvidence()
+            quotes = QuoteEvidence()
             peak_db_bytes = 0
             max_collection_seconds = 0.0
             for slot in poll_slots(started, args.seconds):
@@ -302,6 +305,7 @@ def main() -> int:
                     shadow.write("poll", {
                         "slot": slot, "trade": latest["aud_trade"], "aud": latest["aud_status"],
                     })
+                quotes.sample(latest["aud_status"], slot)
                 evidence.sample(latest.pop("aud_status"), latest["aud_trade"], elapsed_ms)
                 bucket = min(int((sampled_at-started)//300), (args.seconds-1)//300)
                 while len(windows) <= bucket:
@@ -335,6 +339,8 @@ def main() -> int:
                         "elapsed_ms": elapsed_ms, "healthy_polls": healthy,
                         "aud_evidence": evidence.report(), "detection": latest["aud_detection"],
                         "quote_recovery": latest["quote_recovery"],
+                        "quote_diagnostics": latest["quote_diagnostics"],
+                        "kraken_quote_evidence": quotes.report(),
                         "venue_recovery": latest["venue_recovery"],
                         "book_recovery": latest["book_recovery"],
                         "windows": windows, "trade_sources": dict(sources),
@@ -370,6 +376,7 @@ def main() -> int:
                 "aud_evidence": evidence.report(),
                 "aud_transport_polls":dict(transports),
                 "aud_five_minute_windows":windows,
+                "kraken_quote_evidence": quotes.report(),
                 "kraken_detection":latest["aud_detection"],
                 "aud_backup_fresh_polls": dict(backup_fresh),
                 "aud_disagreement_polls": disagreements,

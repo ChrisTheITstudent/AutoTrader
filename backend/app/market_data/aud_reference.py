@@ -282,6 +282,7 @@ class AudReference:
             "trade_fresh": trade_fresh, "trade_state": self.state,
             "trade_transport": transport if trade_fresh else None,
             "stream_state": self.stream_state, "detection": self.detection.report(),
+            "quote_diagnostics": self.quotes.diagnostics(current),
             "quote_recovery": {
                 "expired_snapshots": self.quotes.expired_snapshots,
                 "same_socket_recoveries": self.quotes.recovered_snapshots,

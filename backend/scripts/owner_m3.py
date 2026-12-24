@@ -168,11 +168,16 @@ def execute(expected: str) -> int:
             result["review_flags"].append("aud_gap_open_at_end")
         if 100 * market["healthy_polls"]["aud_trade"] == 95 * market["polls"]:
             result["review_flags"].append("aud_trade_at_minimum")
+        if market.get("missed_slots", 0) or market.get("scheduled_polls", 0) > market["polls"]:
+            result["review_flags"].append("market_missed_slots")
         [journal] = set(folder.parent.glob("soak-*.jsonl")) - previous
         rows = [parse(line) for line in journal.read_bytes().splitlines()]
         result["journal_review"] = review(rows)
         if rows[-1]["evidence"] != market:
             failures.append("mismatched_journal")
+        # Raw Kraken freshness is distinct from selection after the disagreement veto.
+        elif any(w["aud_quote"] == 0 for w in result["journal_review"].get("windows", [])):
+            result["review_flags"].append("kraken_aud_quote_absent_5m")
         peaks = {name: int((folder / f"{name}.peak").read_text(encoding="ascii")) for name in exits}
         result["peak_working_set_bytes"] = peaks
         if min(peaks.values()) <= 0:
