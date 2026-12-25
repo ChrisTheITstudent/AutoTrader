@@ -29,7 +29,8 @@ SYMBOLS = (BTC, ETH)
 class Rig:
     """Only the primary feeds have synthetic data by default. No worker task is started."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, best_ask_qty: str = "1", fx_ask_qty: str = "100") -> None:
+        self.best_ask_qty, self.fx_ask_qty = best_ask_qty, fx_ask_qty
         self.db = make_engine("sqlite://")
         Base.metadata.create_all(self.db)
         source = BinancePublicSource()
@@ -62,7 +63,9 @@ class Rig:
         self.candles.state = self.micro.state = "streaming"
         start = t - t % MINUTE_MS
         bids = tuple((str(Decimal(ask) - Decimal("0.01") - i), "1") for i in range(TOP_LEVELS))
-        asks = tuple((str(ask + i), "1") for i in range(TOP_LEVELS))
+        asks = tuple(
+            (str(ask + i), self.best_ask_qty if i == 0 else "1") for i in range(TOP_LEVELS)
+        )
         for worker in self.depth.workers:
             symbol = worker.symbol
             worker.state = "streaming"
@@ -81,7 +84,7 @@ class Rig:
             )
             self.candles.prices[symbol] = (candle, t, t)
             trade = AggregateTrade(symbol, n, t, price, "1", False, n, n, t, t, "websocket")
-            quote = BookQuote(symbol, n, bids[0][0], "1", price, "1", t)
+            quote = BookQuote(symbol, n, bids[0][0], "1", price, self.best_ask_qty, t)
             self.micro.latest_trades[symbol] = trade
             self.micro.quotes[symbol] = quote
             save_micro(self.db, [trade], [quote])
@@ -95,7 +98,7 @@ class Rig:
         save_rate(self.db, rate)
         self.aud.rate = self.aud.highest = rate
         self.aud.state = "observing"
-        fx = AudQuote(t, t, "1.499", "1.500", "100", "100")
+        fx = AudQuote(t, t, "1.499", "1.500", "100", self.fx_ask_qty)
         if backup_quote:
             self.aud.quotes.state = "reconnecting"
             self.aud.book.state = "observing"
