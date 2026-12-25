@@ -564,3 +564,19 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, strict mypy and 669 backend tests passed. Existing Starlette
   warning remains. No new Windows run, active provider change, parameter
   relaxation, real order, credential use for trading or milestone closure.
+
+## 2026-12-25 (Brisbane) - AUD replay integrity
+
+- Preserved the first persisted receipt, bid, ask and both sizes when a
+  Kraken or Independent Reserve quote reappears after restart. Reject
+  conflicting contents under the same source, pair and millisecond.
+  Recheck both age limits after storage. Same-millisecond sampling on
+  an open Kraken connection keeps the first update as before.
+- Check all Kraken AUD trade IDs in a REST or streaming batch. Reject
+  contradictions in time or price even on older rows. Equivalent decimal
+  formats are accepted. These are synthetic failure cases. No evidence
+  attributes a previous market interruption to a collision.
+- Ruff, strict mypy and 688 backend tests passed locally, including a
+  disposable SQL replay and rollback check. Existing Starlette warning.
+  The same probe runs in the isolated PostgreSQL schema in Compose CI.
+  No selector changes, new venue, altered sampling or execution.

@@ -157,11 +157,60 @@ def quote_engine(tmp_path, monkeypatch):
         engine.dispose()
 
 
+def test_same_millisecond_updates_keep_first_sample_on_open_feed(quote_engine):
+    feed = QuoteFeed(quote_engine, True)
+    frames = Frames(ACK, message(), message(bid="1.499"), FeedError("stop"))
+    with pytest.raises(FeedError, match="stop"):
+        asyncio.run(feed.receive(frames))
+    assert feed.quote == parse_quote(message(), TS)
+    assert feed.frames["published"] == feed.frames["duplicate"] == 1
+
+
+def test_restarted_quote_feed_keeps_first_receipt_and_decimal_text(quote_engine):
+    first = parse_quote(message(), TS - 1000)
+    assert aud_quote.save_quote(quote_engine, first) == first
+    feed = QuoteFeed(quote_engine, True)
+    snapshot = message(bid="1.500", ask="1.5010", bid_qty="1.00", ask_qty="2.0")
+    with pytest.raises(FeedError, match="stop"):
+        asyncio.run(feed.receive(Frames(ACK, snapshot | {"type": "snapshot"}, FeedError("stop"))))
+    assert feed.quote == first
+    assert feed.quote.fresh(TS + 14000)
+    assert not feed.quote.fresh(TS + 14001)
+
+
+def test_restarted_quote_feed_rechecks_original_age(quote_engine, monkeypatch):
+    aud_quote.save_quote(quote_engine, parse_quote(message(), TS - 1000))
+    monkeypatch.setattr(aud_quote, "now_ms", lambda: TS + 14001)
+    feed = QuoteFeed(quote_engine, True)
+    with pytest.raises(FeedError, match="quote_expired_during_save"):
+        asyncio.run(feed.receive(Frames(ACK, message() | {"type": "snapshot"})))
+    assert feed.quote is None and feed.frames["published"] == 0
+
+
+@pytest.mark.parametrize(
+    "change", [{"bid": "1.499"}, {"ask": "1.502"}, {"bid_qty": 2}, {"ask_qty": 3}]
+)
+def test_restarted_quote_feed_rejects_durable_conflict(quote_engine, change):
+    first = parse_quote(message(), TS - 1000)
+    aud_quote.save_quote(quote_engine, first)
+    feed = QuoteFeed(quote_engine, True)
+    with pytest.raises(FeedError, match="conflicting_aud_quote") as exc:
+        asyncio.run(feed.receive(Frames(ACK, message(**change) | {"type": "snapshot"})))
+    assert feed.retry_cause(exc.value) == "invalid_frame"
+    assert feed.quote is None and feed.frames["published"] == 0
+    assert aud_quote.save_quote(quote_engine, parse_quote(message(), TS)) == first
+
+
 def test_expired_opening_snapshot_waits_for_fresh_update(quote_engine, monkeypatch):
     service = AudReference(quote_engine, KrakenPublicAudSource(), True, True)
     feed = service.quotes
     stored = []
-    monkeypatch.setattr(aud_quote, "save_quote", lambda engine, q: stored.append(q))
+
+    def save(engine, q):
+        stored.append(q)
+        return q
+
+    monkeypatch.setattr(aud_quote, "save_quote", save)
 
     def waiting():
         status = service.snapshot([], TS)
@@ -228,6 +277,7 @@ def test_recheck_quote_after_slow_storage(quote_engine, monkeypatch):
 
     def slow(engine, q):
         monkeypatch.setattr(aud_quote, "now_ms", lambda: TS + 15001)
+        return q
 
     monkeypatch.setattr(aud_quote, "save_quote", slow)
     with pytest.raises(FeedError, match="expired_during_save"):

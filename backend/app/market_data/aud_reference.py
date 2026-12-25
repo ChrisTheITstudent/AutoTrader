@@ -49,7 +49,7 @@ def parse_aud_reference(payload: Any, received_ms: int) -> AudRate:
         rows = payload["result"][FX_PAIR]
         if not isinstance(rows, list) or not 1 <= len(rows) <= 10:
             raise FeedError("invalid_aud_trades")
-        parsed = []
+        parsed: dict[int, AudRate] = {}
         for row in rows:
             if not isinstance(row, list) or len(row) < 7:
                 raise FeedError("invalid_aud_trade")
@@ -62,10 +62,12 @@ def parse_aud_reference(payload: Any, received_ms: int) -> AudRate:
             traded = integer(int(seconds * 1000))
             if traded > received_ms + 5000:
                 raise FeedError("future_aud_trade")
-            parsed.append(AudRate(
+            rate = AudRate(
                 identifier(row[6]), traded, received_ms, decimal_text(row[0], positive=True)
-            ))
-        return max(parsed, key=lambda item: (item.trade_ms, item.trade_id))
+            )
+            if not same_trade(parsed.setdefault(rate.trade_id, rate), rate):
+                raise FeedError("conflicting_kraken_trade")
+        return max(parsed.values(), key=lambda item: (item.trade_ms, item.trade_id))
     except (KeyError, TypeError, InvalidOperation, AttributeError, ValueError) as exc:
         raise FeedError("invalid_aud_payload") from exc
 

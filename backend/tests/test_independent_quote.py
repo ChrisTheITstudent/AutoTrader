@@ -129,6 +129,39 @@ def test_replay_preserves_independent_identity(service):
     ]
 
 
+def test_restarted_book_uses_first_receipt_within_its_own_source(service, monkeypatch):
+    async def fetch(client, url):
+        return BOOK
+
+    monkeypatch.setattr(book, "fetch", fetch)
+    monkeypatch.setattr(book, "now_ms", lambda: TS + 1)
+    save_quote(service.engine, replace(QUOTE, ask_qty="99"))
+    first = replace(QUOTE, received_ms=TS - 1000)
+    save_quote(service.engine, first, IR)
+    service.book.quote = None
+    asyncio.run(service.book.poll(None))
+    assert service.book.quote == first
+
+    service.book.quote = None
+    monkeypatch.setattr(book, "now_ms", lambda: TS + 14001)
+    with pytest.raises(FeedError, match="book_expired_during_save"):
+        asyncio.run(service.book.poll(None))
+    assert service.book.quote is None
+
+
+def test_restarted_book_rejects_conflicting_size(service, monkeypatch):
+    async def fetch(client, url):
+        return BOOK
+
+    monkeypatch.setattr(book, "fetch", fetch)
+    monkeypatch.setattr(book, "now_ms", lambda: TS + 1)
+    save_quote(service.engine, replace(QUOTE, ask_qty="99"), IR)
+    service.book.quote = None
+    with pytest.raises(FeedError, match="conflicting_aud_quote"):
+        asyncio.run(service.book.poll(None))
+    assert service.book.quote is None
+
+
 def test_poll_rejects_duplicate_or_regressing_book(service, monkeypatch):
     async def fetch(client, url):
         return BOOK
