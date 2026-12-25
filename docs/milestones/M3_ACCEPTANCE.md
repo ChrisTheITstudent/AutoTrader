@@ -936,3 +936,39 @@ the final elapsed bin shows 142/150. Both sum to 892/900 across the run.
 The first stream update delta is unknown because the counter includes
 warmup. The original runner checked the journal locally.
 A shared summary cannot authenticate its inputs or replay private records.
+
+### Diagnosing a failed reference drill
+
+Each five-minute period simulates a primary price outage separately for
+BTCUSDT and ETHUSDT. It hides the primary from an isolated copy of the
+selection policy for ten seconds. The service continues monitoring all
+venues normally. This exercise is separate from AUD quote availability.
+A high percentage of samples with a ready backup cannot overturn a
+single failed drill.
+
+For new runs the five-minute progress record retains the cumulative
+pass list and names the failed symbols in `failed_drills_this_period`.
+Use the final `reference_drills` for all periods, including the last.
+Three successful fallback observations, no unavailable observations and
+primary recovery in 5 to 30 seconds remain required. Check these fields
+in order.
+
+1. `armed_ms` is when the isolated policy had a primary and an eligible
+   backup. A null value means the exercise could not start.
+2. `first_unavailable` records the first failed sample while the primary
+   was hidden. It includes milliseconds since arming, the decision
+   reason, the service assessment of each backup and the isolated
+   policy's assessment before this decision. They can differ because
+   their histories differ. A missing input to the drill can coexist
+   with an old trade in the service. The ages at the drill check are
+   signed milliseconds. Null means no timestamp was available.
+3. `restore_ms` marks the first sample after the simulated outage and
+   `recovered_ms` marks the first subsequent primary selection. Both use
+   milliseconds from the run start. Their difference is the recovery
+   duration. A null first failure record does not establish a pass.
+   Inspect the number of fallback samples and the recovery time as well.
+
+A single snapshot cannot explain every unavailable sample. Preserve
+the aggregate reasons and original verdict. Older runs have no snapshot.
+Never infer the precise failure time or a particular venue's state at
+that instant from a period total.
