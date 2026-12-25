@@ -73,3 +73,41 @@ def test_no_success_language_on_failed_or_incomplete_evidence(field):
         if field in section:
             section[field] = 0
     assert "Cannot summarise" in monitor.explain(r)[0]
+
+
+def test_report_explains_distinct_gaps_without_echoing_failures():
+    result = report()
+    result.update(
+        passed=False,
+        failures=["quote_coverage", "ETHUSDT_recovery", "drills_passed", "aud_trade",
+                  "trade_only_aud_gate_passed", "private-id", {"path": "private-path"}],
+        review_flags=["market_missed_slots", "aud_gap_open_at_end", "private-flag"],
+    )
+    lines = " ".join(monitor.explain(result))
+    assert "did not run" in lines and "expired prices" in lines
+    assert "last check" in lines and "completed trade" in lines
+    assert lines.count("backup price test") == lines.count("matching trades") == 1
+    assert "private" not in lines and "Collected" not in lines and "passed" not in lines
+    assert "ETHUSDT" not in lines and "897" not in lines
+
+
+def test_report_flags_can_appear_on_a_reviewed_aggregate_pass():
+    result = report(0)
+    flags = ["kraken_aud_quote_absent_5m", "aud_provider_disagreement", "private-id"]
+    result.update(review_flags=flags, failures=[])
+    lines = " ".join(monitor.explain(result))
+    assert "five-minute" in lines and "disagreed" in lines and "Collected 900" in lines
+    assert "private-id" not in lines and "incomplete" not in lines
+    assert result["review_flags"] == flags and result["passed"] is True
+
+
+def test_contradictory_or_unreadable_failure_list_never_displays_success():
+    for faults in (["paper_accounting", "revision_changed", "mismatched_journal"],
+                   "private-id", {"private-id": 1}, None):
+        result = report(0)
+        result["failures"] = faults
+        lines = " ".join(monitor.explain(result))
+        assert "incomplete or failed" in lines and "Collected" not in lines
+        assert "private-id" not in lines
+        if isinstance(faults, list):
+            assert "safety" in lines and "practice" in lines and "saved price" in lines

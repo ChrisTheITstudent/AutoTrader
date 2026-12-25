@@ -148,6 +148,35 @@ select **Refresh**. If the page itself will not open, check the second
 window and the address. If the problem stays, keep the error text private
 and remove personal details before asking for help.
 
+## Read a separate Windows check
+
+You can skip this section when exploring the practice dashboard.
+A Windows check is a separate 30-minute test of your computer and
+the price feeds. It also runs a practice exercise with AUD 50 in
+simulated money. Keep the computer awake and online until the report
+appears. A five-minute update means the program is still waiting for
+a test to finish.
+
+| Message or number | What it means |
+|---|---|
+| Collected 900 of 900 | Each scheduled check ran. Some may still have found old or missing prices. |
+| Missed 3 | Three check times were skipped. The report separates a late start from an earlier check taking too long. It cannot tell you why the computer was delayed. |
+| Usable quote | A recent price was available from Kraken or Independent Reserve. Both are sources of market information. |
+| Recent, matching trade | Someone completed an exchange recently enough for the system to use its price. The trade belongs to the public market. |
+| Backup price test | The test temporarily hides the main price and checks for a suitable replacement. It also checks how long it takes to return to normal. |
+| Review required | Inspect the warning even if the overall checks passed. A short problem can be hidden by a good average. |
+| Checks incomplete or failed | Leave the test files where they are. Do not combine two runs or switch off checks. |
+
+For example, imagine 900 checks ran and 898 had a usable quote.
+That means two price gaps and zero missed checks. A message about an
+expired price means the last update was too old. Receiving the same
+update again cannot make the exchange happen more recently.
+
+If asked for results, share only the summary copied by the verification
+command in the private project conversation. Keep the full records,
+computer details and account information private. A successful check
+does not predict a profit or give permission to trade real money.
+
 ## Stop safely
 
 Close the practice tab. In each of the two PowerShell windows you opened
