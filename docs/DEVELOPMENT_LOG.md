@@ -1047,3 +1047,31 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - M4 stays open. No collector, raw evidence in Git, service change,
   provider change, order routing, learning, costs or migrations. The
   simulator retains AUD 50 starting capital and all approved limits.
+
+## 26 December 2026 - M4 recovery of saved decisions on both databases
+
+- [PR #75 integrated](milestones/SPRINT.md#verified-in-pr-75). A local
+  SQLite process exited while inserting the first fill after entry 161.
+  Fresh processes reopened the original synthetic inputs, resumed and
+  verified all 1,800 records and account states against the earlier run.
+- The [saved recovery probe](../backend/tests/saved_risk_probe.py) closes
+  its synthetic source and reopens four saved archive segments and one
+  recording for each attempt. It compares each committed prefix with
+  an uninterrupted SQLite run. Nine faults include rollback before
+  commit and lost replies after commit. A separate manual stop protects
+  the first holding and the pending second purchase.
+- On SQLite, both fills left AUD 31.96398200 cash and 0.06 units each
+  of BTC and ETH. Fees totalled AUD 0.036018. A daily suspension
+  survived the missing Brisbane boundary evidence. The AUD 60.68545394
+  peak survived a pricing gap. The next valuation at AUD 49.91422876
+  triggered the permanent stop. All 12 rows matched. A separate stop
+  after a rolled-back ETH fill retained BTC and reserved AUD 9.01800900.
+- Local Ruff, strict mypy, the workflow syntax check and all 1,166 backend
+  tests passed with the existing TestClient warning. Windows, Docker
+  and PostgreSQL were unavailable locally. Require the Compose job to
+  confirm the matching PostgreSQL rows and checkpoints in fresh schemas.
+  The test runs in an ephemeral container with read-only test and script
+  mounts. All previous CI steps, permissions and cleanup remain intact.
+- This evidence is synthetic. No capture, raw evidence in Git, change
+  to services, subscriptions, provider decisions, simulated capital,
+  risk limits, learning or execution settings. M4 remains open.
