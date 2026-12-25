@@ -744,3 +744,17 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   but claims it is unavailable. A retry remains a valid exclusion.
 - Python 3.12, Ruff, mypy and 833 tests passed locally with one upstream
   warning. No Windows run or milestone closure in this change.
+
+## 25 December 2026 - M3 owner evidence and extended retry
+
+- Verified the #63 merge on main at 3a102b780b499ffad7263e9c8ec35cd6adeb41f3.
+  Reviewed the Windows summary against this revision. Passed, no rerun
+  required. Recorded paired #61 and separate crash recovery results.
+- Eight offline regression cases exercise a retained but unusable
+  book during a Kraken stall. Python 3.12, Ruff, mypy and 841 tests
+  passed locally with one upstream test-client warning. No active
+  feed, broker, threshold or learning changes.
+- The first extended #61 attempt ended after its minute 39 checkpoint.
+  Verified public metadata and started a clean, separately monitored
+  hour. Completion remains unverified. The project manager updated the
+  sprint and held the milestone open for review and owner approval.

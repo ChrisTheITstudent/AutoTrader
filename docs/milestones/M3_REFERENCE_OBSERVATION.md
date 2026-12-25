@@ -61,3 +61,32 @@ own provenance.
 The original trial stopped on an HTTP read timeout during the metadata
 recheck after 605 of 900 scheduled observations. The reader rejected
 the incomplete evidence. No conclusions are drawn from that partial file.
+
+## Separate 30-minute comparison on 25 December 2026
+
+The version 2 capture completed all 900 scheduled observations in journal
+1798181208752387385. Both the capture and the offline review succeeded.
+The capture script matched #59. The stricter timestamp ordering check
+in the merged reviewer also passed. The incomplete first trial remains
+separate.
+
+| Sampled result | BTCUSDT | ETHUSDT |
+|---|---:|---:|
+| Binance recent | 900 | 900 |
+| OKX recent | 900 | 899 |
+| Gate recent | 900 | 861 |
+| Both matched | 900 | 860 |
+| Only OKX matched | 0 | 39 |
+| Only Gate matched | 0 | 1 |
+
+The single Gate-only ETH match lasted one sampled interval. It gives
+no evidence of sustained protection in a ten-second outage. There is
+no overlap with the historical #46 outage. Keep the study isolated.
+No active venue, route or qualification change is proposed.
+
+A disposable SQLite check replayed the 1,800 sampled **OKX** records,
+with 689 distinct BTC and 519 distinct ETH trades. For each identity,
+the original receipt was retained on replay and an injected price
+conflict was rejected. All nine explicit reopen checks matched. This
+exercise checks stored identity and receipt handling only. Gate data
+never entered the active system.

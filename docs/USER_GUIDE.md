@@ -165,10 +165,15 @@ a test to finish.
 | Recent, matching trade | Someone completed an exchange recently enough for the system to use its price. The trade belongs to the public market. |
 | Backup price test | The test temporarily hides the main price and checks for a suitable replacement. It also checks how long it takes to return to normal. |
 | Review required | Inspect the warning even if the overall checks passed. A short problem can be hidden by a good average. |
+| Summary copied | The summary is ready to paste. Wait for the next message to find out whether the results agree with each other. |
+| Summary consistent | The totals agree with the saved report. Review any warnings before deciding whether another check is needed. |
+| Summary review failed | Keep the report and mention this message when sharing the summary, even if a previous line said the test passed. |
 | Checks incomplete or failed | Leave the test files where they are. Do not combine two runs or switch off checks. |
 
-For example, imagine 900 checks ran and 898 had a usable quote.
-That means two price gaps and zero missed checks. A message about an
+In one 30-minute test, all 900 checks ran. Kraken supplied 791
+quotes and Independent Reserve supplied another 104. That left five
+checks without a usable quote, grouped into two interruptions.
+No scheduled check was missed. A message about an
 expired price means the last update was too old. Receiving the same
 update again cannot make the exchange happen more recently.
 
