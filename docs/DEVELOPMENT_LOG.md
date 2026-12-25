@@ -678,3 +678,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   No journals committed. Ruff, strict mypy and 813 tests passed locally
   with the existing Starlette warning. Independent execution liquidity
   and operational availability remain unverified.
+
+## 2026-12-25 (Brisbane) - Agile project management
+
+- Opened a sprint board with four ordered acceptance outcomes. Recorded
+  engineering, project manager and owner responsibilities, the initial
+  one-week planning window and the review process. The project manager
+  works in development sessions. No scheduled activity, paid tool or
+  change in approval authority.
+- Keep new experiments separate from acceptance. Prioritise the baseline
+  and corrected Linux evidence, adverse conditions, a current Windows
+  check and a recommendation to the owner. M3 remains open.
+- Verified local document destinations and the two referenced acceptance
+  headings. Documentation only. No worker, risk or policy changes.
