@@ -9,11 +9,14 @@ collected 900 of 900 scheduled samples. The previous [Windows run on
 PR #37](#windows-owner-evidence-on-pr-37-and-timing-follow-up) missed three.
 Independent Reserve covered all 61 samples without a fresh Kraken quote on #46.
 The aggregate checks passed, with a weak final five-minute trade interval.
-Keep the earlier adverse-market failure and the [two separate Linux
+The [separate one-hour Linux check](#one-uninterrupted-hour-on-pr-46)
+collected every sample but **failed operational acceptance**. One ETHUSDT
+outage exercise had no usable fallback. The final trade gap remained
+open. Keep the earlier adverse-market failure and the [two separate Linux
 checks](#24-december-2026---repeat-on-pr-44) in their original contexts.
 The [concurrent Kraken comparison](M3_KRAKEN_OBSERVATION.md#concurrent-connection-comparison-24-december-2026)
-cannot justify provider promotion. Further work concerns longer intervals,
-adverse conditions and Kraken reliability. Owner approval is required to close M3.
+cannot justify provider promotion. Investigate coincident reference
+expiry and the final AUD trade gap under different market conditions. Owner approval is required to close M3.
 
 | Check | Evidence or condition |
 |---|---|
@@ -1008,3 +1011,116 @@ The temporary ledger is deleted on completion. The process test covers
 abrupt loss of an individual writer while the parent and operating
 system stay up. Host power loss, disk damage, PostgreSQL server failure
 and Windows acceptance are separate concerns. No trading service runs.
+
+### Sampling stress checks on 25 December 2026
+
+A developer experiment used a deterministic clock and random seed 46.
+Five hundred virtual 30- or 60-minute intervals sampled work durations
+of 5 to 1,250 ms, post-collection work up to 16 ms and wake delay up
+to 32 ms. These synthetic ranges include the maxima in the #46 Windows
+summary. No reconstruction of the original timing distribution is possible
+from maxima alone.
+
+A second set of 500 virtual intervals injected occasional longer delays,
+including 2.609-second work and wake delays up to 30 seconds. An independent
+schedule of absolute deadlines checked the slot index and attributed
+missing deadlines to completed work or late wake. The timing reader
+reconciled every minute checkpoint and the bounded gap logs.
+
+| Virtual workload | Scheduled | Collected | Skipped after work | Skipped at wake | Checkpoints |
+|---|---:|---:|---:|---:|---:|
+| Within modelled timing ranges | 685,800 | 685,800 | 0 | 0 | 22,360 |
+| Injected delays | 678,600 | 530,888 | 57,225 | 90,487 | 22,120 |
+
+Four representative cases are part of the backend suite. Run
+`python -m pytest tests/test_soak_timing.py` from backend. Counting
+intentionally missed slots correctly is the objective of the fault
+experiment. These counts do not extend the Windows interval or grant
+any additional market coverage.
+
+### Paced abrupt exit results on 25 December 2026
+
+Two separate Linux processes ran the quick test's transaction plan at
+ten-second intervals, each using its own temporary database. The
+development run took 1,800.116 s. The version with the parent guard and
+bounded interruption cleanup merged in PR #51 took 1,800.128 s. The
+latter script's SHA-256 was
+`85490604065c017f0405b5d2c5249b46a548f3ec8145c6bae30898797aca7bd2`.
+
+Both recovered exactly 60, 120, 150 and 180 committed records at the
+respective boundaries. Both ended with 180 fills, no rejections and
+no remaining inventory. The same AUD 50 starting cash yielded the
+expected AUD 46.14029420 balance. Fees of AUD 3.23875895400 were
+included in the AUD 3.85970580 realised loss. The runs overlapped in
+wall time. They exercise restart safety on synthetic inputs, provide
+no evidence about strategy returns and do not combine into a longer
+interval.
+
+
+### One uninterrupted hour on PR #46
+
+On 25 December 2026 (Brisbane), Linux ran the unchanged market code from
+`d48a23c8c6f386a4a5a23d178f4a3a3e30419adc`. The market, per-poll AUD and
+separate Kraken journals were 1798161256410432712, 1798161256414650212
+and 1798161263948828009. The isolated paper crash tests overlapped part
+of the hour. No worker restart or merging of intervals. This run predates
+the first-loss diagnostics added by PR #49.
+
+**Operational failure.** The market worker exited 1 and the paired
+capture exited 0. The ordinary data checks passed. Only 23 of 24
+reference outage drills passed. The final journal matched the worker
+report. The 61 journal records, timing, source counters, drill arithmetic
+and archive evidence reconciled. No fatal callback diagnostics.
+
+| Measurement | Result |
+|---|---:|
+| Scheduled observations over 3,600 s | 1,800 / 1,800 |
+| Longest sample interval / collection | 2.109 s / 0.122 s |
+| Market CPU time / temporary database peak | 207.97 s / 57,475,072 bytes |
+| Usable AUD quotes | 1,800 / 1,800 |
+| Kraken / Independent Reserve selections | 1,514 (84.11%) / 286 |
+| Recent aligned AUD trades | 1,754 (97.44%) |
+| Reference available / backup ready for both symbols | 1,800 / 1,796 |
+| BTCUSDT / ETHUSDT replayed events | 62,792 / 36,669 |
+
+Both archives reported 59 complete required minutes and zero missing
+internal minutes or trade IDs. No depth sequence gaps or resyncs were
+reported. These counters cannot establish completeness between samples.
+
+#### ETHUSDT outage in the first five minutes
+
+The simulated loss armed 4 ms into the interval. The isolated exercise
+had four no-fresh-price results and no successful fallback. Primary
+recovery took 5,999 ms. Timely recovery cannot override the missing
+fallback. In the same five-minute period the service recorded 137 stale
+Kraken trades by sample, four stale OKX receipts and four samples with
+neither eligible. This accounts for all four service coverage misses
+in the hour. The aggregate report cannot establish exact alignment
+with the simulated loss or the cause of the delayed updates. BTCUSDT
+always had an eligible backup.
+
+A synthetic regression aged the two venues independently and reproduced
+four failed fallback observations followed by normal recovery. Retain
+all vetoes. A future run with #49 can distinguish the first failed
+drill observation from the contemporaneous service status. Prioritise
+determining whether the issue repeats during quiet markets or transport
+delays before proposing any source or policy change.
+
+#### AUD trade and liquidity review
+
+Kraken supplied 1,712 selected trades by sample, Independent Reserve 32
+and CoinJar 10. No disagreement recorded. The three gaps accounted for
+46 midpoint selections. Two lacked independent corroboration and 44
+had no recent trade on any of the five monitored feeds. The 35-40
+minute and 55-60 minute windows had 136/150 and 120/150 qualifying
+trades. The final 30 consecutive checks lacked a suitable trade,
+spanning 58 seconds from first to last affected sample. The capture
+ended before the gap closed.
+
+The isolated liquidity comparison reported support at eight of 46
+trade gaps by sample. None had confirmation on the next observation.
+There were 262 intervention targets, 1,310 injected faults, 2,620
+recovery checks and no violations. This does not qualify any price for
+an order. See the [paired quote analysis](M3_KRAKEN_OBSERVATION.md#one-hour-comparison-on-25-december-2026).
+Retain the failed operational verdict, no monetary orders and no change
+to qualification or risk controls.

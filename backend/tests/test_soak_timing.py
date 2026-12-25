@@ -1,11 +1,14 @@
 """Reproduce slow poll phases and schedule loss with an offline clock."""
 
 import json
+from bisect import bisect_right
+from random import Random
 from types import SimpleNamespace
 
 import pytest
 
 from scripts import market_data_soak as soak
+from scripts.sampling_evidence import READS, verify_checkpoint, verify_schedule
 from scripts.soak_timing import MAX_GAP_RECORDS, PollTiming
 
 
@@ -200,3 +203,76 @@ def test_final_boundary_never_adds_a_partial_checkpoint(duration):
         assert soak.partial_due((duration - 60) * 1000, duration - 60, duration)
     assert not soak.partial_due(duration * 1000, duration, duration)
     assert not soak.partial_due(duration * 1000 + 2609, duration, duration)
+
+
+@pytest.mark.parametrize("seconds", [1800, 3600])
+@pytest.mark.parametrize("inject", [False, True])
+def test_schedule_and_checkpoints_across_delays(clock, seconds, inject):
+    """Model Windows timing ranges and independently account for every deadline."""
+    rng = Random(46)
+    started = clock.now = rng.uniform(0.1, 800000)
+    deadlines = [started + i for i in range(0, seconds, 2)]
+    timing = PollTiming()
+    seen = []
+    checkpoints = []
+    next_minute = 60
+    after_work = at_wake = 0
+    longest = collection = 0.0
+    last = finished = started
+
+    def classify(first, stop):
+        nonlocal after_work, at_wake
+        for i in range(first, stop):
+            if deadlines[first] < finished and deadlines[i] <= finished:
+                after_work += 1
+            else:
+                at_wake += 1
+
+    for slot in soak.poll_slots(started, seconds, timing):
+        assert slot == bisect_right(deadlines, clock.now) - 1
+        assert not seen or slot > seen[-1]
+        classify(seen[-1] + 1 if seen else 0, slot)
+        seen.append(slot)
+        work = rng.uniform(0.005, 1.250)
+        clock.late = rng.uniform(0, 0.032)
+        if inject and rng.random() < 0.04:
+            work = rng.choice([2.609, 3.997, 4.201, 10.1])
+        if inject and rng.random() < 0.04:
+            clock.late = rng.choice([1.999, 2.0, 2.001, 4.15, 15, 30])
+        for key in READS:
+            timing.measure(key, work if key == "safety" else 0)
+        timing.measure("collection", work)
+        clock.now += work
+        collection = max(collection, work)
+        longest = max(longest, clock.now - last)
+        last = clock.now
+        elapsed = int((clock.now - started) * 1000)
+        if soak.partial_due(elapsed, next_minute, seconds):
+            row = dict(elapsed_ms=elapsed, missed_slots=slot + 1 - len(seen))
+            checkpoints.append((len(seen), row))
+            next_minute = (elapsed // 60000 + 1) * 60
+        post = rng.uniform(0, 0.016)
+        timing.measure("post_collection", post)
+        timing.measure("db_file_scan", post / 2)
+        clock.now += post
+        finished = clock.now
+    classify(seen[-1] + 1, len(deadlines))
+    result = timing.report()
+    assert after_work == result["skipped_after_work"]
+    assert at_wake == result["skipped_at_wake"]
+    assert len(seen) + after_work + at_wake == len(deadlines)
+    if inject:
+        assert min(after_work, at_wake, result["omitted_missed_slots"]) > 0
+    else:
+        assert len(seen) == len(deadlines)
+    report = dict(
+        requested_seconds=seconds, scheduled_polls=len(deadlines),
+        missed_slots=after_work + at_wake,
+        polls=len(seen), poll_timing=result, max_poll_interval_seconds=round(longest, 3),
+        max_collection_seconds=round(collection, 3),
+    )
+    verify_schedule(report, require_timing=True)
+    skipped = 0
+    assert len(checkpoints) == seconds // 60 - 1
+    for polls, record in checkpoints:
+        skipped = verify_checkpoint(record, report, polls, skipped)

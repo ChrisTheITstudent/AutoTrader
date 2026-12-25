@@ -562,3 +562,37 @@ def test_checkpoint_identifies_failed_symbol_and_preserves_history():
     assert exercises.checkpoint(600) == {
         "drills": [True, False, True, True], "failed_drills_this_period": {}
     }
+
+
+def test_eth_reference_loss_cannot_pass_on_primary_recovery_alone():
+    """Synthetic failure shape from the hour on #46, without inferring exact event times."""
+    from app.market_data.reference_models import fresh
+
+    drill = Drill("ETHUSDT", 15000, 100)
+    # One standby has an old trade. The other's receipt expires during the loss.
+    kraken = PriceObservation(
+        SECONDARY, "ETHUSDT", "ETHUSDT", "ETH", "USDT", "trade", 1, TS - 31000, TS, "100"
+    )
+    okx = PriceObservation(
+        TERTIARY, "ETHUSDT", "ETH-USDT", "ETH", "USDT", "aggregate_trade", 2,
+        TS - 14000, TS - 13500, "100",
+    )
+    for elapsed in range(0, 20000, 2000):
+        row = status(elapsed, "ETHUSDT")
+        for venue, sample in zip(row["backup_venues"], (kraken, okx), strict=True):
+            if sample.source == TERTIARY and elapsed >= 10000:
+                continue
+            available = fresh(sample, TS + elapsed, 15000)
+            reason = "trade_stale" if sample.source == SECONDARY else "receipt_stale"
+            venue.update(
+                trade_id=sample.trade_id, trade_ms=sample.trade_ms, received_ms=sample.received_ms,
+                eligible=available, fresh=available,
+                qualification="qualified" if available else reason,
+            )
+        drill.sample(row, TS + elapsed, elapsed)
+    result = drill.report()
+    assert result["armed_ms"] == 0 and result["primary_recovery_ms"] == 6000
+    assert result["no_backup_polls"] == 4 and not result["fallback_polls"]
+    assert result["unavailable_polls"] == {"no_fresh_price": 4}
+    assert result["first_unavailable"]["venues"][TERTIARY]["receipt_age_ms"] == 15500
+    assert result["passed"] is False
