@@ -395,8 +395,7 @@ def main() -> int:
                         "partial_seconds": checkpoint, "polls": polls,
                         "healthy_polls": healthy, "aud_trade_sources": dict(sources),
                         "aud_backup_fresh": dict(backup_fresh),
-                        "drills": [row["passed"] for period in exercises.report()[:checkpoint//300]
-                                   for row in period.values()],
+                        **exercises.checkpoint(checkpoint),
                     }), file=sys.stderr, flush=True)
                     checkpoint += 300
                 timing.measure("post_collection", time.monotonic() - sampled_at)

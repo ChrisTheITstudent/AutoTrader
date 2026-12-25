@@ -498,3 +498,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, strict mypy and 645 backend tests passed, including seven new
   comparison cases. The existing Starlette warning remains. No application,
   database or provider changes. A separate one-hour test on #46 is ongoing.
+
+## 2026-12-25 (Brisbane) - Diagnose simulated primary outages
+
+- The first five-minute checkpoint of the separate #46 hour reported
+  one failed ETHUSDT drill. Kept the run on its original code.
+- Added a bounded snapshot of the first unavailable sample during each
+  simulated loss, with separate service and drill qualification, signed
+  ages, restore and recovery timing. Identify failed symbols at checkpoints.
+  No prices, trade IDs, network errors, extra requests or policy changes.
+- Compared the original and instrumented drills under 1,000 deterministic
+  fault scenarios (seed 46), 16,140 samples. Every original report field
+  matched. Both versions produced 28 passes and 972 failures, including
+  878 exercises with at least one unavailable sample. The synthetic fault
+  mix cannot estimate market reliability.
+- Ruff and strict mypy passed. 649 backend tests passed with the existing
+  Starlette warning. Four new cases cover independent agreements, missing
+  and old observations, disagreements and checkpoint reporting.
+  No new owner run requested. Older evidence has no first-loss snapshot.

@@ -1,6 +1,7 @@
 """Isolated primary-loss exercises using sampled public observations."""
 
 from collections import Counter
+from copy import deepcopy
 from typing import Any
 
 from app.market_data.reference_models import (
@@ -34,6 +35,7 @@ class Drill:
         self.reasons: Counter[str] = Counter()
         self.dual = 0
         self.uncovered = 0
+        self.first_unavailable: dict[str, Any] | None = None
 
     def sample(self, row: dict[str, Any], now: int, elapsed: int) -> None:
         venues = {v["source"]: v for v in row["backup_venues"]}
@@ -75,6 +77,13 @@ class Drill:
             else None
         )
         hidden = self.loss_ms is not None and elapsed - self.loss_ms < OUTAGE_MS
+        # A disagreement clears local agreements. Read the isolated policy before
+        # evaluating that sample, without modifying the service or its snapshot.
+        before = {}
+        if hidden and self.first_unavailable is None:
+            before = {
+                key: self.policy.qualification(now, backups.get(key)) for key in BACKUP_SOURCES
+            }
         decision = self.policy.evaluate(
             now, None if hidden else primary, backups.get(SECONDARY), backups.get(TERTIARY)
         )
@@ -89,6 +98,20 @@ class Drill:
                 self.routes[decision.selected.source] += 1
             else:
                 self.failures[decision.reason] += 1
+                if self.first_unavailable is None:
+                    self.first_unavailable = {
+                        "since_loss_ms": elapsed - self.loss_ms,
+                        "reason": decision.reason,
+                        "venues": {
+                            key: {
+                                "service": "qualified" if v["eligible"] else v["qualification"],
+                                "drill_before_decision": before[key],
+                                "trade_age_ms": observation_age_ms(now, v.get("trade_ms")),
+                                "receipt_age_ms": observation_age_ms(now, v.get("received_ms")),
+                            }
+                            for key, v in venues.items()
+                        },
+                    }
             return
         if self.restore_ms is None:
             self.restore_ms = elapsed
@@ -111,9 +134,17 @@ class Drill:
             "no_backup_polls": self.uncovered,
             "fallback_polls": dict(self.routes),
             "unavailable_polls": dict(self.failures),
+            "first_unavailable": deepcopy(self.first_unavailable),
             "armed_ms": self.loss_ms,
+            "restore_ms": self.restore_ms,
+            "recovered_ms": self.recovered_ms,
             "primary_recovery_ms": recovery,
         }
+
+
+def observation_age_ms(now: int, stamp: object) -> int | None:
+    """Preserve missing timestamps and the sign of clock offsets."""
+    return now - stamp if type(stamp) is int else None
 
 
 class Exercises:
@@ -133,3 +164,14 @@ class Exercises:
 
     def report(self) -> list[dict[str, dict[str, Any]]]:
         return [{s: drill.report() for s, drill in period.items()} for period in self.periods]
+
+    def checkpoint(self, seconds: int) -> dict[str, Any]:
+        """Retain the cumulative pass list and identify failures at this boundary."""
+        completed = self.report()[:seconds * 1000 // PERIOD_MS]
+        return {
+            "drills": [row["passed"] for period in completed for row in period.values()],
+            "failed_drills_this_period": {
+                symbol: row for symbol, row in (completed[-1] if completed else {}).items()
+                if not row["passed"]
+            },
+        }

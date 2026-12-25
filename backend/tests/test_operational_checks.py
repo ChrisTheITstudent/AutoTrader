@@ -466,3 +466,99 @@ def test_owner_age_review():
         ages["coinjar"] = invalid
         with pytest.raises(ValueError):
             diagnose(owner, "a" * 40)
+
+
+def test_outage_keeps_first_loss_evidence_without_prices_or_identifiers():
+    drill = Drill("ETHUSDT", 15000, 100)
+    for t in range(0, 20000, 2000):
+        row = status(t, "ETHUSDT")
+        if t in (2000, 4000):
+            kraken, okx = row["backup_venues"]
+            kraken.update(
+                eligible=False, fresh=False, qualification="trade_stale",
+                trade_ms=TS - 31000, error="private failure detail",
+            )
+            okx.update(
+                eligible=False, fresh=False, qualification="receipt_stale",
+                received_ms=TS - 14000, trade_ms=TS - 14500,
+            )
+        original = deepcopy(row)
+        drill.sample(row, TS + t, t)
+        assert row == original
+    result = drill.report()
+    assert result["passed"] is False
+    assert result["unavailable_polls"] == {"no_fresh_price": 2}
+    assert result["first_unavailable"] == {
+        "since_loss_ms": 2000,
+        "reason": "no_fresh_price",
+        "venues": {
+            SECONDARY: {
+                "service": "trade_stale", "drill_before_decision": "no_observation",
+                "trade_age_ms": 33000, "receipt_age_ms": 0,
+            },
+            TERTIARY: {
+                "service": "receipt_stale", "drill_before_decision": "no_observation",
+                "trade_age_ms": 16500, "receipt_age_ms": 16000,
+            },
+        },
+    }
+    assert result["armed_ms"] == 0
+    assert result["restore_ms"] == 10000
+    assert result["recovered_ms"] == 16000
+    assert result["primary_recovery_ms"] == 6000
+    result["first_unavailable"]["venues"].clear()
+    assert len(drill.report()["first_unavailable"]["venues"]) == 2
+
+
+def test_disagreement_shows_qualifications_before_agreements_clear():
+    drill = Drill("BTCUSDT", 15000, 100)
+    drill.sample(status(0), TS, 0)
+    row = status(2000)
+    row["backup_venues"][0]["price"] = "110"
+    drill.sample(row, TS + 2000, 2000)
+    failure = drill.report()["first_unavailable"]
+    assert failure["reason"] == "cross_venue_deviation_limit"
+    assert failure["venues"][SECONDARY]["drill_before_decision"] == "deviation_limit"
+    assert failure["venues"][TERTIARY]["drill_before_decision"] == "qualified"
+    assert not drill.policy.agreements
+
+
+def test_service_eligibility_cannot_be_used_as_a_drill_agreement():
+    drill = Drill("ETHUSDT", 15000, 100)
+    row = status(0, "ETHUSDT")
+    row["backup_venues"][1].update(eligible=False, fresh=False, qualification="starting")
+    drill.sample(row, TS, 0)
+    row = status(2000, "ETHUSDT")
+    row["backup_venues"][0].update(
+        eligible=False, fresh=False, qualification="reconnecting", trade_ms=None, received_ms=None
+    )
+    row["backup_venues"][1]["trade_ms"] += 100
+    drill.sample(row, TS + 2000, 2000)
+    failure = drill.report()["first_unavailable"]
+    assert failure["reason"] == "secondary_not_qualified"
+    assert failure["venues"][SECONDARY]["trade_age_ms"] is None
+    assert failure["venues"][SECONDARY]["receipt_age_ms"] is None
+    assert failure["venues"][TERTIARY]["service"] == "qualified"
+    assert failure["venues"][TERTIARY]["drill_before_decision"] == "awaiting_agreement"
+    assert failure["venues"][TERTIARY]["trade_age_ms"] == -100
+
+
+def test_checkpoint_identifies_failed_symbol_and_preserves_history():
+    exercises = Exercises(1800, 15000, 100)
+    assert exercises.checkpoint(0) == {"drills": [], "failed_drills_this_period": {}}
+    for start in (0, 300000):
+        for t in range(start, start + 20000, 2000):
+            eth = status(t, "ETHUSDT")
+            if t == 2000:
+                for backup in eth["backup_venues"]:
+                    backup.update(fresh=False, eligible=False, qualification="receipt_stale")
+            exercises.sample({"symbols": [status(t), eth]}, TS + t, t)
+    first = exercises.checkpoint(300)
+    assert first["drills"] == [True, False]
+    assert list(first["failed_drills_this_period"]) == ["ETHUSDT"]
+    assert first["failed_drills_this_period"]["ETHUSDT"]["first_unavailable"]["reason"] == (
+        "no_fresh_price"
+    )
+    assert exercises.checkpoint(600) == {
+        "drills": [True, False, True, True], "failed_drills_this_period": {}
+    }
