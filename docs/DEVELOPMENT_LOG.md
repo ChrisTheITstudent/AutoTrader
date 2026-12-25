@@ -828,3 +828,25 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Local Ruff, strict mypy and 895 backend tests passed with one
   existing TestClient warning. Frontend and Compose are covered by CI.
   A complete hour on a host with sustained access remains outstanding.
+
+## 25 December 2026 - Prepare the Windows developer hour review
+
+- Verified [#68](https://github.com/ChrisTheITstudent/AutoTrader/pull/68)
+  at cb1dd91bff5f40df0919bc47e8ee9e3817647c16 and main at
+  00f22b079aaf80feaa132c6dd96468a8271919e1. Backend, frontend
+  and Compose passed on the PR and main. The owner console confirmed
+  startup only. No result is assumed. Keep Windows #63 separate.
+- Rechecked the earlier 180-entry synthetic cost ledger in read-only
+  mode. AUD 50 less AUD 3.85970580 in realised losses reconciled to
+  AUD 46.14029420 with no holdings. The 24 replay and reporting tests
+  and four dashboard profit tests passed. No projection was available.
+- Prepared an [offline summary check](milestones/M3_DEVELOPER_HOUR.md#check-a-shared-summary).
+  Review identified contradictions involving archive sizes, support
+  for fault testing and impossible gap lengths. Added regression cases.
+  The summary cannot authenticate or replace private records.
+- Ruff, strict mypy and 901 backend tests passed with the existing
+  TestClient warning. Another 250 synthetic window combinations
+  reconciled offline. No new collector or local Compose run.
+- The project manager documented outstanding decisions for the M4
+  handover on the sprint board. M3 stays open. No change to active
+  controls, simulated capital, learning or execution.

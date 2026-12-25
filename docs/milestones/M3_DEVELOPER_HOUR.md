@@ -97,6 +97,33 @@ each verified archive. An empty list means all required venues appeared.
 An unverified archive has no entry and still fails. A missing event alone
 does not identify a provider outage.
 
+### Check a shared summary
+
+Engineering can screen a reported success from the single summary
+file. The owner need only share the aggregate JSON copied at the end.
+Use the original revision of the run, even if the review code has
+since changed. For the Windows developer hour started on #68, run
+this offline from a backend containing the checker.
+
+```sh
+python -E -s -m scripts.review_hour_summary logs/hour-summary.json 00f22b079aaf80feaa132c6dd96468a8271919e1
+```
+
+Exit 0 means the reported success is internally consistent. The
+checker tests both reported exit values, 1,800 scheduled checks,
+24 outage exercises, the twelve five-minute periods, provider totals,
+available archive counts and fault-test evidence. Review periods are
+numbered from one. Report a weak period even if the whole hour met
+its thresholds. Examine ETH backup coverage, reliance on OKX, price
+disagreements and any gap still open at the end.
+
+Exit 2 means the file did not support a consistent success claim.
+This includes honest failures. Check the recorded stage and failure
+details before deciding how to proceed. An aggregate file cannot prove
+its origin, the actual process exit, the integrity of private journals
+or the quality of archive contents. For discrepancies, recheck the
+originals locally. Neither command closes the milestone.
+
 ### Recheck an existing portable result
 
 Keep the original checkout and logs untouched. From a separate reviewed
