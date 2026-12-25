@@ -1,5 +1,11 @@
 # Changelog
 
+## M4 independent risk management (unreleased)
+
+- Check simulated purchases against shared exposure, stressed exit costs and loss limits before reserving money and again before a fill.
+- Record decisions and balances together in an isolated ledger. Reconstruct reservations, Brisbane days, peaks and stops on replay.
+- Add a [synthetic example](docs/milestones/M4.md#try-the-offline-example) and a PostgreSQL fault test. Independent capture of provider evidence is still open.
+
 ## M3 offline paper simulation (unreleased)
 
 - Reject contradictory backup exercise records during the Windows run and offline review. Recheck the copied owner summary automatically in the Windows procedure.

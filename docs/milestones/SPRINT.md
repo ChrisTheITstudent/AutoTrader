@@ -1,20 +1,50 @@
 # AutoTrader sprint board
 
-**M4 sprint 1 | 26 to 31 December 2026, Brisbane | Design review**
+**M4 sprint 1 | 26 to 31 December 2026, Brisbane | First offline increment in verification**
 
 ## Sprint goal
 
-Give Chris a testable proposal for independent risk checks before any
-simulated order can increase exposure. Keep the current AUD 50 offline
-simulator, provider qualifications and all existing limits unchanged.
-The sprint window is for planning. A date cannot grant approval.
+Demonstrate that an independent offline check can refuse unsafe
+simulated exposure and reproduce its decision after a restart. Use one
+AUD 50 portfolio. Preserve all safety limits and provider qualifications.
+
+On 26 December Chris approved D1 through D6 for offline simulation only,
+as documented in [PR #71](https://github.com/ChrisTheITstudent/AutoTrader/pull/71)
+at `362469b99f73758c27bcc5cca38537f8d80d4863` and
+[merged on main](https://github.com/ChrisTheITstudent/AutoTrader/commit/5a17cf726dd41aaeef4e1683c3a9b273675f2025).
+M4 remains open. No live or real-money execution, autonomous learning,
+provider changes or new spending are authorised.
 
 | Priority | Work and owner | State | Evidence to finish |
 |---|---|---|---|
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
-| 2 | M4-02. Project manager and Chris | Awaiting owner decision | [Review D1 through D6](M4.md#what-would-change). Record accepted, amended and deferred decisions against the reviewed revision. |
-| 3 | M4-03. Engineering | Test plan prepared | [Boundary, fault and restart cases](M4.md#verification-plan-after-approval) specify expected refusals and recovery. Implementation tests await design approval. |
-| 4 | M4-04. Engineering | Blocked on M4-02 | After approval, implement only the agreed offline scope in reviewed increments. Prove no bypass through old ledgers, dashboard settings or missing evidence. |
+| 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
+| 3 | M4-03. Engineering | Locally verified | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend the synthetic evidence to recorded conditions. |
+| 4 | M4-04. Engineering | Synthetic tests passed locally | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover both eligibility checks, refusal without fees, delayed fills, daily limits and stops. Independent evidence capture remains open. |
+| 5 | M4-05. Engineering | Recovery tests added | [SQLite journal tests](../../backend/tests/test_risk_journal.py) cover rollback, corruption, competing writes and stops. The [CI probe](../../backend/tests/paper_sql_probe.py) interrupts a partial purchase, recovers the reservation, reconciles both fills and seals the ledger. Compare the SQLite result with PostgreSQL CI, then extend to daily boundaries and competing stops. |
+| 6 | M4-06. Project manager and Chris | Open | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Acceptance still required
+
+- **Next priority for engineering.** The [evidence reader](../../backend/app/risk/evidence.py)
+  uses trusted recorded observations supplied to the replay. It checks
+  them against available archive data. Independent capture of the
+  original eligibility decisions remains outstanding. Compare recorded
+  and replayed decisions, including vetoes and missing inputs, before
+  claiming end-to-end coverage.
+- **Accounting.** Check BTC and ETH together, fees and shared liquidity,
+  the full reservation before any partial fill, cancellation races and
+  the worst stressed exit. A missing valuation blocks new purchases.
+- **Recovery.** Carry the full event sequence through interruption and
+  replay on SQLite and disposable PostgreSQL. Compare every decision,
+  fee, reservation, balance and stop. Verify daily suspension and the
+  peak across restarts.
+  Missing midnight evidence cannot grant a fresh budget. A permanent
+  stop must preserve holdings and reject further writes.
+- **Integration.** Demonstrate that older M3 ledgers remain verifiable
+  without granting permission for M4. Recheck simultaneous provider loss
+  and all existing price vetoes. The [development log](../DEVELOPMENT_LOG.md)
+  records the checks completed in each increment.
 
 ## M3 handover on 26 December
 
@@ -31,9 +61,9 @@ owner rerun or strategy qualification is needed for this handover.
 - **Improvement.** For each limit, pair a refusal with a recovery
   condition and name the supporting evidence. Report single-source
   dependence separately from missing prices even on successful runs.
-- **Next decision.** Chris reviews the risk proposal. The project manager
-  will record the decision, retain unresolved issues and review progress
-  at the next checkpoint. M4 closure requires separate approval.
+- **Next action.** Engineering supplies replay and fault evidence.
+  The project manager tracks unresolved cases against D1 through D6.
+  M4 closure requires separate approval.
 
 ## Sprint checkpoint on 25 December
 
@@ -77,8 +107,8 @@ owner rerun or strategy qualification is needed for this handover.
   checked the selection and recovery rules. Real simultaneous outages
   remain a risk. Preserve all vetoes and earlier failures.
 - **Decision at this checkpoint.** Chris retained closure authority.
-  See the 26 December handover above for the outcome. Material risk
-  design and provider changes still need separate approval.
+  See the 26 December handover above for the outcome. Further material
+  risk design and provider changes still need separate approval.
 
 ## How we judge the evidence
 

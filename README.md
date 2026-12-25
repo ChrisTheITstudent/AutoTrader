@@ -1,6 +1,6 @@
 # AutoTrader AI
 
-Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The [M4 risk proposal](docs/milestones/M4.md) awaits owner review. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
+Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The [first M4 risk engine](docs/milestones/M4.md#try-the-offline-example) runs an isolated offline simulation. D1 through D6 are approved for that scope only. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
