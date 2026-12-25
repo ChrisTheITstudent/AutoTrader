@@ -770,3 +770,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - The project manager identified the workspace network restriction as
   the blocker. Recorded a comparison of three independent intervals
   and a developer procedure. No active provider or trading changes.
+
+## 25 December 2026 - Portable developer hour
+
+- Reviewed #65 at 836eba5752352d2c4be82a655f3a527282359bd1. Verified
+  the merge at 31c4093acb577e4f33dc137fc48174ffdfa13a84 and successful
+  backend, frontend and Compose checks before and after merging.
+- A short check validated the BTC Markets instrument and public trade
+  responses. Prior workspace interruptions remain unresolved for a
+  sustained hour. No network policy or retry setting was changed.
+- Added a pinned development runner and private journal review. The
+  runner refuses a reused directory. It checks the standard BTC Markets
+  paths before invoking the unchanged collector with every provider.
+  The validation covers schedules, timing, both archives, simulated
+  outages, source counts, callback errors and fault checks.
+- Ruff, mypy and 864 local tests passed with one upstream warning.
+  Reran all 23 new tests after final reconciliation edits. The
+  synthetic hour exercises validation only. The separate public hour
+  remains outstanding. No Windows owner acceptance rerun required.

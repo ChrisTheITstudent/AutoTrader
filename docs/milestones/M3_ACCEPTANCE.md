@@ -1417,6 +1417,11 @@ the incomplete evidence. Neither attempt establishes a venue outage.
 
 ### Next engineering check
 
+Use the [portable developer hour](M3_DEVELOPER_HOUR.md) to check both
+BTC Markets public endpoints, run the existing collector and verify
+the private files automatically. The underlying collector command is
+documented below for diagnostics. Do not start both.
+
 Use the locked backend in a clean development environment that permits
 all public providers. Preserve the frozen application and 250 ms
 depth target. From the backend directory run the following once.

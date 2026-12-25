@@ -45,8 +45,8 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
   minute when this workspace blocked BTC Markets again. Both partial
   files failed review. The 42 shadow samples and the earlier
   39-minute attempt cannot be combined.
-- **Next decision.** Engineering needs an authorised environment with
-  sustained public provider access for the [extended check](M3_ACCEPTANCE.md#provider-risk-review-after-pr-64).
+- **Next decision.** Use the [portable developer check](M3_DEVELOPER_HOUR.md)
+  on an authorised host with sustained access to all public providers.
   Check availability across the entire hour before reconsidering M3.
   A single successful connection is insufficient. Keep the existing
   Windows result. Chris retains milestone approval.
