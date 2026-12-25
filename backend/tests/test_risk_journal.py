@@ -222,3 +222,40 @@ def test_strict_records_without_payload_leaks(db: Engine, invalid: Any) -> None:
     assert "private" not in str(exc.value)
     with db.connect() as conn:
         assert conn.scalar(select(checkpoint.c.sequence)) == 0
+
+
+@pytest.mark.parametrize("stage", ["first_table", "initial_checkpoint"])
+def test_interrupted_setup_leaves_no_partial_ledger(db: Engine, stage: str) -> None:
+    def fail(conn: Any, cursor: Any, text: str, params: Any, ctx: Any, many: bool) -> None:
+        if (ctx.isddl and stage == "first_table") or (
+            ctx.isinsert and stage == "initial_checkpoint"
+        ):
+            raise InterruptedError(stage)
+
+    event.listen(db, "after_cursor_execute", fail)
+    try:
+        with pytest.raises(InterruptedError, match=stage):
+            process(db, "new")
+    finally:
+        event.remove(db, "after_cursor_execute", fail)
+        db.dispose()
+    assert inspect(db).get_table_names() == []
+    with pytest.raises(ValueError, match="isolated"):
+        process(db, "resume")
+    assert process(db, "new") == process(db, "verify")
+
+
+def test_setup_uses_existing_sqlite_transaction(db: Engine) -> None:
+    @event.listens_for(db, "begin")
+    def begin(conn: Any) -> None:
+        conn.exec_driver_sql("BEGIN")
+
+    assert process(db, "new") == process(db, "verify")
+
+
+def test_preexisting_incomplete_ledger_is_never_reset(db: Engine) -> None:
+    checkpoint.create(db)
+    for mode in ("new", "resume", "verify"):
+        with pytest.raises(ValueError):
+            process(db, cast(Mode, mode))
+    assert inspect(db).get_table_names() == [checkpoint.name]

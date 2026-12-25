@@ -178,6 +178,12 @@ def run(
         if mode == "new":
             if tables:
                 raise ValueError("new risk ledger requires an empty database or schema")
+            # SQLite's legacy driver does not begin a transaction for DDL.
+            # Create both tables and the initial checkpoint as one commit.
+            if db.dialect.name == "sqlite" and not getattr(
+                db.connection.driver_connection, "in_transaction", False
+            ):
+                db.exec_driver_sql("BEGIN")
             schema.create_all(db, checkfirst=False)
             db.execute(insert(checkpoint).values(
                 id=1, manifest=manifest, initial=initial, sequence=0, state=initial, stopped=0
