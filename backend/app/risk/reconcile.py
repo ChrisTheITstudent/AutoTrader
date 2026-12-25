@@ -106,6 +106,7 @@ def _reference(
         )
         if source == SOURCE:
             _require(item.state == "primary" and item.primary_fresh)
+            _require(item.reason in ("primary_only", "venues_agree"), "reference_reason_mismatch")
             trade = trades.get((source, symbol, selected.trade_id))
             _require(
                 trade is not None and trade["origin"] == "websocket"
@@ -117,6 +118,11 @@ def _reference(
                      "primary_receipt_mismatch")
         else:
             _require(item.state == "fallback" and source in item.eligible)
+            _require(
+                item.reason in ("primary_unavailable_recent_agreement",
+                                "primary_recovery_hysteresis"),
+                "reference_reason_mismatch",
+            )
     else:
         _require(item.state not in ("primary", "fallback"))
     if item.book is None:
@@ -137,6 +143,7 @@ def _trade(frame: Frame, trades: dict[Key, Row], policy: Policy) -> str | int | 
     if aud.basis != "last_trade":
         _require(aud.basis in ("quote_midpoint", "unavailable", "disagreement"))
         _require(aud.trade is None and aud.trade_source is None and not aud.trade_aligned)
+        _require(aud.quote_usable == (aud.basis == "quote_midpoint"), "aud_basis_mismatch")
         return None
     if aud.trade is None or aud.trade_source is None:
         raise ValueError("missing selected AUD trade")
@@ -194,6 +201,16 @@ def _quote(frame: Frame, history: History) -> int | None:
     quotes = history.quotes[aud.quote_source]
     i = bisect_right(quotes, frame.at_ms, key=lambda q: max(q.event_ms, q.received_ms))
     _require(i > 0 and quote == quotes[i - 1], "quote_mismatch")
+    if aud.trade is not None:
+        # These two selected inputs alone can disprove a claimed last trade.
+        # AudReference.snapshot uses the trade as denominator for Kraken alone.
+        # A backup trade or independent book also requires its range check.
+        with localcontext(Context(prec=60)):
+            rate = Decimal(decimal_text(aud.trade["aud_per_usdt"], positive=True))
+            mid = quote.midpoint
+            kraken_only = aud.trade_source == aud.quote_source == FX_SOURCE
+            bound = rate if kraken_only else min(rate, mid)
+            _require(abs(rate - mid) * 100 <= bound, "aud_selection_conflict")
     return quote.event_ms
 
 
