@@ -632,3 +632,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   ties on both clocks, expired and future inputs, conflicts, wide prices,
   missing slots, vetoes and truncated files. Ruff, strict mypy and 726
   backend tests passed. Existing Starlette warning. No new Windows test.
+
+## 2026-12-25 (Brisbane) - Windows result explanations
+
+- PR #56 merged at e3b936b28ad217e6c9fa74e8ccc8ca7eb9d44025 with matching
+  tree and three successful checks before and after merge.
+- Explain allowlisted Windows failure groups and review flags. Keep
+  failed reports free of unverified totals, unknown values and paths in
+  the new explanatory lines. Separate an uncollected observation from
+  a check with no usable quote or corroborated trade. Preserve report
+  contents, return status, worker timing and all thresholds.
+- Added a Windows results section to the illustrated practice guide.
+  Ruff, strict mypy and 729 local tests passed with the existing Starlette
+  warning. Synthetic message checks do not constitute a new Windows run.
