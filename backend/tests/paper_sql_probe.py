@@ -6,11 +6,13 @@ from decimal import Decimal
 from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
 
-from app.db import Base, MarketAudQuote, make_engine
+from app.db import Base, MarketAudQuote, MarketVenueReference, make_engine
 from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.depth_storage import save_depth
 from app.market_data.models import FeedError
+from app.market_data.reference_models import TERTIARY, PriceObservation
+from app.market_data.reference_storage import record_reference, reference_history
 from app.paper.history import LimitDecision
 from app.paper.ledger import ReplayStopped, checkpoint, emergency_stop, entries, run
 from app.paper.venue import Limit, Rules
@@ -80,8 +82,33 @@ def quote_collision_probe(db: Engine) -> None:
         assert save_quote(db, replay, source) == original
 
 
+def reference_collision_probe(db: Engine) -> None:
+    MarketVenueReference.__table__.create(db)
+    first = PriceObservation(
+        TERTIARY, "ETHUSDT", "ETH-USDT", "ETH", "USDT", "aggregate_trade", 42, T, T, "1500",
+    )
+    assert record_reference(db, first, check_latest=True) == (0, None)
+    db.dispose()
+    replay = replace(first, price="1500.0", received_ms=T + 16_000)
+    assert record_reference(db, replay, check_latest=True) == (0, first)
+    for invalid, reason in (
+        (replace(replay, price="1501"), "conflicting_reference_trade"),
+        (replace(replay, trade_id=41), "reference_trade_regressed"),
+        (replace(replay, trade_id=43, trade_ms=T - 1), "reference_trade_regressed"),
+    ):
+        try:
+            record_reference(db, invalid, check_latest=True)
+        except FeedError as exc:
+            assert exc.reason == reason
+        else:
+            raise AssertionError("reference contradiction ignored")
+    stored, = reference_history(db, "ETHUSDT", 10)
+    assert stored["trade_id"] == 42 and stored["received_ms"] == T and stored["price"] == "1500"
+
+
 def probe(db: Engine) -> None:
     quote_collision_probe(db)
+    reference_collision_probe(db)
     rules = {B: Rules.parse(info())}
     data = [archive_bytes()]
     orders = (

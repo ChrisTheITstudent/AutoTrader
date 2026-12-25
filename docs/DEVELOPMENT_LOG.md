@@ -580,3 +580,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   disposable SQL replay and rollback check. Existing Starlette warning.
   The same probe runs in the isolated PostgreSQL schema in Compose CI.
   No selector changes, new venue, altered sampling or execution.
+
+## 2026-12-25 (Brisbane) - Backup trade replay and restart
+
+- PR #53 merged at c311d312264a2e1b9374128a714835e3edc978da.
+  The reviewed tree matched main. All three checks passed on both.
+- Reproduced false freshness with an 18-second OKX replay and a
+  conflicting price after restart using synthetic ETHUSDT observations.
+  An unchanged stream trade can no longer renew its own receipt, restart
+  observation, consume a write slot or reset retry delay. A successful
+  Kraken REST check can still reconfirm a trade without moving its event.
+- Reject contradictory identities within batches and retained rows.
+  Compare the first event with the newest stored ID and time by source
+  and pair before pruning. A sampled cache cannot verify an unsaved or
+  evicted event. This does not establish a cause for the #46 lost drill.
+- Ruff, strict mypy and 703 backend tests passed locally. Existing
+  Starlette warning. Exercised SQLite restart rollback and extended
+  the disposable Compose PostgreSQL probe. No new trading functionality,
+  fallback rules, threshold adjustments or changes to the one-second
+  sampled write interval. M3 remains open.

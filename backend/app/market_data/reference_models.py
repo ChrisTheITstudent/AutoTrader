@@ -56,6 +56,20 @@ class PriceObservation:
         integer(self.received_ms)
         decimal_text(self.price, positive=True)
 
+    def same_trade(self, other: "PriceObservation") -> bool:
+        # Validation fixes instrument metadata and event kind per venue and pair.
+        return (
+            self.source == other.source and self.symbol == other.symbol
+            and self.trade_id == other.trade_id and self.trade_ms == other.trade_ms
+            and Decimal(self.price) == Decimal(other.price)
+        )
+
+    def regresses(self, previous: "PriceObservation") -> bool:
+        return (
+            self.trade_id < previous.trade_id or self.trade_ms < previous.trade_ms
+            or (self.trade_id == previous.trade_id and not self.same_trade(previous))
+        )
+
 
 def fresh(observation: PriceObservation | None, current: int, primary_stale_ms: int) -> bool:
     if observation is None:

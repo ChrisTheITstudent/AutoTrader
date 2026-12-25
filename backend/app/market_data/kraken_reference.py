@@ -46,6 +46,7 @@ def parse_trades(symbol: str, payload: Any, received_ms: int) -> PriceObservatio
         if not isinstance(rows, list) or not 1 <= len(rows) <= 10:
             raise FeedError("invalid_secondary_trades")
         observations = []
+        identities: dict[int, tuple[Decimal, Decimal]] = {}
         for row in rows:
             if not isinstance(row, list) or len(row) < 7:
                 raise FeedError("invalid_secondary_trade")
@@ -58,6 +59,12 @@ def parse_trades(symbol: str, payload: Any, received_ms: int) -> PriceObservatio
             traded = integer(int(seconds * 1000))
             if traded > received_ms + 5000:
                 raise FeedError("future_secondary_trade")
+            # Check even non-selected rows, before losing sub-millisecond precision.
+            trade_id = identifier(row[6])
+            price = decimal_text(row[0], positive=True)
+            identity = seconds, Decimal(price)
+            if identities.setdefault(trade_id, identity) != identity:
+                raise FeedError("conflicting_reference_trade")
             observations.append(
                 PriceObservation(
                     SECONDARY,
@@ -66,10 +73,10 @@ def parse_trades(symbol: str, payload: Any, received_ms: int) -> PriceObservatio
                     base,
                     "USDT",
                     "trade",
-                    identifier(row[6]),
+                    trade_id,
                     traded,
                     received_ms,
-                    decimal_text(row[0], positive=True),
+                    price,
                 )
             )
         return max(observations, key=lambda item: (item.trade_ms, item.trade_id))

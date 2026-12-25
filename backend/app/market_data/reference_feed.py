@@ -23,7 +23,7 @@ from app.market_data.reference_models import (
     ReferencePolicy,
     fresh,
 )
-from app.market_data.reference_storage import save_reference
+from app.market_data.reference_storage import record_reference
 from app.market_data.source import now_ms
 
 logger = logging.getLogger(__name__)
@@ -82,18 +82,13 @@ class SecondaryWorker:
                     raise FeedError("secondary_metadata_expired")
                 if item.symbol != self.symbol or item.source != SECONDARY:
                     raise FeedError("invalid_secondary_provenance")
-                if self.observation:
-                    old = self.observation
-                    if (
-                        item.trade_id < old.trade_id
-                        or item.trade_ms < old.trade_ms
-                        or (
-                            item.trade_id == old.trade_id
-                            and (item.price != old.price or item.trade_ms != old.trade_ms)
-                        )
-                    ):
-                        raise FeedError("secondary_trade_regressed")
-                removed = await asyncio.to_thread(save_reference, self.engine, item)
+                if self.observation and item.regresses(self.observation):
+                    raise FeedError("secondary_trade_regressed")
+                # A successful REST poll confirms the latest trade again. The
+                # cache retains its first receipt and event time never advances.
+                removed, _ = await asyncio.to_thread(
+                    record_reference, self.engine, item, check_latest=self.observation is None,
+                )
                 if removed:
                     await audit(self.engine, "reference.retention_pruned", {"rows": removed})
                 if self.state != "observing":
@@ -146,29 +141,37 @@ class StreamingWorker:
             else None
         )
 
-    async def accept(self, item: PriceObservation, persist: bool) -> None:
+    async def accept(self, item: PriceObservation, persist: bool) -> bool:
+        """Only a new stream event may refresh availability or advance the sample clock."""
         if item.source != TERTIARY or item.symbol != self.symbol:
             raise FeedError("invalid_tertiary_provenance")
         old = self.observation
-        if old and (
-            item.trade_ms < old.trade_ms or item.trade_id < old.trade_id
-            or (item.trade_id == old.trade_id
-                and (item.price != old.price or item.trade_ms != old.trade_ms))
-        ):
+        if old and item.regresses(old):
             raise FeedError("tertiary_trade_regressed")
-        if persist:
-            removed = await asyncio.to_thread(save_reference, self.engine, item)
+        if old and item.trade_id == old.trade_id:
+            return False
+        if persist or old is None:
+            removed, original = await asyncio.to_thread(
+                record_reference, self.engine, item, check_latest=old is None,
+            )
             if removed:
                 await audit(
                     self.engine, "reference.retention_pruned",
                     {"source": TERTIARY, "symbol": self.symbol, "rows": removed},
                 )
+            if original is not None:
+                # Keep the first receipt for diagnostics and ordering. A replay
+                # does not establish that this connection is observing new trades.
+                if old is None:
+                    self.observation = original
+                return False
         if self.state != "observing":
             await audit(
                 self.engine, "reference.secondary_observing",
                 {"symbol": self.symbol, "source": TERTIARY},
             )
         self.observation, self.state, self.error = item, "observing", None
+        return True
 
     async def run(self) -> None:
         delay = float(POLL_SECONDS)
@@ -195,7 +198,8 @@ class StreamingWorker:
                                 )
                             stamp = time.monotonic()
                             persist = stamp - last_saved >= 1
-                            await self.accept(item, persist)
+                            if not await self.accept(item, persist):
+                                continue
                             if persist:
                                 last_saved = stamp
                             if fresh(item, now_ms(), 15_000):
