@@ -1173,3 +1173,40 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   change. No new dependencies or spending. AUD 50 simulated capital and
   every threshold remain intact. Live trading, real-money execution
   and autonomous learning remain disabled. M4 stays open.
+
+## 26 December 2026 - M4 AUD receipt and quote findings
+
+- [Verified #79](milestones/SPRINT.md#verified-in-pr-79) on main. Chris's
+  [private Windows review](milestones/M4.md#review-the-saved-windows-evidence)
+  reproduced the prior report. All 131 rejected samples used a later
+  Kraken receipt. Rate text differed on 87 of those same samples. No
+  numeric rate, identity or trade time difference was reported. In 37
+  cases the first receipt had expired. Two overlapping quote mismatches
+  were hidden by the trade check. The 130 unsampled quote times remain
+  open. No access to the raw run and no further collection.
+- [Synthetic logging](../backend/scripts/m4_receipts.py) keeps accepted
+  publications separate from the decision tape. Verify the log digest,
+  binding to the original synthetic pair, state of each transport and
+  event order, including equal timestamps. Reject a historical declaration.
+  Review found a publication could be credited when its original archive
+  receipt came later. Added checks before, at and after that boundary.
+- [Offline rehearsal](milestones/M4.md#offline-rehearsal-with-five-invented-trades)
+  included repeated REST messages, stream snapshots, suppressed duplicates,
+  transport ties, failures before and after storage, age limits, changed
+  evidence and delayed quote publication. Sixteen invented publications
+  explained 146 selections across five trades. The unchanged comparator
+  still rejected 131 decisions and the engine wrote no ledger. These are
+  experimental counts, not a reconstruction of the Windows sequence.
+- A new counter measures the actual intersection of complete, matching
+  decisions with archive times. The two historical counts of 14 need
+  not cover the same samples. A synthetic comparison alone cannot be
+  labelled a reproduced Windows summary.
+- Local Ruff, strict mypy on 101 sources, Windows-target types on both
+  affected scripts, 68 focused cases and all 1,382 backend tests passed
+  with the existing TestClient warning. Links and whitespace passed.
+  CI covers frontend and Compose with PostgreSQL. No local Windows run
+  or public feed test. No application, service, dependency or risk change.
+- M4-04 remains open. [The proposed offline evidence version](milestones/M4.md#proposed-decision-on-future-offline-evidence)
+  requires an owner decision before changing simulator acceptance.
+  Preserve the AUD 50 simulation and all existing thresholds. No live
+  trading, real-money execution, autonomous learning or spending.
