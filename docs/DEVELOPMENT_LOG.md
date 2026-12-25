@@ -691,3 +691,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   check and a recommendation to the owner. M3 remains open.
 - Verified local document destinations and the two referenced acceptance
   headings. Documentation only. No worker, risk or policy changes.
+
+## 2026-12-25 (Brisbane) - Reconnection and sprint review
+
+- #59 and #60 landed at 47b6c920a626333e629298c5090190784ee2ec4a
+  and f5483bdb99ca219a50903000dc5d4fefa2a0c0bf. Rechecked the reviewed
+  trees and backend, frontend and Compose jobs on both merges.
+- The #52 Linux hour stopped with 1,381 observations at the last
+  checkpoint. A network policy interruption left incomplete journals.
+  Confirmed rejection of both market and Kraken evidence. Preserved
+  partial files. The queued #55 worker had never started.
+- Rechecked private repository access and the public Kraken clock and
+  independent book. Started a new paired test on the #60 revision.
+  Bound the subsequent hour to fresh output, completed predecessor
+  checks and a time limit. No claim of endurance or Windows acceptance.
+- Reviewed the priorities with the project manager. A single current
+  Windows check remains part of owner verification. Keep the extended
+  Linux evidence separate. Updated the board and recorded SQLite replay
+  results for the three earlier journals. Documentation only.
