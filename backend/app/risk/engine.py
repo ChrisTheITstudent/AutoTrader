@@ -20,6 +20,8 @@ from app.risk import journal
 from app.risk.evidence import Observation, fresh_at, snapshot
 from app.risk.limits import Limits, next_boundary_ms, observe
 from app.risk.pricing import Capacity, Market, assess_buy, equity
+from app.risk.reconcile import reconcile
+from app.risk.recording import VERSION
 
 Row = dict[str, Any]
 POLICY = "offline-risk-v1"
@@ -53,7 +55,10 @@ def _mark(
 class _Replay:
     """One private, sequential writer. All mutable data is rebuilt from the pinned tape."""
 
-    def __init__(self, history: History, rules: dict[str, Rules], costs: Costs, tick: Decimal):
+    def __init__(
+        self, history: History, rules: dict[str, Rules], costs: Costs, tick: Decimal, policy: str
+    ):
+        self.policy = policy
         self.history, self.rules, self.costs, self.tick = history, rules, costs, tick
         self.account = Portfolio({s: Position() for s in sorted(rules)})
         self.limits = Limits()
@@ -263,7 +268,7 @@ class _Replay:
         self.previous = valuation
         self.qualified_until = check.qualified_until_ms if check else None
         log: Row = dict(
-            policy=POLICY, at_ms=now, observation=asdict(check) if check else None,
+            policy=self.policy, at_ms=now, observation=asdict(check) if check else None,
             before=asdict(self.account), limits=asdict(self.limits), mark_error=error,
             daily_floor=self.limits.daily_floor, drawdown_floor=self.limits.drawdown_floor,
             boundary_equity=boundary, evidence_errors=reasons,
@@ -298,7 +303,7 @@ class _Replay:
 
 
 def run(
-    engine: Engine, segments: list[bytes], observations: tuple[Observation, ...],
+    engine: Engine, segments: list[bytes], observations: tuple[Observation, ...] | bytes,
     orders: tuple[LimitDecision, ...], *, rules: dict[str, Rules], fx_tick: Decimal,
     mode: journal.Mode, costs: Costs = DEFAULT_COSTS, stop_ms: int | None = None,
     shutdown: Event | None = None,
@@ -306,7 +311,16 @@ def run(
     """Replay a pinned offline scenario. No callback can authorise a fill."""
     if not segments or sum(map(len, segments)) > 128 * 1024 * 1024 or len(orders) > 10_000:
         raise ValueError("invalid risk replay size")
+    segments = list(segments)
     history = History(segments)
+    source: Row = {}
+    policy = POLICY
+    if isinstance(observations, bytes):
+        policy = f"{POLICY}/{VERSION}"
+        source["recording_sha256"] = hashlib.sha256(observations).hexdigest()
+        observations = reconcile(observations, segments, history)
+    elif any(type(o) is not Observation for o in observations):
+        raise ValueError("expected original provider recording or legacy scenario")
     rules, observations, orders = deepcopy((rules, observations, orders))
     if (
         not history.books or set(history.books) != set(rules)
@@ -370,12 +384,12 @@ def run(
         raise ValueError("empty risk replay")
     evidence = encode([asdict(check) for check in observations])
     manifest = encode(dict(
-        policy=POLICY, start_aud="50.00", day="Australia/Brisbane UTC+10",
+        policy=policy, **source, start_aud="50.00", day="Australia/Brisbane UTC+10",
         archives=history.digests, evidence_sha256=hashlib.sha256(evidence.encode()).hexdigest(),
         orders=[asdict(o) for o in orders], rules={s: asdict(r) for s, r in rules.items()},
         fx_tick=fx_tick, costs=asdict(costs), stop_ms=stop_ms,
     ))
-    worker = _Replay(history, rules, costs, fx_tick)
+    worker = _Replay(history, rules, costs, fx_tick, policy)
     result = journal.run(
         engine, manifest, worker.state(), worker.records(sorted(timeline), checks, plan, stop_ms),
         mode=mode, shutdown=shutdown,

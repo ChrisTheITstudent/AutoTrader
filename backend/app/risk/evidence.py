@@ -36,6 +36,10 @@ class Observation:
     # provider validity at midnight from fresh prices alone.
     qualified_until_ms: int | None = None
 
+    def aligned_for(self, rules: dict[str, Rules]) -> bool:
+        """Legacy observations provide only a portfolio-wide result."""
+        return self.trade_aligned is True
+
     def __post_init__(self) -> None:
         integer(self.at_ms)
         if self.qualified_until_ms is not None and integer(self.qualified_until_ms) < self.at_ms:
@@ -66,7 +70,7 @@ def snapshot(
         reasons.append("unknown_orders")
     if evidence.disagreement is not False:
         reasons.append("aud_disagreement")
-    if evidence.quote_usable is not True or evidence.trade_aligned is not True:
+    if evidence.quote_usable is not True or not evidence.aligned_for(rules):
         reasons.append("unqualified_conversion")
     books = {}
     for symbol in sorted(rules):

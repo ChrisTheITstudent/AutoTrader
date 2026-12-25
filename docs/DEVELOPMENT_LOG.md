@@ -924,3 +924,33 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   comparing historical vetoes and outages, and longer recovery tests
   across Brisbane days. No new collector, external service or expense.
   M4 remains open. No live execution, real funds or autonomous learning.
+
+## 26 December 2026 - M4 provider evidence and recovery across midnight
+
+- Confirmed the [#72 integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/72#issuecomment-8074121206)
+  against main at `9b901cfd104081227334d203e266e1a061f39bee`. Its tree
+  matched the tested checkout. Backend, frontend and Compose passed on
+  both revisions. The project manager updated the [sprint board](milestones/SPRINT.md).
+- Added a bounded [recorder](../backend/app/risk/recording.py) for the
+  decisions of the existing provider policies at one simulation instant.
+  Check selected primary trades, depth, conversion quantities and times
+  against the archives before replay. Preserve the original observation
+  format for #72 and pin the new format separately. No new service,
+  network call, provider policy, workflow or runtime switch.
+- Review identified a valuation issue when only an unowned instrument
+  lost its candle. Check both instruments for admission and keep verified
+  loss and peak checks for held assets. A test also reused a trade ID for
+  two different trades. Corrected the fixture and kept the conflict guard.
+- Local Ruff and strict mypy passed. All 1,071 backend tests passed with
+  the existing TestClient deprecation warning. The 38 new recording cases
+  use synthetic inputs. The round trip reproduced AUD 49.95711438. A new
+  SQLite test retained a daily suspension through restart, verified the
+  Brisbane midnight reset, preserved the AUD 59.83073747 peak and stopped
+  permanently at AUD 53.54752278 with the unsold 0.06 units intact.
+  The same case runs on disposable PostgreSQL in CI. CI also covers
+  frontend and dependency audits.
+- No owner-host run, historical data collection or real-market reliability
+  claim. Repeated receipts and differing quote selections can prevent a
+  replay. Evidence at one instant cannot establish a continuous midnight
+  boundary. Matched historical decisions and extended recovery remain
+  open. AUD 50 simulated, no live orders, no real funds and no learning.
