@@ -7,8 +7,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from app.market_data.models import FeedError
-from app.paper.history import encode
+from app.market_data.models import FeedError, integer
+from app.market_data.reference_models import PAIRS
+from app.paper.history import LimitDecision, encode
+from app.paper.venue import Limit, positive
+from scripts.review_evidence import unique
 from scripts.review_risk_recording import PrivateParser, compare, read_inputs
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
@@ -46,6 +49,7 @@ def _files(raw: bytes, segments: list[bytes]) -> dict[str, bytes]:
 
 def _describe(
     raw: bytes, segments: list[bytes], source: str, revision: str,
+    requests: frozenset[int] | None = None,
 ) -> tuple[bytes, Row]:
     _require(source in ("synthetic", "historical"))
     _require(isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision) is not None)
@@ -54,7 +58,7 @@ def _describe(
     _require(2 <= len(segments) <= MANIFEST_LIMIT // 128)
     # This validates the recording, both complete windows and every archive
     # before the headers are used. Preserve disagreements for diagnosis.
-    result = compare(raw, segments)
+    result = compare(raw, segments, requests=requests)
     archives = []
     for i, data in enumerate(segments):
         header = json.loads(data[:data.index(b"\n")])
@@ -132,7 +136,9 @@ def save(run: str, raw: bytes, segments: list[bytes], *, source: str, revision: 
     return report
 
 
-def load_pair(run: str, expected_sha256: str) -> tuple[bytes, list[bytes], Row]:
+def load_pair(
+    run: str, expected_sha256: str, *, requests: frozenset[int] | None = None,
+) -> tuple[bytes, list[bytes], Row]:
     """Rebuild the pinned manifest and compare the original bytes before returning them."""
     _require(re.fullmatch("[0-9a-f]{64}", expected_sha256) is not None)
     folder = _folder(run)
@@ -152,11 +158,62 @@ def load_pair(run: str, expected_sha256: str) -> tuple[bytes, list[bytes], Row]:
     _check_members(folder, members)
     raw, segments = read_inputs(folder / RECORDING, [folder / name for name in names])
     rebuilt, report = _describe(
-        raw, segments, meta.get("declared_source"), meta.get("declared_revision")
+        raw, segments, meta.get("declared_source"), meta.get("declared_revision"), requests
     )
     _require(manifest == rebuilt)
     _readback(folder, {**_files(raw, segments), MANIFEST: manifest})
     return raw, segments, report
+
+
+def _request_times(raw: bytes) -> frozenset[int]:
+    """Read the existing limit plan format. Reject ambiguous or unsupported input."""
+    rows = json.loads(raw, object_pairs_hook=unique)
+    _require(isinstance(rows, list) and 1 <= len(rows) <= 10_000)
+    times: list[int] = []
+    for row in rows:
+        _require(isinstance(row, dict) and isinstance(row.get("limit"), dict))
+        order = LimitDecision(**{**row, "limit": Limit(**row["limit"])})
+        _require(re.fullmatch("[A-Za-z0-9_-]{1,64}", order.order_id) is not None)
+        _require(order.symbol in PAIRS and order.side in ("buy", "sell"))
+        positive(order.quantity)
+        if order.limit.cancel_ms is not None:
+            integer(order.limit.cancel_ms)
+        now = integer(order.decision_ms)
+        _require(not times or now > times[-1])
+        times.append(now)
+    return frozenset(times)
+
+
+def review_plan(
+    run: str, expected_sha256: str, *, source: str, revision: str,
+    plan: Path, plan_sha256: str,
+) -> Row:
+    """Compare independently pinned inputs. No database, execution or inferred samples."""
+    _require(source in ("synthetic", "historical"))
+    _require(re.fullmatch("[0-9a-f]{40}", revision) is not None)
+    _require(re.fullmatch("[0-9a-f]{64}", plan_sha256) is not None)
+    _require(not plan.is_symlink() and plan.is_file())
+    with plan.open("rb") as stream:
+        raw = stream.read(1_000_001)
+    _require(len(raw) <= 1_000_000 and _digest(raw) == plan_sha256)
+    requests = _request_times(raw)
+    _, _, report = load_pair(run, expected_sha256, requests=requests)
+    _check_bytes(plan, raw)
+    comparison = report["comparison"]
+    gaps = []
+    if source != report["declared_source"]:
+        gaps.append("source_mismatch")
+    if revision != report["declared_revision"]:
+        gaps.append("revision_mismatch")
+    if comparison["status"] != "consistent":
+        gaps.append("archive_differences")
+    if comparison["request_coverage"]["matched"] != len(requests):
+        gaps.append("request_differences")
+    return {
+        **report, "scope": "recording_and_request_times_only",
+        "plan_sha256": plan_sha256, "differences": gaps,
+        "status": "differences" if gaps else "consistent",
+    }
 
 
 def main() -> int:
@@ -171,14 +228,28 @@ def main() -> int:
     reader = commands.add_parser("verify", help="compare saved inputs against the retained digest")
     reader.add_argument("run")
     reader.add_argument("--sha256", required=True, help="manifest SHA-256 from the original save")
+    review = commands.add_parser("review", help="compare a saved pair to the original limit plan")
+    review.add_argument("run")
+    review.add_argument("--sha256", required=True, help="separately retained manifest digest")
+    review.add_argument("--source", choices=("synthetic", "historical"), required=True)
+    review.add_argument("--revision", required=True, help="expected capture commit")
+    review.add_argument("--plan", type=Path, required=True)
+    review.add_argument("--plan-sha256", required=True, help="original limit plan digest")
     args = parser.parse_args()
     try:
+        if args.action == "review":
+            report = review_plan(
+                args.run, args.sha256, source=args.source, revision=args.revision,
+                plan=args.plan, plan_sha256=args.plan_sha256,
+            )
+            print(json.dumps(report, indent=2, allow_nan=False))
+            return int(report["status"] != "consistent")
         if args.action == "save":
             raw, segments = read_inputs(args.recording, args.segments)
             report = save(args.run, raw, segments, source=args.source, revision=args.revision)
         else:
             _, _, report = load_pair(args.run, args.sha256)
-    except (OSError, ValueError, FeedError, RecursionError, OverflowError):
+    except (OSError, ValueError, TypeError, FeedError, RecursionError, OverflowError):
         print("Evidence check incomplete. Keep the originals. Never reuse a run directory.")
         return 2
     status = "saved" if args.action == "save" else "verified"
