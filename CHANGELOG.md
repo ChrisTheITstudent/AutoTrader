@@ -3,6 +3,7 @@
 ## M3 offline paper simulation (unreleased)
 
 - Keep stored AUD quote receipts across replay and reject contradictory Kraken trade batches.
+- Prevent replayed OKX trades from refreshing backup status. Verify retained reference identities on restart.
 - Recheck Windows M3 summaries offline and identify weak intervals separately from aggregate results.
 - Add an illustrated Windows practice guide, a synthetic report and a plain-English owner check summary.
 - Report missed market observations separately from stale quotes and disagreement vetoes. Check timing totals against the schedule and journal.

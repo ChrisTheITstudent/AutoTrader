@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
@@ -18,16 +18,50 @@ ROW_CAP = 10_000
 
 
 def save_reference(engine: Engine, observation: PriceObservation) -> int:
+    return record_reference(engine, observation)[0]
+
+
+def record_reference(
+    engine: Engine, observation: PriceObservation, *, check_latest: bool = False,
+) -> tuple[int, PriceObservation | None]:
+    """Return pruned count and any original receipt for this exact native trade."""
     if observation.source not in BACKUP_SOURCES:
         raise FeedError("invalid_secondary_provenance")
     model = MarketVenueReference
     factory = pg_insert if engine.dialect.name == "postgresql" else sqlite_insert
     with Session(engine) as session, session.begin():
-        session.execute(
-            factory(model).on_conflict_do_nothing(index_elements=["source", "symbol", "trade_id"]),
-            [asdict(observation)],
-        )
         connection = session.connection()
+        inserted = connection.scalar(
+            factory(model).values(**asdict(observation))
+            .on_conflict_do_nothing(index_elements=["source", "symbol", "trade_id"])
+            .returning(model.trade_id)
+        )
+        original = None
+        if inserted is None:
+            row = session.get(model, (observation.source, observation.symbol, observation.trade_id))
+            if row is None:
+                raise FeedError("missing_reference_trade")
+            original = PriceObservation(**{
+                column.name: getattr(row, column.name) for column in model.__table__.columns
+            })
+            if not observation.same_trade(original):
+                raise FeedError("conflicting_reference_trade")
+        if check_latest:
+            # A cold worker has no in-memory watermark. Roll back a lower ID or time
+            # before retention can remove evidence of the latest sampled event.
+            newer = session.scalar(
+                select(model.trade_id)
+                .where(
+                    model.source == observation.source, model.symbol == observation.symbol,
+                    or_(
+                        model.trade_id > observation.trade_id,
+                        model.trade_ms > observation.trade_ms,
+                    ),
+                )
+                .limit(1)
+            )
+            if newer is not None:
+                raise FeedError("reference_trade_regressed")
         deleted = connection.execute(
             delete(model).where(
                 model.source == observation.source,
@@ -49,7 +83,7 @@ def save_reference(engine: Engine, observation: PriceObservation) -> int:
                     model.trade_id < cutoff,
                 )
             ).rowcount
-        return deleted
+        return deleted, original
 
 
 def reference_history(

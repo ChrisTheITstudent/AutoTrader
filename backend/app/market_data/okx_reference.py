@@ -56,19 +56,21 @@ def parse_trades(symbol: str, payload: Any, received_ms: int) -> list[PriceObser
         rows = payload["data"]
         if not isinstance(rows, list) or not 1 <= len(rows) <= 1000:
             raise FeedError("invalid_okx_trades")
-        observations = []
+        observations: dict[int, PriceObservation] = {}
         for row in rows:
             if row["instId"] != native:
                 raise FeedError("okx_stream_pair_mismatch")
             traded = unsigned_text(row["ts"])
             if traded > received_ms + 5000:
                 raise FeedError("future_okx_trade")
-            observations.append(PriceObservation(
+            item = PriceObservation(
                 TERTIARY, symbol, native, PAIRS[symbol][0], "USDT", "aggregate_trade",
                 unsigned_text(row["tradeId"], trade_id=True), traded, received_ms,
                 decimal_text(row["px"], positive=True),
-            ))
-        return sorted(observations, key=lambda item: (item.trade_ms, item.trade_id))
+            )
+            if not observations.setdefault(item.trade_id, item).same_trade(item):
+                raise FeedError("conflicting_reference_trade")
+        return sorted(observations.values(), key=lambda item: (item.trade_ms, item.trade_id))
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
         raise FeedError("invalid_okx_trade") from exc
 
