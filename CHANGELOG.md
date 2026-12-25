@@ -2,6 +2,7 @@
 
 ## M3 offline paper simulation (unreleased)
 
+- Recheck Windows M3 summaries offline and identify weak intervals separately from aggregate results.
 - Add an illustrated Windows practice guide, a synthetic report and a plain-English owner check summary.
 - Report missed market observations separately from stale quotes and disagreement vetoes. Check timing totals against the schedule and journal.
 - Reuse isolated public Kraken clients. Avoid unnecessary depth sorting while retaining checks on every update.
