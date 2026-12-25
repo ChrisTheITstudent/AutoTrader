@@ -392,3 +392,78 @@ def test_ambiguity_precedes_comparison_and_does_not_double_count(price, size, co
     assert inspect_pair(pair, 2000, 1050) == (
         "missing", "ticker_outside_cutoff_book_outside_cutoff"
     )
+
+
+def simultaneous_miss(slot, *, error="nonadvancing_aud_book", age_ms=15000):
+    row = poll(slot, "stale")
+    aud = row["evidence"]["aud"]
+    aud.update(quote_source=None, quote_usable=False, basis="unavailable", fresh=False)
+    book = aud["book"]
+    book.update(state="retry", error=error, fresh=False)
+    if age_ms is None:
+        book["quote"] = None
+    else:
+        for key in ("event_ms", "received_ms"):
+            book["quote"][key] -= age_ms
+    return row
+
+
+def test_retained_backup_age_does_not_override_a_retry(tmp_path):
+    result = run(
+        tmp_path, simultaneous_miss(0), simultaneous_miss(1, age_ms=14000),
+        simultaneous_miss(2, age_ms=15001), simultaneous_miss(3, error="ReadTimeout", age_ms=None),
+    )
+    assert result["quote_evidence"]["overlap"]["neither_fresh"] == 4
+    assert result["quote_evidence"]["backup_selected"] == 0
+    assert result["missing_slots"] == 26
+    assert result["neither_fresh_details"] == [
+        dict(kraken_state="stale", book_state="retry", book_error="ReadTimeout",
+             retained_book_at_read="absent", polls=1),
+        dict(kraken_state="stale", book_state="retry", book_error="nonadvancing_aud_book",
+             retained_book_at_read="expired", polls=1),
+        dict(kraken_state="stale", book_state="retry", book_error="nonadvancing_aud_book",
+             retained_book_at_read="within_age_limits", polls=2),
+    ]
+
+
+def test_no_error_text_or_disagreement_only_rows_in_joint_misses(tmp_path):
+    veto = poll(1)
+    veto["evidence"]["aud"].update(
+        basis="disagreement", quote_usable=False, quote_source=None, fresh=False
+    )
+    result = run(tmp_path, simultaneous_miss(0, error="private failure"), veto)
+    assert result["quote_evidence"]["fresh_but_vetoed"] == 1
+    assert result["neither_fresh_details"][0]["book_error"] == "other"
+    assert sum(row["polls"] for row in result["neither_fresh_details"]) == 1
+    assert "private" not in json.dumps(result)
+
+
+def test_invalid_retained_book_receipt_is_rejected(tmp_path):
+    with pytest.raises(ValueError):
+        run(tmp_path, simultaneous_miss(0, age_ms=-1))
+
+
+def test_age_at_read_checks_the_event_and_the_receipt(tmp_path):
+    row = simultaneous_miss(0, error=None)
+    row["evidence"]["aud"]["book"]["quote"]["event_ms"] -= 1
+    item, = run(tmp_path, row)["neither_fresh_details"]
+    assert item["retained_book_at_read"] == "expired"
+    assert item["book_error"] == "none_recorded"
+
+
+def test_invalid_backup_state_does_not_reach_report(tmp_path):
+    row = simultaneous_miss(0)
+    row["evidence"]["aud"]["book"]["state"] = "unknown"
+    with pytest.raises(ValueError):
+        run(tmp_path, row)
+
+
+def test_observing_recent_backup_cannot_be_claimed_unavailable(tmp_path):
+    row = simultaneous_miss(0, error=None)
+    book = row["evidence"]["aud"]["book"]
+    book["state"] = "observing"
+    with pytest.raises(ValueError):
+        run(tmp_path, row)
+    book["quote"]["event_ms"] -= 1
+    item, = run(tmp_path, row)["neither_fresh_details"]
+    assert item["retained_book_at_read"] == "expired"

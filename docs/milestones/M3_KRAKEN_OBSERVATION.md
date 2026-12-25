@@ -413,3 +413,36 @@ previously matching reads. Neither interval contained an unusable
 active quote in the overlap. This cannot show recovery of any actual
 gap. The app does not apply this replay's additional conflict filter.
 Keep the running sampler unchanged.
+
+## When both AUD quotes are unavailable
+
+For one completed market shadow journal, run the existing command from
+the backend directory. It reads local observations only.
+
+```powershell
+python -m scripts.review_quote_gaps "logs/shadow/soak-REPLACE_WITH_ID.jsonl"
+```
+
+The `neither_fresh_details` rows count only sampled times when neither
+venue reported a fresh quote. Their total must equal the existing
+`neither_fresh` count. Keep missed sampling times and fresh quotes
+blocked by disagreement separate. Several polls can describe one
+interruption. Do not count them as separate incidents.
+
+- `kraken_state` distinguishes an expired price from waiting for a
+  new one or retrying the connection.
+- `book_state` and `book_error` describe Independent Reserve. A
+  `nonadvancing_aud_book` result means the incoming timestamp failed to
+  advance past the last accepted or wide book. The report cannot
+  distinguish an identical response from an older one or two updates
+  within one millisecond. Unrecognised errors are grouped as `other`.
+- `retained_book_at_read` describes the previously saved book at the
+  recorded read time. It can be absent, expired or within both age limits.
+  Even a recent saved price stays unavailable while the service retries.
+  An observation here provides no execution or trading permission.
+
+In historical shadow journal 1798072642740773442, four observations had
+neither quote. The backup reported a read timeout with an expired saved
+book in all four. Kraken was retrying in two and awaiting an update in
+two. The separate #46 hour had no simultaneous misses. These are
+independent intervals.
