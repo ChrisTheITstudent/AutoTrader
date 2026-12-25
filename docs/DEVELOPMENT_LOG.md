@@ -617,3 +617,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, strict mypy and 705 local tests passed with the existing Starlette
   warning. Added deterministic checks for dropped connections and the
   5, 10 and 5 second backup polling delays through failure and recovery.
+
+## 2026-12-25 (Brisbane) - Kraken storage timing replay
+
+- Rechecked #54 and #55 after merge at 85b03c89fd0a6153be8e08e35a3bda4dce2b787d
+  and 1057545b2d12deb564b5b044807eb6af820635a9. Both matched the reviewed
+  trees and passed all three jobs on their heads and main.
+- Added offline comparison at four clock offsets using two historical
+  probe pairs with 600 and 1,791 overlapping observations respectively.
+  Separated age, timestamp conflicts, support, losses and vetoes. The
+  highest match count depends on the recording. No evidence of improved
+  active availability. No implementation or qualification change in the app.
+- Checked the older hour against separate indexed lookup. Tested timing
+  ties on both clocks, expired and future inputs, conflicts, wide prices,
+  missing slots, vetoes and truncated files. Ruff, strict mypy and 726
+  backend tests passed. Existing Starlette warning. No new Windows test.

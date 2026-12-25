@@ -351,3 +351,65 @@ Withholding it from slot 480 through 854 inclusive would remove 90,
 leaving 1,710/1,800 and failing the strict quote gate. These are
 hypothetical removals. The actual quote gate passed. The independent
 ETHUSDT drill failure still prevents operational acceptance.
+
+## Testing one possible write every two seconds
+
+An incoming update can arrive just after a quote was saved and then
+expire without ever reaching storage. An isolated replay asks what would
+happen if a clock saved the newest valid update at each two-second
+boundary. It never writes market data or changes the running feed.
+
+From backend, supply complete journals from overlapping collectors on
+the same host. Keep them private. The code rejects missed slots and
+non-overlap. A valid file cannot prove its own origin.
+
+```powershell
+python -m scripts.review_kraken_spacing SHADOW_PATH KRAKEN_CAPTURE_PATH
+```
+
+- Both estimates use the probe connection. Read them at the actual
+  collector timestamps. The first estimate takes the first advancing
+  event allowed by the existing two-second receipt filter. The second
+  tests all four preselected offsets against the probe start. It has one
+  write opportunity every two seconds. Unused opportunities expire.
+- Require prior receipt on both clocks, no future event and both existing
+  15-second age checks at use. No age credit from waiting or writing.
+  A read wins a tie with a write. A write wins a tie with an incoming
+  frame. An unchanged event is never rewritten.
+- Apply identical conservative exclusions to both estimates. Clear
+  earlier evidence across a wide ticker or conflicting prices or sizes
+  within one millisecond. Count separately how often the first estimate
+  met the age checks before exclusions. For a match, require the latest
+  unambiguous ticker and checked book to agree with the stored estimate
+  on both prices and quantities. This is a same-venue check.
+- Gains and losses are paired changes on the same observations. Flag
+  any changes during actual unusable slots separately. Withhold any
+  gain under an active disagreement. An ideal clock and instantaneous
+  storage ignore retries, scheduling delays and transaction failures.
+
+### Historical phase comparison
+
+The earlier 1,200-second probe overlapping journal 1798077693588848833
+had 600 comparable reads. Of 563 first-arrival quotes within age, 28
+were excluded after conflicting events. The conservative first estimate
+was fresh at 535 and matched at 193. Fixed clocks were fresh at 540 to
+560 and matched at 362 to 525. The largest count came at 500 ms.
+
+The one-hour #46 comparison had 1,791 overlapping reads. There were
+1,544 first-arrival quotes within age, 247 expired and 175 excluded
+from the age-fresh set following conflicts. The latter comprised 86
+at the disputed time and 89 older quotes. That left 1,369 fresh
+observations, with 551 matches.
+
+| Offset (ms) | Writes | Fresh | Fresh gained / lost | Matched | Matches gained / lost |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 681 | 1,398 | 93 / 64 | 908 | 590 / 233 |
+| 500 | 674 | 1,427 | 103 / 45 | 1,007 | 646 / 190 |
+| 1,000 | 678 | 1,456 | 122 / 35 | 1,163 | 734 / 122 |
+| 1,500 | 675 | 1,487 | 130 / 12 | 1,338 | 841 / 54 |
+
+The highest count shifted to 1,500 ms. All four clocks lost some
+previously matching reads. Neither interval contained an unusable
+active quote in the overlap. This cannot show recovery of any actual
+gap. The app does not apply this replay's additional conflict filter.
+Keep the running sampler unchanged.
