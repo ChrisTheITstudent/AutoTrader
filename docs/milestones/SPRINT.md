@@ -12,7 +12,7 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
 
 | Priority | Work and owner | State | Evidence needed to finish |
 |---|---|---|---|
-| 1 | M3-01. Compare uninterrupted runs. Engineering | [Blocked by workspace network policy](M3_ACCEPTANCE.md#interrupted-diagnostic-on-pr-66) | The [paired Linux check](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) passed. Review a separate uninterrupted hour on the same frozen #61 application. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
+| 1 | M3-01. Compare uninterrupted runs. Engineering | [Windows developer hour started on #68](M3_DEVELOPER_HOUR.md#check-a-shared-summary), awaiting result | The [paired Linux check](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) passed. Review a separate uninterrupted hour on the same frozen #61 application. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
 | 2 | M3-02. Assess remaining exposure. Project manager and engineering | [Initial review recorded](M3_ACCEPTANCE.md#provider-risk-review-after-pr-64) | Check the next full hour against the [failed ETH backup test](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46), earlier AUD price disagreement and simultaneous quote gaps. Record which conditions recurred, which remain untested and how the system responded. A later quiet period cannot resolve a prior failure on its own. |
 | 3 | M3-03. Verify the candidate on Windows. Engineering and Chris | Passed on #63 | The owner summary passed strict review with no flags. No Windows rerun is needed. |
 | 4 | M3-04. Prepare the decision. Project manager prepares and Chris decides | Waiting on M3-01 and M3-02 | Link results and unresolved risks to the exact revisions tested. Recommend either keeping M3 open with a specific next step or requesting explicit approval for a closing pull request. |
@@ -49,9 +49,12 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
   stopped when the workspace blocked CoinJar. The minute-six checkpoint
   covered 181 observations. The secondary journal held 206. There was
   no final report or recorded exit. No collector remains from this run.
-- **Next decision.** Use the [developer procedure](M3_DEVELOPER_HOUR.md)
-  once on a host with approved access to all providers. Keep the
-  entire run separate from previous attempts.
+- **Started.** The Windows console showed successful BTC Markets and
+  CoinJar startup checks and announced the developer hour. This is
+  separate from #63. No final report was available at this checkpoint.
+  Preserve the #68 checkout and do not start another collector.
+- **Next decision.** Check the shared summary against the original
+  #68 merge revision. Keep failures and partial evidence separate.
   Use the [exposure summary](M3_DEVELOPER_HOUR.md#interpreting-the-exposure-summary)
   to compare weak intervals and ETH backup reliance with prior results.
   Preserve Windows #63. Chris retains milestone approval.
@@ -61,6 +64,24 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
 - [Windows #46](M3_ACCEPTANCE.md#windows-owner-evidence-on-pr-46) collected 900 of 900 checks after #37 missed three. Record missed checks separately from expired prices. Report weak five-minute intervals even when the overall test passes.
 - Apply [all market checks](M2_ACCEPTANCE.md). Combined usable AUD quotes must exceed 95%. Recent aligned trades must reach at least 95%. Report Kraken and backup coverage separately. Never substitute a quote for a trade or combine separate intervals.
 - Apply [all paper checks](M3_ACCEPTANCE.md). Verify 180 scheduled decisions, pause after 61, rollback at 121, recovery and AUD 46.14029420 ending cash with no holdings. This is a cost exercise.
+
+## Questions for the M4 handover
+
+Planning only. M4 has not started. The [M0 paper limits](../requirements/M0.md)
+remain provisional. Preserve the [current simulation guards](M3.md)
+and [independence of risk decisions](../architecture/M0.md). Chris
+retains authority over material design changes and milestone closure.
+
+| Decision still open | Evidence to prepare before implementation |
+|---|---|
+| How should a possible loss be measured after fees and the cost of selling? | Test the exact limit and one price increment either side. Include a partially filled order, an exchange minimum and missing exit prices. |
+| How much of the shared AUD 50 is committed when two orders overlap? | Check both symbols together. Include orders awaiting cancellation and a fill arriving during cancellation. Count cash and holdings once. |
+| When does the daily loss counter reset? | Specify the time zone and day boundary. Replay a restart and duplicated events on both sides of the boundary. |
+| Which prior portfolio value defines a fall from peak value? | Compare cash and holdings valued at available selling prices. Test missing prices and recovery without silently resetting the peak. |
+| What should happen to existing holdings after an emergency stop? | Distinguish blocking new exposure from cancelling pending orders. Verify saved stop state, restart and recorded reasons. No automatic sale is authorised. |
+
+The personal profit goal remains a display comparison. A model or a
+dashboard change must never raise or bypass a hard limit.
 
 ## Working agreement
 
