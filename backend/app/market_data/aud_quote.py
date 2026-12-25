@@ -104,17 +104,37 @@ def parse_quote(message: dict[str, Any], received: int) -> AudQuote:
         raise FeedError("invalid_quote") from exc
 
 
-def save_quote(engine: Engine, quote: AudQuote, source: str = "kraken_spot") -> None:
+def save_quote(engine: Engine, quote: AudQuote, source: str = "kraken_spot") -> AudQuote:
+    """Return the first durable observation. A replay cannot refresh its receipt."""
     if source not in ("kraken_spot", "independent_reserve"):
         raise FeedError("unexpected_quote_source")
     factory = pg_insert if engine.dialect.name == "postgresql" else sqlite_insert
     model = MarketAudQuote
     scope = (model.source == source, model.pair == "USDTAUD")
     with engine.begin() as conn:
-        conn.execute(
+        inserted = conn.execute(
             factory(model).on_conflict_do_nothing(),
             {"source": source, "pair": "USDTAUD", **asdict(quote)},
         )
+        persisted = quote
+        if inserted.rowcount != 1:
+            stored = conn.execute(
+                select(model.received_ms, model.bid, model.ask, model.bid_qty, model.ask_qty)
+                .where(*scope, model.event_ms == quote.event_ms)
+            ).one_or_none()
+            if stored is None:
+                raise FeedError("missing_aud_quote")
+            persisted = AudQuote(
+                quote.event_ms, stored.received_ms, stored.bid, stored.ask,
+                stored.bid_qty, stored.ask_qty,
+            )
+            if (
+                Decimal(persisted.bid) != Decimal(quote.bid)
+                or Decimal(persisted.ask) != Decimal(quote.ask)
+                or Decimal(persisted.bid_qty) != Decimal(quote.bid_qty)
+                or Decimal(persisted.ask_qty) != Decimal(quote.ask_qty)
+            ):
+                raise FeedError("conflicting_aud_quote")
         cutoff = conn.scalar(
             select(model.event_ms)
             .where(*scope)
@@ -124,6 +144,7 @@ def save_quote(engine: Engine, quote: AudQuote, source: str = "kraken_spot") -> 
         )
         oldest = max(cutoff or 0, quote.received_ms - 604_800_000)
         conn.execute(delete(model).where(*scope, model.event_ms < oldest))
+    return persisted
 
 
 class QuoteFeed:
@@ -157,6 +178,8 @@ class QuoteFeed:
         }
 
     def retry_cause(self, exc: Exception) -> str:
+        if isinstance(exc, FeedError) and exc.reason == "conflicting_aud_quote":
+            return "invalid_frame"
         if self.phase == "saving":
             return "storage"
         if isinstance(exc, FeedError):
@@ -263,7 +286,7 @@ class QuoteFeed:
                 continue
             self._skipped = None
             self.phase = "saving"
-            await asyncio.to_thread(save_quote, self.engine, sample)
+            sample = await asyncio.to_thread(save_quote, self.engine, sample)
             self.phase = "receiving"
             if not sample.fresh(now_ms()):
                 raise FeedError("quote_expired_during_save")

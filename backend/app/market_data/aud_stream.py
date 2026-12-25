@@ -48,7 +48,7 @@ def parse_frame(message: dict[str, Any], received: int) -> list[AudRate]:
             )
             if trade.trade_ms > received + 5000:
                 raise FeedError("future_aud_trade")
-            if trades.setdefault(trade.trade_id, trade) != trade:
+            if not same_trade(trades.setdefault(trade.trade_id, trade), trade):
                 raise FeedError("conflicting_kraken_trade")
         ordered = sorted(trades.values(), key=lambda t: t.trade_id)
         if any(b.trade_ms < a.trade_ms for a, b in zip(ordered, ordered[1:], strict=False)):

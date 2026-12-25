@@ -45,6 +45,32 @@ def test_invalid_aud_payload(index: int, value: Any) -> None:
         parse_aud_reference(payload, now)
 
 
+@pytest.mark.parametrize("trade", [0, 1])
+@pytest.mark.parametrize("field", [0, 2])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_reject_conflicting_trade_anywhere_in_rest_batch(
+    trade: int, field: int, reverse: bool
+) -> None:
+    now = now_ms()
+    payload = raw(now)
+    rows = payload["result"]["USDTAUD"]
+    duplicate = rows[trade].copy()
+    duplicate[field] = "1.51" if field == 0 else duplicate[field] - Decimal("0.001")
+    rows.append(duplicate)
+    if reverse:
+        rows.reverse()
+    with pytest.raises(FeedError, match="conflicting_kraken_trade"):
+        parse_aud_reference(payload, now)
+
+
+def test_rest_batch_identical_trade_preserves_first_decimal_text() -> None:
+    now = now_ms()
+    payload = raw(now)
+    rows = payload["result"]["USDTAUD"]
+    rows.append(["1.500000020", *rows[1][1:]])
+    assert parse_aud_reference(payload, now) == AudRate(45, now, now, "1.50000002")
+
+
 def test_provider_error_no_conversion() -> None:
     with pytest.raises(FeedError, match="aud_provider_error"):
         parse_aud_reference({"error": ["provider error"]}, now_ms())

@@ -72,7 +72,7 @@ class IndependentQuote:
             raise
         if sample.event_ms <= previous:
             raise FeedError("nonadvancing_aud_book")
-        await asyncio.to_thread(save_quote, self.engine, sample, IR)
+        sample = await asyncio.to_thread(save_quote, self.engine, sample, IR)
         if not sample.fresh(now_ms()):
             raise FeedError("book_expired_during_save")
         self.quote = sample

@@ -1,14 +1,16 @@
 """Run in the disposable Compose job. Never reset or attach an existing ledger."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
 
-from app.db import Base, make_engine
+from app.db import Base, MarketAudQuote, make_engine
 from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.depth_storage import save_depth
+from app.market_data.models import FeedError
 from app.paper.history import LimitDecision
 from app.paper.ledger import ReplayStopped, checkpoint, emergency_stop, entries, run
 from app.paper.venue import Limit, Rules
@@ -61,7 +63,25 @@ def archive_bytes():
         db.dispose()
 
 
+def quote_collision_probe(db: Engine) -> None:
+    MarketAudQuote.__table__.create(db)
+    for source in ("kraken_spot", "independent_reserve"):
+        original = AudQuote(T, T, "1.499", "1.5", "20", "20")
+        assert save_quote(db, original, source) == original
+        db.dispose()
+        replay = replace(original, received_ms=T + 10_000, bid="1.4990")
+        assert save_quote(db, replay, source) == original
+        try:
+            save_quote(db, replace(replay, bid_qty="21"), source)
+        except FeedError as exc:
+            assert exc.reason == "conflicting_aud_quote"
+        else:
+            raise AssertionError("quote collision ignored")
+        assert save_quote(db, replay, source) == original
+
+
 def probe(db: Engine) -> None:
+    quote_collision_probe(db)
     rules = {B: Rules.parse(info())}
     data = [archive_bytes()]
     orders = (

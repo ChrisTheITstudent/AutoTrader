@@ -47,6 +47,11 @@ def test_reject_entire_bad_batch(change):
         stream.parse_frame(frame(ROW, ROW | change), TS)
 
 
+def test_trade_alias_preserves_first_decimal_text():
+    rows = frame(ROW, ROW | {"price": Decimal("1.52")})
+    assert stream.parse_frame(rows, TS + 100) == [RATE]
+
+
 def test_handshake_and_heartbeat(monkeypatch):
     ack = {
         "method": "subscribe",
