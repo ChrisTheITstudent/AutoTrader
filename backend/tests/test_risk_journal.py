@@ -253,9 +253,15 @@ def test_setup_uses_existing_sqlite_transaction(db: Engine) -> None:
     assert process(db, "new") == process(db, "verify")
 
 
-def test_preexisting_incomplete_ledger_is_never_reset(db: Engine) -> None:
+@pytest.mark.parametrize("both_tables", [False, True])
+def test_preexisting_incomplete_ledger_is_never_reset(db: Engine, both_tables: bool) -> None:
     checkpoint.create(db)
+    if both_tables:
+        entries.create(db)
+    original = inspect(db).get_table_names()
     for mode in ("new", "resume", "verify"):
         with pytest.raises(ValueError):
             process(db, cast(Mode, mode))
-    assert inspect(db).get_table_names() == [checkpoint.name]
+    assert inspect(db).get_table_names() == original
+    with db.connect() as conn:
+        assert conn.execute(select(checkpoint)).first() is None

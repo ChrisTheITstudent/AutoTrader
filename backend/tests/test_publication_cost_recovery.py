@@ -19,6 +19,7 @@ from app.risk.publications import PublishedEvidence, scenario_pin
     (49, "12.01199999", False, True),
     (50, "12.01199999", True, False),
     (50, "12.01200000", True, True),
+    (51, "12.01200000", True, True),
 ])
 def test_cancel_or_partial_buy_survives_rollback_and_lost_reply(
     tmp_path, cancel, capacity, btc, eth,
