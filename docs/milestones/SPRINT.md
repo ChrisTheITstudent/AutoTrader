@@ -20,9 +20,19 @@ provider changes or new spending are authorised.
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering and Chris | [One Windows observation](M4.md#one-windows-observation) authorised, awaiting owner result | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. [Private retention](M4.md#preserve-a-recording-with-its-two-market-archives) tested. Original historical pairs remain unavailable. |
+| 4 | M4-04. Engineering and Chris | [Historical comparison failed](M4.md#what-the-windows-report-establishes) | The saved pair reopened. Investigate AUD differences and timing gaps [offline](M4.md#review-the-saved-windows-evidence). Original request and fill coverage remain untested. |
 | 5 | M4-05. Engineering | [Saved replay matched on both databases](#verified-in-pr-76). | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
 | 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #78
+
+[PR #78](https://github.com/ChrisTheITstudent/AutoTrader/pull/78) merged
+as [f4400d4](https://github.com/ChrisTheITstudent/AutoTrader/commit/f4400d4346bed578086df780fc144ac4592f3b6a).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51848354021)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51848718802).
+Chris completed the one authorised Windows observation. The saved files
+reopened, but only 17 of 148 decisions matched. Another 130 archived
+quote times had no corresponding decision. Keep M4-04 open.
 
 ## Verified in PR #77
 
@@ -98,18 +108,13 @@ This test used invented prices and provider decisions.
 
 ## Acceptance still required
 
-- **Next priority for engineering, M4-04.** Compare [recorded decisions](M4.md#how-recorded-decisions-are-checked)
-  with matching historical data. [Windows #68 cannot supply this pair](M4.md#why-the-earlier-windows-hour-cannot-be-reused).
-  Chris authorised [one five-minute public observation](M4.md#one-windows-observation)
-  on Windows and will start it locally. Engineering will review only the
-  aggregate report. Distinguish source disagreements, missing archive
-  times and missed samples before considering any further work. Keep
-  the raw recording, both archives and digest private. No repeat,
-  order plan, request or fill test is authorised by this observation.
-  Replaying earlier prices cannot restore an unsaved decision.
-  The [comparison tests](../../backend/tests/test_review_risk_recording.py)
-  and [simultaneous outages](../../backend/tests/test_risk_recorded_outages.py)
-  use invented data. They cannot establish historical reliability.
+- **M4-04 remains the priority.** Chris can run the [offline review](M4.md#review-the-saved-windows-evidence)
+  on the original Windows files and return only aggregate counts.
+  Engineering will check the AUD trade and receipt differences against
+  the first report. The project manager will record confirmed causes
+  and unresolved gaps separately. No repeat, order plan or fill test
+  is authorised by the observation. Preserve the original recording,
+  archives and digest privately.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -152,9 +157,9 @@ reservation and checkpoint, before accepting a result on each database.
 The test covers transaction recovery. It cannot establish how a host
 would recover from power loss or how a historical market behaved.
 
-For the next sprint, check which original inputs can be
-reopened before scheduling an extended exercise. A summary alone cannot
-replace a missing decision.
+For the next sprint, include repeated trade receipts and quotes arriving
+between polls in the offline rehearsal. Verify timing coverage separately
+from file integrity before considering further collection.
 
 ## M3 handover on 26 December
 
