@@ -319,3 +319,76 @@ def test_reported_fresh_price_expired_by_read_time_gets_no_overlap_credit(tmp_pa
     for window in result["windows"]:
         assert window["availability"] == {"active_expired_at_read": 1}
         assert window["probe_only_slots"] == []
+
+
+def test_active_only_probe_reasons_are_as_of_the_guard_and_keep_vetoes(tmp_path):
+    from scripts.review_kraken_overlap import review as overlap
+
+    rows = [poll(slot) for slot in (1, 2, 3, 9)]
+    for row in rows:
+        aud = row["evidence"]["aud"]
+        row["recorded_ns"] = aud["observed_ms"] * 1_000_000
+        aud["quote"]["event_ms"] -= 300
+        aud["quote"]["received_ms"] -= 250
+    rows[1]["evidence"]["aud"].update(basis="disagreement", quote_usable=False, quote_source=None)
+    run(tmp_path, *rows)
+    report = overlap(tmp_path / "shadow.jsonl", paired_capture(tmp_path, variant="ambiguous"))
+    unguarded, short, long = report["windows"]
+    for window in report["windows"]:
+        assert window["availability"] == {"active_only": 4}
+        assert window["active_only_slots"] == [1, 2, 3, 9]
+        assert window["active_only_vetoes"] == 1
+        assert window["active_only_reasons"]["same_ms_size"] == 2
+        assert window["active_only_reasons"]["ticker_expired_book_expired"] == 1
+    assert unguarded["active_only_reasons"]["ticker_fresh_book_absent"] == 1
+    assert unguarded["active_only_outside_cutoff"] == 0
+    for window in (short, long):
+        assert window["active_only_reasons"]["ticker_absent_book_absent"] == 1
+        assert window["active_only_outside_cutoff"] == 4
+    assert "bid" not in json.dumps(report)
+
+
+def test_future_active_event_gets_no_overlap_credit_even_within_feed_clock_tolerance(tmp_path):
+    from scripts.review_kraken_overlap import review as overlap
+
+    row = poll(2)
+    aud = row["evidence"]["aud"]
+    aud["quote"]["event_ms"] += 1
+    row["recorded_ns"] = aud["observed_ms"] * 1_000_000
+    run(tmp_path, row)
+    result = overlap(tmp_path / "shadow.jsonl", paired_capture(tmp_path))
+    for window in result["windows"]:
+        assert window["availability"] == {"active_ahead_at_read": 1}
+        assert window["probe_status"] == {"matched": 1}
+        assert window["active_only_slots"] == window["probe_only_slots"] == []
+        assert window["active_only_reasons"] == {}
+
+
+@pytest.mark.parametrize(
+    ("price", "size", "conflict", "expected"),
+    [
+        (True, True, True, ("ambiguous", "same_ms_price_and_size")),
+        (True, False, True, ("ambiguous", "same_ms_price")),
+        (True, True, False, ("different", "price_and_size_differ")),
+        (False, True, False, ("different", "size_differs")),
+        (True, False, False, ("different", "price_differs")),
+    ],
+)
+def test_ambiguity_precedes_comparison_and_does_not_double_count(price, size, conflict, expected):
+    from types import SimpleNamespace
+
+    from app.market_data.aud_quote import AudQuote
+    from scripts.review_kraken_overlap import inspect_pair
+
+    tick = AudQuote(1000, 1050, "1.5", "1.501", "2", "1")
+    book = AudQuote(1000, 1050, "1.5", "1.502" if price else "1.501", "3" if size else "2", "1")
+    pair = SimpleNamespace(
+        ticker=tick,
+        book=SimpleNamespace(quote=book),
+        changed_size=conflict and size,
+        changed_at_event=conflict and price,
+    )
+    assert inspect_pair(pair, 2000, 1800) == expected
+    assert inspect_pair(pair, 2000, 1050) == (
+        "missing", "ticker_outside_cutoff_book_outside_cutoff"
+    )
