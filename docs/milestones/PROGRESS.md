@@ -7,7 +7,7 @@ See the [current sprint board](SPRINT.md) for priorities, owners and evidence st
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
 | M2 | Market data infrastructure | Complete for BTCUSDT and ETHUSDT with indicative AUD. [Windows acceptance](M2_ACCEPTANCE.md) passed after #16 |
-| M3 | Paper trading engine | [In progress](M3.md) - [acceptance review](M3_ACCEPTANCE.md) [Windows #46](M3_ACCEPTANCE.md#windows-owner-evidence-on-pr-46) passed with 900/900 observations. [Linux hour](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46) collected 1,800/1,800 but failed one ETHUSDT outage drill. AUD trade gap open at end. |
+| M3 | Paper trading engine | [In progress](M3.md) - [acceptance review](M3_ACCEPTANCE.md) [Windows #46](M3_ACCEPTANCE.md#windows-owner-evidence-on-pr-46) passed with 900/900 observations. [Linux hour](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46) collected 1,800/1,800 but failed one ETHUSDT outage drill. AUD trade gap open at end. [#52 interrupted](M3_ACCEPTANCE.md#interrupted-hour-and-reconnection). Corrected #60 verification in progress. |
 | M4 | Independent risk management | Not started |
 | M5 | Influence registry | Not started |
 | M6 | Backtesting engine | Not started |

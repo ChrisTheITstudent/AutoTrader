@@ -4,7 +4,9 @@ M3 remains open. A successful owner report is evidence for one Windows host, rev
 
 ## Current decision on 25 December 2026
 
-**Keep M3 open.** The [Windows check on PR #46](#windows-owner-evidence-on-pr-46)
+**Keep M3 open.** See the [sprint board](SPRINT.md) for the active
+verification plan and [the interrupted hour](#interrupted-hour-and-reconnection)
+for the latest incomplete evidence. The [Windows check on PR #46](#windows-owner-evidence-on-pr-46)
 collected 900 of 900 scheduled samples. The previous [Windows run on
 PR #37](#windows-owner-evidence-on-pr-37-and-timing-follow-up) missed three.
 Independent Reserve covered all 61 samples without a fresh Kraken quote on #46.
@@ -1157,3 +1159,50 @@ without a ready backup for at least one symbol and all drills passed.
 The one-hour #46 check had four such observations and a failed ETHUSDT
 drill in period 1. The older report lacks the first-loss detail needed
 to align those events exactly. Retain each original result.
+
+## Interrupted hour and reconnection
+
+The Linux hour on `c0d2f06931cdb59e42b2a2d893980435d0eef1c6` stopped
+at the 46-minute checkpoint. The execution environment reported a
+blocked request to Independent Reserve. No final market report or normal
+worker exit record was produced. The journal and Kraken replay tools
+rejected their partial files. No service outage can be inferred from
+this interruption. Do not resume this interval or count it as a pass.
+
+| Last minute checkpoint | Observed counts only |
+|---|---:|
+| Collected / missed to that point | 1,381 / 0 |
+| Usable AUD quotes | 1,372 |
+| Kraken / Independent Reserve selected | 1,098 / 274 |
+| Recent aligned AUD trades | 1,344 |
+| Both symbols had at least one eligible backup | 1,381 |
+| Completed exercises at the preceding five-minute boundary | 18 of 18 passed |
+
+Slots 372 and 373 had expired Kraken quotes while the independent book
+reported a read timeout. At slot 372 the Kraken diagnostic also saw a
+recent update excluded by recording cadence. Its eligibility is unknown.
+The last confirmed trade gaps included missing corroboration and periods
+without a recent trade. The complete hour and archive checks remain
+unverified.
+
+During the subsequent connectivity check the public Kraken time endpoint
+and Independent Reserve order book both returned HTTP 200. The exchange
+clock check and the existing AUD book freshness check passed. This
+establishes reachability at the time of the requests only.
+
+### Corrected candidate
+
+The planned #55 test waited for the missing predecessor result. It did
+not begin. Start fresh on #60, `f5483bdb99ca219a50903000dc5d4fefa2a0c0bf`.
+There were no changes from #55 to #60 to application code, the collector,
+drill logic, owner gates, paced ledger or Kraken capture. Keep the Linux
+and Windows verdicts separate. Only a completed Windows run against a
+reviewed current main revision can supply updated owner-host evidence.
+
+A separate offline SQLite replay used 7,079 quote observations from
+three completed earlier journals. Each interval used its own database.
+The 991, 537 and 519 distinct keys retained their first receipts.
+A deliberately conflicting bid quantity for every key was rejected.
+All 36 explicit reopen checks recovered the original records. This is
+evidence of storage integrity only. The conflicting quantities were
+injected and do not establish why the earlier provider gaps occurred.

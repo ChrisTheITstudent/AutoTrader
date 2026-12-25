@@ -12,10 +12,27 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
 
 | Priority | Work and owner | State | Evidence needed to finish |
 |---|---|---|---|
-| 1 | M3-01. Compare uninterrupted runs. Engineering | In progress | Review the 60-minute Linux baseline on #52 and the separate 30-minute Linux test with the paper exercise on #55. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
+| 1 | M3-01. Compare uninterrupted runs. Engineering | In progress | Review the paired 30-minute Linux run on #60 and a separate uninterrupted hour on the corrected code. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
 | 2 | M3-02. Assess remaining exposure. Project manager and engineering | Next | Revisit the [failed ETH backup test](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46), earlier AUD price disagreement and simultaneous quote gaps. Record which conditions recurred, which remain untested and how the system responded. A later quiet period cannot resolve a prior failure on its own. |
 | 3 | M3-03. Verify the candidate on Windows. Engineering and Chris | Waiting for candidate | Pin one reviewed main revision with the fixes. Follow the [Windows procedure](M3_ACCEPTANCE.md#windows-verification-after-merge). Check stop controls, both worker exits, journal, memory use, timing and review flags. Keep raw records private. |
 | 4 | M3-04. Prepare the decision. Project manager prepares and Chris decides | Waiting on M3-01 to M3-03 | Link results and unresolved risks to the exact revisions tested. Recommend either keeping M3 open with a specific next step or requesting explicit approval for a closing pull request. |
+
+## Sprint checkpoint on 25 December
+
+- **Done.** Preserved original receipts and checked retained price identities
+  across restarts in #53 and #54. Checked reconnection and bounded socket
+  reuse in #55. Added offline checks, Windows explanations and the
+  isolated comparison in #56 to #59. Reviewed the board in #60.
+- **Interrupted.** [The #52 baseline](M3_ACCEPTANCE.md#interrupted-hour-and-reconnection)
+  ended at the 46-minute checkpoint without a final report. The planned
+  #55 run was superseded before starting. Neither receives completion credit.
+- **In progress.** The market and simulated ledger check started from
+  [reviewed #60](https://github.com/ChrisTheITstudent/AutoTrader/commit/f5483bdb99ca219a50903000dc5d4fefa2a0c0bf).
+  The extended check uses a separate directory after the paired workers
+  finish and their evidence reconciles. Do not pool samples.
+- **Next decision.** Engineering will compare final records and failed
+  gates, then the project manager will check residual risks and advise
+  whether to prepare one current Windows check. No owner action yet.
 
 ## How we judge the evidence
 
