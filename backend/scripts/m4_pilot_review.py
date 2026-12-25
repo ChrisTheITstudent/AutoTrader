@@ -93,14 +93,16 @@ def _diagnose(raw: bytes, segments: list[bytes], comparison: Report) -> Report:
         "unavailable", "invalid",
     ), 0)
     failures: Counter[str] = Counter()
-    matched = complete = on_clock = covered = hidden = 0
+    matched = complete = on_clock = complete_on_clock = covered = hidden = 0
     for frame in tape.frames:
         issues = frame_issues(frame, history, trades, tape.policy)
         failures.update(issues)
         covered += int(frame.at_ms in timeline)
         if not issues:
             matched += 1
-            complete += int(complete_inputs(frame))
+            available = complete_inputs(frame)
+            complete += int(available)
+            complete_on_clock += int(available and frame.at_ms in timeline)
             on_clock += int(frame.at_ms in timeline)
         result = _quote_result(frame, history)
         quotes[result] += 1
@@ -113,11 +115,11 @@ def _diagnose(raw: bytes, segments: list[bytes], comparison: Report) -> Report:
     require(len(timeline) - covered == comparison["missing_frames"])
     require(len(timeline) == comparison["archive_instants"])
     return {
-        "scope": "m4_pilot_diagnosis", "status": "reviewed",
-        "archive_comparison": comparison["status"], "original_summary_reproduced": True,
+        "archive_comparison": comparison["status"],
         "frames": len(tape.frames), "matched_frames": matched, "complete_and_matched": complete,
         "archive_instants": len(timeline), "sampled_archive_instants": covered,
         "matched_archive_instants": on_clock,
+        "complete_matched_archive_instants": complete_on_clock,
         "trades": selected, "quotes": quotes, "quote_failures_hidden_by_trade": hidden,
     }
 
@@ -144,4 +146,7 @@ def review(backend: Path) -> Report:
     _verify_summary(summary, timing(raw, segments), comparison)
     result = _diagnose(raw, segments, comparison)
     require(_read(logs / "manifest.sha256", 64) == pin)
-    return result
+    return {
+        "scope": "m4_pilot_diagnosis", "status": "reviewed",
+        "original_summary_reproduced": True, **result,
+    }

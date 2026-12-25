@@ -90,6 +90,7 @@ def test_invented_run_with_same_clock_and_first_failure_counts(rig, tmp_path, mo
     assert result["matched_frames"] == 17 and result["complete_and_matched"] == 10
     assert result["archive_instants"] == 274 and result["sampled_archive_instants"] == 144
     assert result["matched_archive_instants"] == 13
+    assert result["complete_matched_archive_instants"] == 10
     assert result["trades"]["rate_text_and_receipt"] == 87
     assert result["trades"]["recorded_receipt_later"] == 131
     assert result["quotes"]["exact"] == 144 and result["quote_failures_hidden_by_trade"] == 0
