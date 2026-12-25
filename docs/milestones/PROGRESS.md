@@ -1,5 +1,7 @@
 # Milestones
 
+See the [current sprint board](SPRINT.md) for priorities, owners and evidence still needed.
+
 | ID | Milestone | Status |
 |---|---|---|
 | M0 | Requirements and architecture | Baseline documented |
