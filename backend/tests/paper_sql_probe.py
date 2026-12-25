@@ -1,5 +1,6 @@
 """Run in the disposable Compose job. Never reset or attach an existing ledger."""
 
+import json
 from dataclasses import replace
 from decimal import Decimal
 
@@ -10,12 +11,14 @@ from app.db import Base, MarketAudQuote, MarketVenueReference, make_engine
 from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.depth_storage import save_depth
-from app.market_data.models import FeedError
+from app.market_data.models import SOURCE, FeedError
 from app.market_data.reference_models import TERTIARY, PriceObservation
 from app.market_data.reference_storage import record_reference, reference_history
 from app.paper.history import LimitDecision
 from app.paper.ledger import ReplayStopped, checkpoint, emergency_stop, entries, run
 from app.paper.venue import Limit, Rules
+from app.risk import engine, journal
+from app.risk.evidence import Observation, Reference
 
 T = 1_800_000_000_000
 B = "BTCUSDT"
@@ -37,7 +40,7 @@ def info():
     )
 
 
-def archive_bytes():
+def archive_bytes(bid=99):
     db = make_engine("sqlite://")
     try:
         Base.metadata.create_all(db)
@@ -51,7 +54,7 @@ def archive_bytes():
                     update_id=index,
                     event_ms=stamp,
                     received_ms=stamp + 2,
-                    bids=[[str(99 - i), "1"] for i in range(20)],
+                    bids=[[str(bid - i), "1"] for i in range(20)],
                     asks=[[str(100 + i), "0.0655"] for i in range(20)],
                     known_bid_levels=20,
                     known_ask_levels=20,
@@ -155,6 +158,83 @@ def probe(db: Engine) -> None:
     print(db.dialect.name, "paper rollback, partial fill and restart verified")
 
 
+def risk_probe(db: Engine) -> None:
+    """Interrupt the first M4 fill, reconnect, recover and check each journal row."""
+    data = [archive_bytes(Decimal("99.99"))]
+    # Artificial minimum prevents an unmarketable 0.050 partial on a stressed exit.
+    rules = {B: replace(Rules.parse(info()), min_qty=Decimal("0.051"))}
+    orders = (
+        LimitDecision("entry", B, "buy", "0.066", T + 5, Limit("100", "IOC")),
+        LimitDecision("exit", B, "sell", "0.065", T + 605, Limit("99.99", "FOK")),
+    )
+    checks = tuple(
+        Observation(
+            T + 5 + 300 * i, {B: Reference(i + 1, SOURCE, True, False, ("okx_spot",))},
+            "kraken_spot", T, True, True, False, True,
+        )
+        for i in range(4)
+    )
+
+    def replay(mode: journal.Mode):
+        return engine.run(db, data, checks, orders, rules=rules, fx_tick=Decimal("0.00001"),
+                          mode=mode)
+
+    def interrupt(conn, cursor, statement, parameters, context, many):
+        if (
+            statement.startswith("INSERT INTO ")
+            and "risk_entries" in statement
+            and context.compiled_parameters[0]["sequence"] == 3
+        ):
+            assert conn.scalar(select(journal.checkpoint.c.sequence)) == 3
+            raise InterruptedError("injected risk journal failure")
+
+    event.listen(db, "before_cursor_execute", interrupt)
+    try:
+        replay("new")
+        raise AssertionError("risk fault was not injected")
+    except InterruptedError:
+        pass
+    finally:
+        event.remove(db, "before_cursor_execute", interrupt)
+    db.dispose()
+    with db.connect() as conn:
+        saved = conn.execute(select(journal.checkpoint)).one()
+        state = json.loads(saved.state)
+        assert (saved.sequence, saved.stopped) == (2, 0)
+        assert state["pending"]["order"]["order_id"] == "entry"
+        assert state["account"]["cash_aud"] == "50.00"
+        assert conn.scalar(select(func.count()).select_from(journal.entries)) == 2
+
+    expected = replay("resume")
+    assert expected["status"] == "complete" and expected["sequence"] == 5
+    account = expected["state"]["account"]
+    assert Decimal(account["positions"][B]["quantity"]) == 0
+    assert account["cash_aud"] == "49.95354058"
+    assert Decimal(account["fees_aud"]) == Decimal("0.03898506565")
+    assert Decimal(account["cash_aud"]) == 50 + Decimal(account["realized_aud"]) < 50
+    with db.connect() as conn:
+        rows = [json.loads(row.record) for row in conn.execute(
+            select(journal.entries).order_by(journal.entries.c.sequence)
+        )]
+        assert rows[2]["outcome"]["status"] == "partial"
+        assert rows[2]["outcome"]["filled_quantity"] == "0.065"
+        assert rows[2]["outcome"]["cancelled_quantity"] == "0.001"
+        assert rows[4]["outcome"]["status"] == "filled"
+    db.dispose()
+    assert replay("verify") == replay("resume") == expected
+    assert journal.emergency_stop(db) == 6
+    db.dispose()
+    assert journal.emergency_stop(db) == 6
+    try:
+        replay("resume")
+    except journal.JournalStopped:
+        pass
+    else:
+        raise AssertionError("risk stop did not survive reconnect")
+    assert replay("verify") == dict(expected, status="stopped", sequence=6)
+    print(db.dialect.name, "risk partial fill, rollback, restart and permanent stop verified")
+
+
 if __name__ == "__main__":
     from uuid import uuid4
 
@@ -168,3 +248,7 @@ if __name__ == "__main__":
     with database.begin() as connection:
         connection.execute(CreateSchema(namespace))
     probe(database.execution_options(schema_translate_map={None: namespace}))
+    risk_namespace = "risk_ci_" + uuid4().hex
+    with database.begin() as connection:
+        connection.execute(CreateSchema(risk_namespace))
+    risk_probe(database.execution_options(schema_translate_map={None: risk_namespace}))

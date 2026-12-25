@@ -896,3 +896,31 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   TestClient warning. Local test proxy support stayed outside the project.
   Frontend and Compose verification use CI. No new collector, order path,
   application change or policy implementation. Chris decides D1 through D6.
+
+## 26 December 2026 - First M4 offline implementation
+
+- Verified [PR #71](https://github.com/ChrisTheITstudent/AutoTrader/pull/71)
+  and its integrated tree on main at `5a17cf726dd41aaeef4e1683c3a9b273675f2025`.
+  Chris approved D1 through D6 for offline simulation only. The project
+  manager updated the [sprint board](milestones/SPRINT.md) and retained
+  the separate owner gate for closing M4.
+- Added an independent replay with one AUD 50 account, reservations,
+  stressed exit checks across both holdings, Brisbane daily suspension,
+  peak loss and permanent stops. Each transaction records the inputs,
+  decision, reasons and resulting state. No existing replay format,
+  service switch, provider policy, trading or learning path changed.
+- Review caught two timing defects. A missing ETH reference must not
+  conceal a verified BTC peak or loss. A cancellation between execution
+  and receipt cannot release money already committed to an earlier fill.
+  Added [regressions](../backend/tests/test_risk_edges.py). Midnight
+  also needs recorded eligibility through the boundary.
+- Local Ruff, strict mypy and 1,032 backend tests passed, including
+  126 new risk tests. The existing TestClient deprecation warning
+  remains. The [offline example](milestones/M4.md#try-the-offline-example)
+  verified AUD 49.95711438 after costs. A separate interrupted partial
+  purchase and sale recovered exactly AUD 49.95354058 in SQLite.
+  Frontend, dependency audits and disposable PostgreSQL use GitHub CI.
+- Outstanding work includes independent capture of provider decisions,
+  comparing historical vetoes and outages, and longer recovery tests
+  across Brisbane days. No new collector, external service or expense.
+  M4 remains open. No live execution, real funds or autonomous learning.
