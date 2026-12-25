@@ -7,8 +7,8 @@ See the [current sprint board](SPRINT.md) for priorities, owners and evidence st
 | M0 | Requirements and architecture | Baseline documented |
 | M1 | Repository and development environment | Complete; PR #1 merged and owner runtime verified |
 | M2 | Market data infrastructure | Complete for BTCUSDT and ETHUSDT with indicative AUD. [Windows acceptance](M2_ACCEPTANCE.md) passed after #16 |
-| M3 | Paper trading engine | [Offline scope complete only on owner-approved merge](M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator). Paired #61 and #63 checks and the [separate #68 hour](M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68) passed. Keep single-backup exposure and adverse results visible. |
-| M4 | Independent risk management | Not started |
+| M3 | Paper trading engine | [Complete for offline simulation](M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator). Owner-approved PR #70 merged and main verified on 26 December 2026. Prior failures and single-provider dependence remain documented. |
+| M4 | Independent risk management | [Started](M4.md). Baseline tests complete. [Decisions D1 through D6](M4.md#what-would-change) await Chris's approval before implementation. |
 | M5 | Influence registry | Not started |
 | M6 | Backtesting engine | Not started |
 | M7 | Trading strategies and benchmarks | Not started |

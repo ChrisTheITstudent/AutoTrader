@@ -1,25 +1,39 @@
 # AutoTrader sprint board
 
-**M3 sprint 1 | 25 to 31 December 2026, Brisbane**
-
-The [offline simulator decision](M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator)
-takes effect only on an explicitly owner-approved merge. M3 stays open
-until then. M4 implementation has not started.
-
-This is a planning window. At the next working session after the window, review incomplete items before starting the next sprint. It creates no automatic deadline for accepting M3.
+**M4 sprint 1 | 26 to 31 December 2026, Brisbane | Design review**
 
 ## Sprint goal
 
-Decide whether the AUD 50 paper simulation and its corrected market feeds are ready for Chris to review for M3 closure.
+Give Chris a testable proposal for independent risk checks before any
+simulated order can increase exposure. Keep the current AUD 50 offline
+simulator, provider qualifications and all existing limits unchanged.
+The sprint window is for planning. A date cannot grant approval.
 
-## Work in priority order
+| Priority | Work and owner | State | Evidence to finish |
+|---|---|---|---|
+| 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
+| 2 | M4-02. Project manager and Chris | Awaiting owner decision | [Review D1 through D6](M4.md#what-would-change). Record accepted, amended and deferred decisions against the reviewed revision. |
+| 3 | M4-03. Engineering | Test plan prepared | [Boundary, fault and restart cases](M4.md#verification-plan-after-approval) specify expected refusals and recovery. Implementation tests await design approval. |
+| 4 | M4-04. Engineering | Blocked on M4-02 | After approval, implement only the agreed offline scope in reviewed increments. Prove no bypass through old ledgers, dashboard settings or missing evidence. |
 
-| Priority | Work and owner | Outcome |
-|---|---|---|
-| 1 | M3-01. Engineering | [Linux #61](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) paired check and [Windows #68](M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68) separate market hour passed. The offline summary check passed against #68. |
-| 2 | M3-02. Project manager and engineering | [Exposure reviewed](M3_ACCEPTANCE.md#dependence-on-one-backup). OKX served every fallback. Earlier ETH unavailability and AUD disputes remain risks. Four quote misses recurred and recovered. |
-| 3 | M3-03. Engineering and Chris | [Windows #63](M3_ACCEPTANCE.md#windows-owner-check-on-pr-63) remains accepted separately. No owner rerun needed. |
-| 4 | M3-04. Chris decides | Recommend closing the offline simulator milestone on approval of this exact change and successful checks. No authority to change risk limits, provider qualification or execution. |
+## M3 handover on 26 December
+
+M3-01 through M3-04 are complete for the [accepted offline scope](M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator).
+Chris approved the reviewed #70 revision. The merge matched the reviewed
+tree. All three required jobs passed again on main. No new collector,
+owner rerun or strategy qualification is needed for this handover.
+
+- **Keep the risk visible.** [Windows #68](M3_ACCEPTANCE.md#dependence-on-one-backup)
+  recorded 106 of 106 fallback selections on OKX. It was the sole
+  eligible backup for 35.78% of BTC and 58.67% of ETH observations.
+  [The earlier ETH failure](M3_ACCEPTANCE.md#ethusdt-outage-in-the-first-five-minutes)
+  remains relevant. Engineering owns the combined outage cases.
+- **Improvement.** For each limit, pair a refusal with a recovery
+  condition and name the supporting evidence. Report single-source
+  dependence separately from missing prices even on successful runs.
+- **Next decision.** Chris reviews the risk proposal. The project manager
+  will record the decision, retain unresolved issues and review progress
+  at the next checkpoint. M4 closure requires separate approval.
 
 ## Sprint checkpoint on 25 December
 
@@ -62,33 +76,15 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
   observations. The [offline loss scenarios](M3_ACCEPTANCE.md#simultaneous-loss-of-the-primary-and-okx)
   checked the selection and recovery rules. Real simultaneous outages
   remain a risk. Preserve all vetoes and earlier failures.
-- **Decision.** Chris retains closure authority. After an approved
-  merge, take the questions below to M4 planning. Material risk design
-  and provider changes need separate approval.
+- **Decision at this checkpoint.** Chris retained closure authority.
+  See the 26 December handover above for the outcome. Material risk
+  design and provider changes still need separate approval.
 
 ## How we judge the evidence
 
 - [Windows #46](M3_ACCEPTANCE.md#windows-owner-evidence-on-pr-46) collected 900 of 900 checks after #37 missed three. Record missed checks separately from expired prices. Report weak five-minute intervals even when the overall test passes.
 - Apply [all market checks](M2_ACCEPTANCE.md). Combined usable AUD quotes must exceed 95%. Recent aligned trades must reach at least 95%. Report Kraken and backup coverage separately. Never substitute a quote for a trade or combine separate intervals.
 - Apply [all paper checks](M3_ACCEPTANCE.md). Verify 180 scheduled decisions, pause after 61, rollback at 121, recovery and AUD 46.14029420 ending cash with no holdings. This is a cost exercise.
-
-## Questions for the M4 handover
-
-Planning only. M4 has not started. The [M0 paper limits](../requirements/M0.md)
-remain provisional. Preserve the [current simulation guards](M3.md)
-and [independence of risk decisions](../architecture/M0.md). Chris
-retains authority over material design changes and milestone closure.
-
-| Decision still open | Evidence to prepare before implementation |
-|---|---|
-| How should a possible loss be measured after fees and the cost of selling? | Test the exact limit and one price increment either side. Include a partially filled order, an exchange minimum and missing exit prices. |
-| How much of the shared AUD 50 is committed when two orders overlap? | Check both symbols together. Include orders awaiting cancellation and a fill arriving during cancellation. Count cash and holdings once. |
-| When does the daily loss counter reset? | Specify the time zone and day boundary. Replay a restart and duplicated events on both sides of the boundary. |
-| Which prior portfolio value defines a fall from peak value? | Compare cash and holdings valued at available selling prices. Test missing prices and recovery without silently resetting the peak. |
-| What should happen to existing holdings after an emergency stop? | Distinguish blocking new exposure from cancelling pending orders. Verify saved stop state, restart and recorded reasons. No automatic sale is authorised. |
-
-The personal profit goal remains a display comparison. A model or a
-dashboard change must never raise or bypass a hard limit.
 
 ## Working agreement
 
