@@ -302,3 +302,52 @@ contained 41 IR-only observations. Removing just these would leave
 The prior failed hour remains failed. Continue investigating independent
 backup interruptions and inactivity on Kraken. No provider or threshold
 change follows from this test.
+
+## One-hour comparison on 25 December 2026
+
+The [Linux hour](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46)
+used an unchanged #46 collector and a separate public Kraken probe.
+The active service had 46 sequences without a fresh Kraken quote,
+longest 25 observations. Of 286 misses there were 209 stale, 60 in
+retry, ten awaiting an update and seven without a sample. Independent
+Reserve covered all 286. Of 209 stale checks, 208 recorded heartbeat
+progress without a new published or sampled-out frame. One lacked
+a preceding observation. Twelve retries followed no price progress.
+
+The separate 3,600-second probe recorded 1,688 ticker frames, 8,326
+validated book frames and 3,594 heartbeats. At its own 1,800 samples,
+1,543 matched on price, 25 differed, one had a fresh book alone and
+231 had neither. Across 64 same-millisecond price conflict groups and
+114 size conflict groups, the last-arrival price comparison matched at
+1,568 observations. This cannot determine authoritative event order.
+Removing receipt spacing in the isolated replay recovered 13 fresh
+samples with matching prices and sizes. It left 232 with neither
+spaced nor unspaced ticker fresh.
+
+### At actual collector times
+
+Only 1,791 active observations fell inside both recordings. The replay
+uses the earlier cutoff rules and never substitutes one feed for another.
+
+| Recent probe history excluded | Both | Active only | Probe only | Neither |
+|---|---:|---:|---:|---:|
+| 0 ms | 1,459 | 46 | 53 | 233 |
+| 250 ms | 1,458 | 47 | 52 | 234 |
+| 1,000 ms | 1,434 | 71 | 48 | 238 |
+
+At zero exclusion all 46 active-only observations coincided with
+ambiguity on the probe. Seventeen involved size only and 29 both
+price and size. At 39 of 53 probe-only observations the active feed was
+retrying and at 14 it was stale. Independent Reserve already covered
+all 53. Forty-eight probe-only slots appeared under all three cutoffs.
+Even counting every sample with either connection fresh would leave
+233/1,791 without coverage under the unguarded comparison. A second
+socket alone cannot meet the standalone target on this interval.
+
+The exposure test found 1,499 usable observations with both books
+fresh, 15 with only Kraken and 286 with only Independent Reserve. In the
+worst 150-slot interval, losing Independent Reserve would remove 66.
+Withholding it from slot 480 through 854 inclusive would remove 90,
+leaving 1,710/1,800 and failing the strict quote gate. These are
+hypothetical removals. The actual quote gate passed. The independent
+ETHUSDT drill failure still prevents operational acceptance.

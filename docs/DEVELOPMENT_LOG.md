@@ -543,3 +543,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   separate JSON output. Ruff, strict mypy and 664 backend tests passed with the
   existing Starlette warning. The paced test is tracked separately.
   No host power loss or PostgreSQL process interruption was tested.
+
+## 2026-12-25 (Brisbane) - Full-hour verification and recovery follow-up
+
+- Reconciled the uninterrupted #46 Linux hour. The market worker exited
+  1 and operational acceptance failed. All 1,800 slots and AUD quotes
+  were available. One of 24 drills failed for ETHUSDT, with no fresh
+  backup at four observations. The last trade gap remained open. Preserve
+  the pass on the separate 900-slot Windows interval.
+- Independently checked timing, journal totals, archive streams, service
+  eligibility counts, drills and callbacks. Compared the simultaneous
+  Kraken capture, sole-source dependence and liquidity interventions.
+  No violations across 1,310 injected faults. Both Kraken connections
+  lacked support at 233 of 1,791 overlapping observations at zero guard.
+- Completed two isolated paced crash exercises, including the #51 harness.
+  Both reconciled to the expected AUD 46.14029420. A separate deterministic
+  clock experiment accounted for 1,364,400 scheduled slots across 1,000
+  virtual runs. Added four timing regressions and an ETHUSDT scenario
+  reproducing four lost fallback checks followed by normal recovery.
+- Ruff, strict mypy and 669 backend tests passed. Existing Starlette
+  warning remains. No new Windows run, active provider change, parameter
+  relaxation, real order, credential use for trading or milestone closure.
