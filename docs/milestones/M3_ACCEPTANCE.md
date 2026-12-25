@@ -4,13 +4,10 @@ M3 remains open. A successful owner report is evidence for one Windows host, rev
 
 ## Current decision on 25 December 2026
 
-**Keep M3 open.** See the [sprint board](SPRINT.md) for the active
-verification plan and [the interrupted hour](#interrupted-hour-and-reconnection)
-for the latest incomplete evidence. The [Windows check on PR #46](#windows-owner-evidence-on-pr-46)
-collected 900 of 900 scheduled samples. The previous [Windows run on
-PR #37](#windows-owner-evidence-on-pr-37-and-timing-follow-up) missed three.
-Independent Reserve covered all 61 samples without a fresh Kraken quote on #46.
-The aggregate checks passed, with a weak final five-minute trade interval.
+**Keep M3 open.** The [Windows #63 check](#windows-owner-check-on-pr-63)
+and [paired Linux #61 check](#paired-linux-evidence-on-pr-61) passed.
+The extended #61 run ended without a final report. See the
+[sprint board](SPRINT.md) for remaining work. No owner rerun is needed.
 The [separate one-hour Linux check](#one-uninterrupted-hour-on-pr-46)
 collected every sample but **failed operational acceptance**. One ETHUSDT
 outage exercise had no usable fallback. The final trade gap remained
@@ -1221,3 +1218,162 @@ A deliberately conflicting bid quantity for every key was rejected.
 All 36 explicit reopen checks recovered the original records. This is
 evidence of storage integrity only. The conflicting quantities were
 injected and do not establish why the earlier provider gaps occurred.
+
+## Recovery from the interrupted paired check on PR #60
+
+The six-minute checkpoint on #60 had 181 observations. The workspace
+blocked a public BTC Markets request before final reports were written.
+A later request succeeded. This interruption cannot establish a venue
+failure. No samples from this run count towards a completed interval.
+
+The original private SQLite file still had 41 committed entries,
+AUD 40.12427860 cash and 0.06 simulated BTC. On a disposable copy,
+resuming produced 180 entries identical to a fresh deterministic replay,
+including every original entry. A second copy stopped at entry 41,
+rejected resume after reopening and retained the same 41 records.
+The original file was unchanged. This verifies recovery separately
+from the wall-clock requirement.
+
+### Repeat cost stress on PR #61
+
+`python -m scripts.paper_endurance --hours 48` used 48 **synthetic**
+hours per scenario, 768 decisions and separate AUD 50 balances. It
+paused, reopened and checked each ledger. All ended without holdings.
+
+| Fee on each modelled leg | Filled | Rejected | Fees AUD | Ending AUD |
+|---|---:|---:|---:|---:|
+| 0.10% | 768 | 0 | 13.81870487040 | 33.53192192 |
+| 0.20% | 768 | 0 | 27.63741358080 | 19.71321344 |
+| 0.50% | 342 | 426 | 30.76823229300 | 18.05196911 |
+
+The highest-cost scenario rejected 213 purchases at the exposure limit
+and 213 sales without holdings. Rejected orders limit the amount of
+activity and fees. The fixed-price exercise deliberately incurs costs.
+It provides no forecast of strategy profits.
+
+## Paired Linux evidence on PR #61
+
+**Passed for this interval.** Linux with Python 3.12.16. Pinned
+[main after #61](https://github.com/ChrisTheITstudent/AutoTrader/commit/c9ebaf17d37456ec30329c4a9495ad68ea85700d).
+Verified all 137 backend files against the reviewed tree, the three
+workers' original exit records, zero fatal callback markers, and the
+unchanged evidence files. Market journal 1798182822776883463 matched
+the final report. The shadow and isolated Kraken files were
+1798182822778496706 and 1798182837571452210. No reuse of #60 samples.
+The stricter #62 drill review and #63 gap report ran offline. The
+Windows assessment reported the Linux host as its sole exception.
+
+| Measured during 1,800 seconds | Result |
+|---|---:|
+| Collected / scheduled / missed | 900 / 900 / 0 |
+| Usable AUD quotes | 895 (99.44%) |
+| Kraken / Independent Reserve selected | 791 (87.89%) / 104 |
+| Both quotes fresh / Kraken only / backup only / neither | 737 / 54 / 104 / 5 |
+| Aligned trades | 898 (99.78%), all Kraken |
+| Depth healthy / backup ready for both symbols | 893 / 898 |
+| Outage tests passed | 12 of 12 |
+| BTCUSDT / ETHUSDT events replayed | 41,043 / 24,780 |
+
+Both archives verified 30 full required minutes with no missing internal
+minutes or aggregate trade IDs. One depth resynchronisation followed
+depletion of the known book range. There were no depth sequence gaps or
+unrepaired trade gaps. The first five-minute interval had 148/150
+matching trades. Two symbol inputs were unavailable or unaligned.
+The other five intervals each had 150/150. No disagreement or final
+open trade gap was observed.
+
+### Where backup coverage was weak
+
+- **ETHUSDT.** Across 900 observations both venues were eligible
+  at 193, OKX alone at 703, Kraken alone at two and neither at two.
+  Both uncovered observations fell in the first five minutes. Kraken
+  had 705 expired trades and OKX four expired receipts. BTCUSDT always
+  had an eligible backup. All 54 simulated fallback decisions used OKX.
+  Primary recovery took 5,997 to 6,001 ms. The exposure behind #46 can
+  recur even when every sampled drill passes.
+- **AUD quotes.** At slots 160-162 and 284-285 the Kraken price
+  expired while connected. Independent Reserve reported a non-advancing
+  book timestamp. Its saved book remained within age but ineligible
+  during retry. A matching trade was available at each observation.
+  Independent Reserve restored quote coverage first on both occasions.
+  The final 11 checks relied on the backup. Removing 40 more usable
+  observations would reduce coverage to exactly 95% and fail the gate.
+- **Kraken diagnostics.** Across the whole run 90 expired observations
+  showed heartbeats without quote progress, 15 were in retry and four
+  lacked a sample. The concurrent same-venue comparison covered 894
+  observations. None of its four recording schedules gained a matched
+  quote during the five unusable slots. Keep both age limits and the
+  existing recording cadence.
+- **Independent challenge.** The parallel liquidity screen supported
+  123 observations with a trade and added none at the two missed
+  trade conversions. It rejected 615 injected faults and completed
+  1,230 follow-up checks without violations. A separate SQLite replay
+  preserved the first receipts for 710 quote identities across 1,781
+  samples and nine explicit reopen checks. All injected quantity
+  conflicts were rejected.
+
+The repeatable offline backup test uses a stale primary price and
+substitutes a duplicate, an older timestamp, a changed price at the same
+timestamp or a wide book at that time. Each case runs with and without
+a trade. The recent stored backup remains unusable through three checks.
+A later advancing book restores coverage. These cases demonstrate the
+safety response. The historical feed error does not identify which
+response occurred.
+
+### Ledger and resource checks
+
+All 180 scheduled synthetic decisions reconciled after the pause at
+61 and rollback at 121. The final balance from AUD 50 was AUD
+46.14029420 with zero holdings, AUD 3.23875895400 in fees and AUD
+3.85970580 in losses. A fresh replay matched every entry. On five
+separate copies, a missing internal row, altered entry, wrong sequence,
+wrong checkpoint balance and missing final row each blocked both
+verification and resume. Originals were preserved.
+
+The paper test took 1,800.155 s with a maximum start delay of 0.106 s
+rounded up. CPU usage was 0.775 s for paper and 121.5 s for market.
+Peak paper resident memory was 61,112,320 bytes. Ledger size was
+413,696 bytes and the temporary market database peaked at 34,988,032
+bytes. Longest market interval was 2.086 s and longest collection was
+0.094 s. The paired Linux collector did not record peak market process
+memory. Review both peaks on Windows. The market stream and the
+synthetic settlement exercise were independent.
+
+In another independent, paced 1,800.102-second exercise, three forced
+process exits left 60, 120 and 150 committed entries respectively.
+After the last restart all 180 entries reconciled. Fills, rejections,
+cash, fees, cost basis and positions matched the paired exercise. These
+are simulated crash recoveries using disposable storage.
+
+## Windows owner check on PR #63
+
+The strict reviewer confirmed the owner's Windows 3.12.2 summary for
+`3a102b780b499ffad7263e9c8ec35cd6adeb41f3`. Both worker exits,
+control and runner exits and fatal callback counts were zero. No
+review flags or weak five-minute intervals. The summary was checked
+offline. Private raw Windows files remained on the owner host.
+
+- All 900 observations ran. Kraken supplied 736 quotes and Independent
+  Reserve supplied 161. Combined coverage was 897/900 (99.67%).
+  Three consecutive observations lacked a fresh quote before the
+  backup recovered. Every observation had an aligned trade. No
+  disagreement occurred. The combined result depends on the backup.
+- All 12 outage exercises passed. OKX supplied all 54 fallback
+  decisions. Both symbols had an eligible backup on every check.
+  The archives verified 77,123 BTC and 47,110 ETH events with 29
+  required full minutes each.
+- All 180 simulated decisions settled. AUD 50 finished at AUD
+  46.14029420 without holdings. The longest market interval was
+  2.5 seconds. Peak working sets were 70,914,048 bytes for paper and
+  146,219,008 for the market collector. No additional owner test
+  is requested.
+
+## Extended check after the paired pass
+
+The last complete minute checkpoint of the first #61 hour reported
+1,171 observations at minute 39, with 1,165 usable quotes and 1,166
+aligned trades. The workspace blocked a BTC Markets request. Both
+incomplete journals failed offline review as expected. The public
+metadata check later succeeded. A separate 3,600-second retry started
+from the same frozen #61 code in a fresh directory. Keep shadow
+observations isolated. No sample from the previous attempt counts.
