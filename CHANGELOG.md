@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- [List possible local recordings](docs/milestones/M4.md#find-possible-recordings-on-windows) without opening evidence files. [Check original request times](docs/milestones/M4.md#check-each-original-request-time) against a saved pair and reject contradictory selections before replay.
 - [Save provider decisions with both original market archives](docs/milestones/M4.md#preserve-a-recording-with-its-two-market-archives) and check them later against the retained manifest digest.
 - [Compare saved decisions and market archives](docs/milestones/M4.md#compare-saved-evidence-offline) without opening a ledger. Report receipt changes, conflicting venues, recorded vetoes and missing samples.
 - Exercise simultaneous primary and OKX outages, competing emergency stops and lost commit replies in offline tests.

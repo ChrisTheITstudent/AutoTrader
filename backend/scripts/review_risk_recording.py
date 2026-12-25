@@ -75,7 +75,7 @@ def _count_conditions(frame: Frame, counts: Counter[str]) -> None:
         if item.book is None:
             counts[f"{symbol}:missing_depth"] += 1
         disputed = "venue_disagreement" in item.backup_qualification.values()
-        if item.state == "disagreement" or disputed:
+        if item.state == "disagreement" or item.reason == "cross_venue_deviation_limit" or disputed:
             counts[f"{symbol}:reference_disagreement"] += 1
         if item.selected is None or item.selected.get("source") != SOURCE:
             counts[f"{symbol}:primary_unavailable"] += 1
@@ -86,7 +86,9 @@ def _count_conditions(frame: Frame, counts: Counter[str]) -> None:
                 counts[f"{symbol}:only_{source}"] += 1
 
 
-def compare(raw: bytes, segments: list[bytes]) -> dict[str, Any]:
+def compare(
+    raw: bytes, segments: list[bytes], *, requests: frozenset[int] | None = None,
+) -> dict[str, Any]:
     """Aggregate differences without returning market rows, eligibility or a repaired tape."""
     if not segments or sum(map(len, segments)) > MAX_ARCHIVE_BYTES:
         raise ValueError("invalid archive size")
@@ -95,6 +97,11 @@ def compare(raw: bytes, segments: list[bytes]) -> dict[str, Any]:
     start, end = _window(segments)
     timeline = archive_times(history)
     trades = trade_index(segments, backups=True)
+    # A request can occur between two market updates. Never round it to a nearby frame.
+    planned = {t for t in requests or () if start <= t < end}
+    request_conditions: Counter[str] = Counter()
+    request_issues: Counter[str] = Counter()
+    request_frames = request_unmatched = 0
     seen: set[int] = set()
     previous = -1
     mismatches: Counter[str] = Counter()
@@ -112,6 +119,9 @@ def compare(raw: bytes, segments: list[bytes]) -> dict[str, Any]:
         if set(frame.symbols) == set(PAIRS):
             _count_conditions(frame, conditions)
             condition_frames += 1
+            if now in planned:
+                _count_conditions(frame, request_conditions)
+                request_frames += 1
         if not start <= now < end:
             mismatches["outside_archive_window"] += 1
             unmatched += 1
@@ -126,10 +136,13 @@ def compare(raw: bytes, segments: list[bytes]) -> dict[str, Any]:
         if issues:
             unmatched += 1
             mismatches.update(issues)
+            if now in planned:
+                request_unmatched += 1
+                request_issues.update(issues)
 
     missing = len(timeline - seen)
     absent = sorted(s for s in PAIRS if not history.times[s])
-    return {
+    report: Row = {
         "scope": "archive_comparison_only",
         "status": "differences" if missing or unmatched or absent else "consistent",
         "recording_sha256": hashlib.sha256(raw).hexdigest(),
@@ -141,6 +154,18 @@ def compare(raw: bytes, segments: list[bytes]) -> dict[str, Any]:
         "condition_frames": condition_frames,
         "recorded_conditions": dict(sorted(conditions.items())),
     }
+    if requests is not None:
+        report["request_coverage"] = {
+            "total": len(requests),
+            "outside_window": len(requests) - len(planned),
+            "missing": len(planned - seen),
+            "unmatched": request_unmatched,
+            "matched": len(planned & seen) - request_unmatched,
+            "mismatches": dict(sorted(request_issues.items())),
+            "condition_frames": request_frames,
+            "recorded_conditions": dict(sorted(request_conditions.items())),
+        }
+    return report
 
 
 def _read(path: Path, limit: int) -> bytes:
