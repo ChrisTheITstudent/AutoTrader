@@ -20,6 +20,8 @@ from app.risk import journal
 from app.risk.evidence import Observation, fresh_at, snapshot
 from app.risk.limits import Limits, next_boundary_ms, observe
 from app.risk.pricing import Capacity, Market, assess_buy, equity
+from app.risk.publication_log import VERSION as PUBLICATION_VERSION
+from app.risk.publications import PublishedEvidence, reconcile_published
 from app.risk.reconcile import MAX_ARCHIVE_BYTES, archive_times, reconcile
 from app.risk.recording import VERSION
 
@@ -303,7 +305,8 @@ class _Replay:
 
 
 def run(
-    engine: Engine, segments: list[bytes], observations: tuple[Observation, ...] | bytes,
+    engine: Engine, segments: list[bytes],
+    observations: tuple[Observation, ...] | bytes | PublishedEvidence,
     orders: tuple[LimitDecision, ...], *, rules: dict[str, Rules], fx_tick: Decimal,
     mode: journal.Mode, costs: Costs = DEFAULT_COSTS, stop_ms: int | None = None,
     shutdown: Event | None = None,
@@ -315,7 +318,15 @@ def run(
     history = History(segments)
     source: Row = {}
     policy = POLICY
-    if isinstance(observations, bytes):
+    if isinstance(observations, PublishedEvidence):
+        policy = f"{POLICY}/{PUBLICATION_VERSION}"
+        rules, orders = deepcopy((rules, orders))
+        source.update(scenario_sha256=observations.pin, source="synthetic")
+        observations = reconcile_published(
+            observations, segments, history, orders, rules=rules, fx_tick=fx_tick,
+            costs=costs, stop_ms=stop_ms,
+        )
+    elif isinstance(observations, bytes):
         policy = f"{POLICY}/{VERSION}"
         source["recording_sha256"] = hashlib.sha256(observations).hexdigest()
         observations = reconcile(observations, segments, history)
