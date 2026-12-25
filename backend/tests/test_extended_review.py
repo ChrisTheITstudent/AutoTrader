@@ -12,6 +12,7 @@ from scripts import extended_review as audit
 from scripts.aud_evidence import AudEvidence
 from scripts.quote_evidence import QuoteEvidence
 from scripts.review_evidence import FIELDS
+from scripts.review_saved_hour import ORIGINAL_HOUR, recheck
 from scripts.sampling_evidence import REQUIRED, WRITES
 
 PRIMARY = "kraken_spot"
@@ -193,6 +194,12 @@ def test_complete_hour_is_reconciled_and_private(run):
     assert result["drills"] == 24
     assert result["quote_usable"] == result["aud_trade"] == 1800
     assert "private" not in json.dumps(result)
+    aud = result["exposure"]["aud"]
+    assert aud["usable_both_fresh"] == 1800 and aud["quote_margin_polls"] == 89
+    assert sum(aud["usable_only_fresh"].values()) == 0
+    assert aud["five_minute_windows"] == [
+        {"period": i, "usable_quotes": 150, "aligned_trades": 150} for i in range(1, 13)
+    ]
 
 
 @pytest.mark.parametrize("name", ["soak-1.jsonl", "shadow/soak-2.jsonl"])
@@ -267,3 +274,93 @@ def test_honest_failed_drill_is_reported_as_a_completed_failure(run):
     result = audit.review(run(loss=True), 1)
     assert result["passed"] is False and result["failures"]
     assert result["exit_code"] == result["failed_drills"] == 1
+    ref = result["exposure"]["reference"]
+    btc, eth = ref["symbols"]["BTCUSDT"], ref["symbols"]["ETHUSDT"]
+    assert btc["failed_periods"] == [] and eth["failed_periods"] == [2]
+    assert ref["any_symbol_without_backup_polls"] == eth["no_backup_polls"] == 2
+    assert eth["drill_unavailable_polls"] == 2
+    # Exactly four hidden samples per synthetic ten-second outage.
+    assert eth["drill_fallback_polls"] == {PRIMARY: 12 * 4 - 2, "okx_spot": 0}
+    assert eth["both_eligible_polls"] == 1798 and not any(eth["only_eligible_polls"].values())
+
+
+def test_missing_archived_venue_is_named_without_changing_the_failure(run):
+    def edit(market):
+        counts = market["archive_replay"]["ETHUSDT"]["counts"]
+        counts["binance_spot/trade"] += counts.pop("okx_spot/aud_venue")
+        market["private"] = "do not copy this"
+
+    result = audit.review(run(edit), 0)
+    assert result["passed"] is False and result["failures"] == ["ETHUSDT_archive"]
+    assert result["exposure"]["missing_aud_venue_events"] == {
+        "BTCUSDT": [], "ETHUSDT": ["okx_spot"]
+    }
+    assert "do not copy this" not in json.dumps(result)
+
+
+def test_slot_boundaries_disagreement_and_open_joint_gap(hour, tmp_path):
+    checkpoints, raw = hour
+    market = deepcopy(checkpoints[-1]["evidence"])
+    rows = [json.loads(line) for line in raw.splitlines()]
+    trades, quotes = AudEvidence(), QuoteEvidence()
+    for slot, row in enumerate(rows[1:-1]):
+        data = row["evidence"]
+        aud = data["aud"]
+        if slot == 149:
+            data["trade"] = False
+            aud.update(basis="disagreement", fresh=False, quote_source=None, quote_usable=False)
+        if slot in (150, 1799):
+            aud.update(quote=None, quote_fresh=False, quote_state="retry",
+                       quote_source=None, quote_usable=False)
+            aud["book"].update(fresh=False, quote=None, state="retry")
+        quotes.sample(aud, slot)
+        trades.sample(aud, data["trade"], aud["observed_ms"])
+    rows[-1]["evidence"]["trade"] = 1799
+    market["aud_five_minute_windows"][0].update(trade=149, unavailable=1)
+    market.update(kraken_quote_evidence=quotes.report(), aud_evidence=trades.report(),
+                  aud_transport_polls={"stream": 1799})
+    shadow = tmp_path / "shadow.jsonl"
+    shadow.write_bytes(lines(rows))
+    _, aud = audit._shadow(shadow, market, checkpoints[:1])
+    assert aud["neither_fresh"] == aud["aligned_trade_during_absence"] == 2
+    assert aud["trailing_joint_gap_polls"] == aud["longest_joint_gap_polls"] == 1
+    assert aud["fresh_quote_vetoes"] == 1 and not aud["trade_gap_open"]
+    windows = aud["five_minute_windows"]
+    assert windows[0] == {"period": 1, "usable_quotes": 149, "aligned_trades": 149}
+    assert windows[1] == {"period": 2, "usable_quotes": 149, "aligned_trades": 150}
+    assert windows[-1]["usable_quotes"] == 149
+
+
+@pytest.mark.parametrize("commit", [ORIGINAL_HOUR, "a" * 40])
+def test_recheck_completed_hour_keeps_files_intact_and_rejects_alteration(run, commit):
+    folder = run()
+    result = audit.review(folder, 0)
+    original = dict(result)
+    if commit == ORIGINAL_HOUR:
+        del original["exposure"]
+    summary = dict(commit=commit, stage="complete", passed=True, exit_code=0, evidence=original)
+    (folder / "started.json").write_text(json.dumps(
+        dict(commit=commit, stage="preflight", passed=False)
+    ))
+    (folder / "market.exit").write_text("0")
+    path = folder / "hour-summary.json"
+    path.write_text(json.dumps(summary))
+    before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    assert recheck(folder, commit)["evidence"] == result
+    assert before == {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    with pytest.raises(ValueError):
+        recheck(folder, "b" * 40)
+    summary["exit_code"] = False
+    path.write_text(json.dumps(summary))
+    with pytest.raises(ValueError):
+        recheck(folder, commit)
+
+
+def test_saved_summary_cannot_replace_missing_journals(tmp_path):
+    (tmp_path / "started.json").write_text(json.dumps(
+        dict(commit=ORIGINAL_HOUR, stage="preflight", passed=False)
+    ))
+    (tmp_path / "market.exit").write_text("0")
+    (tmp_path / "hour-summary.json").write_text('{"passed":true}')
+    with pytest.raises(ValueError):
+        recheck(tmp_path, ORIGINAL_HOUR)

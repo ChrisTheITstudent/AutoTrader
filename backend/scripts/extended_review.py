@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.market_data.models import FeedError
+from app.market_data.reference_models import BACKUP_SOURCES
 from scripts import liquidity_faults, review_evidence, review_quote_exposure, review_quote_gaps
 from scripts.acceptance import AUD_VENUES, REQUIRED, SYMBOLS, coherent_aud_evidence
 from scripts.aud_evidence import AudEvidence
@@ -21,7 +22,31 @@ SECONDS = 3600
 POLLS = 1800
 
 
-def _shadow(path: Path, market: Row, checkpoints: list[Row]) -> bool:
+def _references(drills: Row) -> Row:
+    """Keep normal eligibility separate from choices made during simulated outages."""
+    symbols = {}
+    for symbol in sorted(SYMBOLS):
+        row = drills["symbols"][symbol]
+        both = row["both_eligible_polls"]
+        symbols[symbol] = {
+            "no_backup_polls": row["no_backup_polls"],
+            "both_eligible_polls": both,
+            "only_eligible_polls": {
+                v: row["eligible_polls"].get(v, 0) - both for v in BACKUP_SOURCES
+            },
+            "drill_fallback_polls": {v: row["fallback_polls"].get(v, 0) for v in BACKUP_SOURCES},
+            "drill_unavailable_polls": sum(row["unavailable_polls"].values()),
+            "failed_periods": [
+                f["period"] for f in drills["failed_drills"] if f["symbol"] == symbol
+            ],
+        }
+    return {
+        "any_symbol_without_backup_polls": drills["any_symbol_without_backup_polls"],
+        "symbols": symbols,
+    }
+
+
+def _shadow(path: Path, market: Row, checkpoints: list[Row]) -> tuple[bool, Row]:
     """Recount AUD outcomes at the recorded slots, including every minute boundary."""
     with path.open("rb") as stream:
         header = parse(stream.readline(65537))
@@ -30,6 +55,7 @@ def _shadow(path: Path, market: Row, checkpoints: list[Row]) -> bool:
     totals: Counter[str] = Counter()
     transports: Counter[str] = Counter()
     bins = [Counter[str]() for _ in range(12)]
+    usable = [0] * 12
     last = integer(header["recorded_ns"])
     require(checkpoints[0]["recorded_ns"] <= last <= market["capture_start_ms"] * 10**6 + 999999)
     points = {r["evidence"]["aud_evidence"]["polls"]: r for r in checkpoints[1:]}
@@ -51,6 +77,7 @@ def _shadow(path: Path, market: Row, checkpoints: list[Row]) -> bool:
         aligned = aud["fresh"] and all(s["indicative_aud"] is not None for s in aud["symbols"])
         category = "trade" if trade else "midpoint" if aligned else "unavailable"
         bins[sample.slot // 150].update(("polls", category))
+        usable[sample.slot // 150] += int(aud["quote_usable"])
         totals.update(
             aud=int(aligned),
             aud_trade=int(trade),
@@ -83,15 +110,38 @@ def _shadow(path: Path, market: Row, checkpoints: list[Row]) -> bool:
     require(actual == market["aud_evidence"])
     exposure = review_quote_exposure.review(path)
     require(exposure["quote_gate_passed"] is market["quote_gate_passed"])
-    return liquidity_faults.audit(path)["fault_checks_passed"] is True
+    require(sum(usable) == exposure["usable"] == totals["quote_usable"])
+    evidence_quotes = quotes["quote_evidence"]
+    overlap = evidence_quotes["overlap"]
+    diagnostics = {
+        "usable_both_fresh": exposure["usable_both_fresh"],
+        "usable_only_fresh": {
+            v: exposure["sources"][v]["sole_fresh"] for v in ("kraken_spot", "independent_reserve")
+        },
+        "quote_margin_polls": exposure["margin_polls"],
+        "fresh_quote_vetoes": evidence_quotes["fresh_but_vetoed"] + overlap["backup_only_vetoed"],
+        "neither_fresh": overlap["neither_fresh"],
+        "aligned_trade_during_absence": overlap["trade_aligned_during_absence"],
+        "longest_joint_gap_polls": overlap["longest_polls"],
+        "trailing_joint_gap_polls": overlap["trailing_polls"],
+        "trade_gap_open": actual["gap_open"],
+        # Minute checkpoints include the first sample of the next window.
+        # Use the shadow slots for twelve equally sized, non-overlapping periods.
+        "five_minute_windows": [
+            {"period": i + 1, "usable_quotes": usable[i], "aligned_trades": b["trade"]}
+            for i, b in enumerate(bins)
+        ],
+    }
+    return liquidity_faults.audit(path)["fault_checks_passed"] is True, diagnostics
 
 
-def _archives(market: Row, failures: list[str]) -> dict[str, int]:
+def _archives(market: Row, failures: list[str]) -> tuple[dict[str, int], dict[str, list[str]]]:
     reports = market["archive_replay"]
     require(set(reports) == SYMBOLS)
     measured = integer(market["archive_sampling_end_ms"])
     require(measured - integer(market["capture_start_ms"]) >= SECONDS * 1000)
     events: dict[str, int] = {}
+    missing: dict[str, list[str]] = {}
     quality = True
     for symbol in sorted(SYMBOLS):
         item = reports[symbol]
@@ -134,12 +184,15 @@ def _archives(market: Row, failures: list[str]) -> dict[str, int]:
             == 0
         )
         quality = quality and good
-        if not good or any(v + "/aud_venue" not in sources for v in AUD_VENUES - {"kraken_spot"}):
+        missing[symbol] = sorted(
+            v for v in AUD_VENUES - {"kraken_spot"} if v + "/aud_venue" not in sources
+        )
+        if not good or missing[symbol]:
             failures.append(symbol + "_archive")
     require(market["archive_quality_passed"] is quality)
     if quality:
         check_archives(market)
-    return events
+    return events, missing
 
 
 def _gates(market: Row, code: int) -> list[str]:
@@ -227,11 +280,11 @@ def _review(folder: Path, code: int) -> Row:
     )
     flags = check_flags(market, windows)
     failures = _gates(market, code)
-    archives = _archives(market, failures)
+    archives, missing = _archives(market, failures)
     async_errors = callback_errors(errors)
     if async_errors:
         failures.append("async_errors")
-    faults_ok = _shadow(shadow, market, checkpoints)
+    faults_ok, aud = _shadow(shadow, market, checkpoints)
     if not faults_ok:
         failures.append("fault_checks")
     require(all(_digest(p, n) == before[p] for p, n in limits.items()))
@@ -254,6 +307,11 @@ def _review(folder: Path, code: int) -> Row:
         "aud_trade": health["aud_trade"],
         "disagreements": market["aud_disagreement_polls"],
         "archive_events": archives,
+        "exposure": {
+            "reference": _references(drills),
+            "aud": aud,
+            "missing_aud_venue_events": missing,
+        },
         "fault_checks_passed": faults_ok,
     }
 

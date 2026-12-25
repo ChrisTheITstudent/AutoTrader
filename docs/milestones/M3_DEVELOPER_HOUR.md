@@ -73,3 +73,42 @@ new run. Do not disable a provider or change network security settings.
 Review all 1,800 checks, 24 simulated outages and both archives. The
 summary is a consistency check. It cannot independently authenticate a
 file or approve milestone closure.
+
+### Interpreting the exposure summary
+
+In `evidence.exposure`, read `reference.symbols` separately for BTC and
+ETH. An eligible backup is available during normal observation. A
+fallback is a choice actually made during a simulated primary outage.
+Count failed periods separately from individual observations without a
+price. Period 1 covers the first five minutes.
+
+Under `aud`, each of the twelve periods contains 150 scheduled samples.
+Compare usable quotes and aligned trades separately. A fresh quote can
+be rejected because providers disagree. When neither quote is fresh,
+an aligned trade cannot fill that gap. A positive `trailing_joint_gap_polls`
+means the run ended before a fresh quote returned. The quote margin is
+the usable count minus 1,711. Exactly 1,710 usable quotes fails.
+These diagnostics do not change any pass condition.
+
+`missing_aud_venue_events` lists required AUD trade venues absent from
+each verified archive. An empty list means all required venues appeared.
+An unverified archive has no entry and still fails. A missing event alone
+does not identify a provider outage.
+
+### Recheck an existing portable result
+
+Keep the original checkout and logs untouched. From a separate reviewed
+backend with the locked Python environment active, use the original
+logs folder and original merge revision. This works for a completed
+portable run from #66 as well. It makes no network requests.
+
+```powershell
+$folder = Read-Host 'Original backend logs folder'
+$revision = Read-Host 'Original 40-character merge revision'
+python -E -s -m scripts.review_saved_hour "$folder" $revision
+```
+
+Exit 0 means the checks passed. Exit 1 means a completed failure.
+Exit 2 means the evidence is incomplete or inconsistent. Retain raw
+files locally. Only share the aggregate result. Engineering runs made
+with the separate diagnostic command require their own evidence review.
