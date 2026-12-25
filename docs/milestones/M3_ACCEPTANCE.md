@@ -1377,3 +1377,59 @@ incomplete journals failed offline review as expected. The public
 metadata check later succeeded. A separate 3,600-second retry started
 from the same frozen #61 code in a fresh directory. Keep shadow
 observations isolated. No sample from the previous attempt counts.
+
+## Provider risk review after PR #64
+
+**Keep M3 open.** The separate #61 retry stopped after the first
+minute checkpoint. The market journal recorded 31 observations at
+that checkpoint. The shadow journal stopped at 42 observations.
+The workspace denied access to BTC Markets and no final market
+report or normal worker exit was recorded. Both readers rejected
+the incomplete evidence. Neither attempt establishes a venue outage.
+
+| Separate observation | #46 Linux hour | #61 Linux paired | #63 Windows |
+|---|---:|---:|---:|
+| Scheduled observations collected | 1,800 | 900 | 900 |
+| Kraken fresh AUD quotes | 1,514 | 791 | 736 |
+| Backup quotes selected | 286 | 104 | 161 |
+| Neither quote fresh | 0 | 5 | 3 |
+| Recent aligned trades | 1,754 | 898 | 900 |
+| Observations missing a qualified backup for either symbol | 4 | 2 | 0 |
+| Successful outage exercises | 23/24 | 12/12 | 12/12 |
+
+- **Reliance on the backup.** Kraken alone fell below 95% in
+  each interval. Independent Reserve was essential to the combined
+  quote result. In the Windows check, 897 usable quotes gave 41
+  observations of headroom above the minimum of 856. Losing 42
+  would put coverage at exactly 95%, which fails. The five Linux
+  and three Windows simultaneous misses all had an aligned trade.
+  A trade cannot substitute for a missing quote.
+- **ETH exposure.** The first #46 exercise failed despite normal
+  primary recovery. Two ETH observations again had no eligible
+  backup on #61. All 54 fallback decisions on #61 and all 54 on
+  #63 relied on OKX. The [Gate comparison](M3_REFERENCE_OBSERVATION.md)
+  observed only one additional ETH match. It cannot establish
+  sustained protection or justify promotion.
+- **Trade disagreements.** The earlier vetoes remain relevant. No
+  disagreement occurred on either recent 30-minute check. Neither
+  reproduced the open trade gap at the end of #46. Keep stale,
+  uncorroborated and conflicting prices excluded.
+
+### Next engineering check
+
+Use the locked backend in a clean development environment that permits
+all public providers. Preserve the frozen application and 250 ms
+depth target. From the backend directory run the following once.
+
+```sh
+AUTOTRADER_DEPTH_SAMPLE_MS=250 python -E -s -m scripts.market_data_soak --seconds 3600 --warmup-seconds 60 --journal --shadow-journal
+```
+
+Keep the worker exit, final JSON and both journals together privately.
+Check the journal against the report and independently review all
+24 outage exercises, quote gaps, fault injections and both archives.
+Require all 1,800 observations for uninterrupted evidence and apply
+the existing operational checks. Record disagreements, weak intervals,
+trailing gaps and reliance on each backup even on an aggregate pass.
+Do not remove a blocked provider or extend freshness limits. This
+remains an engineering task. No repeat Windows owner check is needed.

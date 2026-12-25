@@ -758,3 +758,15 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Verified public metadata and started a clean, separately monitored
   hour. Completion remains unverified. The project manager updated the
   sprint and held the milestone open for review and owner approval.
+
+## 25 December 2026 - M3 provider exposure review
+
+- Reviewed #64 at 59af865ff1b22fd47a28995a0974ea8ad3cd9a76 and merged
+  at dbbedf39a1871ea4465578a275ad8855e54440a0 after all three PR checks
+  passed. Confirmed the merged tree matched the reviewed head.
+- Verified the second interrupted hour has no final report. The market
+  reader and quote gap reviewer rejected both partial files. Preserve
+  the 31-observation checkpoint separately from the 42 shadow samples.
+- The project manager identified the workspace network restriction as
+  the blocker. Recorded a comparison of three independent intervals
+  and a developer procedure. No active provider or trading changes.
