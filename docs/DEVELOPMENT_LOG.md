@@ -1141,3 +1141,35 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Raw evidence stays private. The AUD 50 portfolio is unchanged. No
   live trading, real-money execution, autonomous learning or spending.
   M4-04 remains open. Inspect aggregate gaps before any further decision.
+
+## 26 December 2026 - M4 historical comparison failed on Windows
+
+- [Verified #78](milestones/SPRINT.md#verified-in-pr-78) on main.
+  Chris completed the only authorised public observation. The saved pair
+  reopened with identical bytes. Of 148 recorded decisions, 17 matched.
+  The 87 AUD trade differences and 44 receipt differences are the first
+  failures at 131 sampled times. Separately, 130 AUD quote times had no
+  decision. Two scheduled slots were missed. [Full aggregate interpretation](milestones/M4.md#what-the-windows-report-establishes).
+- The archive retains the first receipt for an AUD trade. The selection
+  can use a later confirmation. Kraken's two input paths can also use
+  different decimal spelling for the same value. The strict comparison
+  checks the trade fields before receipts, then checks selected quotes.
+  [Synthetic tests](../backend/tests/test_m4_aud_detail.py) reproduced
+  these overlaps without changing any acceptance rule.
+- A [controlled rehearsal](../backend/tests/test_m4_pilot_review.py)
+  reproduced the sample, timing and first failure counts. The invented
+  run had 87 spelling changes with changed receipts. The real cause
+  distribution is unknown. Repeated receipt tests include the 65-second
+  boundary. The [review](milestones/M4.md#review-the-saved-windows-evidence)
+  also checks quotes independently where the trade check stopped early.
+- Ruff, strict mypy on 100 typed files, Windows-target types on all six
+  affected scripts, 1,340 backend tests, links and whitespace passed.
+  The existing TestClient warning remains. A separate isolated Python
+  rehearsal with a simulated Windows profile and local installed packages
+  verified the full review path and unchanged test evidence. Windows host
+  discovery and the original private pair remain untested here.
+- Next for Chris is the read-only Windows review. Engineering will use
+  only the aggregate result. No collector, order, fill, provider or risk
+  change. No new dependencies or spending. AUD 50 simulated capital and
+  every threshold remain intact. Live trading, real-money execution
+  and autonomous learning remain disabled. M4 stays open.

@@ -27,10 +27,11 @@ def _require(ok: bool) -> None:
         raise ValueError("invalid or incomplete paired evidence")
 
 
-def _folder(run: str) -> Path:
+def _folder(run: str, data_dir: Path | None = None) -> Path:
     _require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", run) is not None)
-    _require(not DATA_DIR.is_symlink() and not DATA_DIR.is_junction())
-    folder = DATA_DIR / f"m4-{run}"
+    root = DATA_DIR if data_dir is None else data_dir
+    _require(not root.is_symlink() and not root.is_junction())
+    folder = root / f"m4-{run}"
     _require(not folder.is_symlink() and not folder.is_junction())
     return folder
 
@@ -90,7 +91,7 @@ def _write(path: Path, data: bytes) -> None:
 
 
 def _check_members(folder: Path, expected: set[str]) -> None:
-    _require(not DATA_DIR.is_symlink() and not DATA_DIR.is_junction())
+    _require(not folder.parent.is_symlink() and not folder.parent.is_junction())
     _require(not folder.is_symlink() and not folder.is_junction())
     remaining = expected.copy()
     for path in folder.iterdir():
@@ -138,10 +139,11 @@ def save(run: str, raw: bytes, segments: list[bytes], *, source: str, revision: 
 
 def load_pair(
     run: str, expected_sha256: str, *, requests: frozenset[int] | None = None,
+    data_dir: Path | None = None,
 ) -> tuple[bytes, list[bytes], Row]:
     """Rebuild the pinned manifest and compare the original bytes before returning them."""
     _require(re.fullmatch("[0-9a-f]{64}", expected_sha256) is not None)
-    folder = _folder(run)
+    folder = _folder(run, data_dir)
     path = folder / MANIFEST
     _require(path.is_file() and not path.is_symlink())
     with path.open("rb") as stream:

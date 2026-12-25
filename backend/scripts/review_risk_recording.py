@@ -20,7 +20,7 @@ from app.risk.reconcile import (
     reconcile_frame,
     trade_index,
 )
-from app.risk.recording import MAX_BYTES, Frame, read_tape
+from app.risk.recording import MAX_BYTES, Frame, Policy, read_tape
 
 
 def _window(segments: list[bytes]) -> tuple[int, int]:
@@ -59,6 +59,19 @@ def _extra_checks(frame: Frame, history: History, trades: dict[Key, Row]) -> set
             else:
                 issues.add("backup_trade_mismatch")
     return issues
+
+
+def frame_issues(
+    frame: Frame, history: History, trades: dict[Key, Row], policy: Policy,
+) -> set[str]:
+    """The original strict checks for one in-window sample, in their original order."""
+    try:
+        reconcile_frame(frame, history, trades, policy)
+        return _extra_checks(frame, history, trades)
+    except EvidenceMismatch as exc:
+        return {exc.reason}
+    except (ValueError, FeedError):
+        return {"invalid_frame"}
 
 
 def _count_conditions(frame: Frame, counts: Counter[str]) -> None:
@@ -126,13 +139,7 @@ def compare(
             mismatches["outside_archive_window"] += 1
             unmatched += 1
             continue
-        try:
-            reconcile_frame(frame, history, trades, tape.policy)
-            issues = _extra_checks(frame, history, trades)
-        except EvidenceMismatch as exc:
-            issues = {exc.reason}
-        except (ValueError, FeedError):
-            issues = {"invalid_frame"}
+        issues = frame_issues(frame, history, trades, tape.policy)
         if issues:
             unmatched += 1
             mismatches.update(issues)

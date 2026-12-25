@@ -7,15 +7,17 @@ from app.risk.reconcile import MAX_ARCHIVE_BYTES, archive_times
 from app.risk.recording import Frame, read_tape
 
 
-def _complete(frame: Frame) -> bool:
+def complete_inputs(frame: Frame) -> bool:
     """Availability claims on a frame with both books, even if comparison later disagrees."""
     aud = frame.aud
     return (
-        frame.orders_known and aud.quote_usable and aud.quote is not None
+        frame.symbols.keys() == PAIRS.keys() and frame.orders_known
+        and aud.quote_usable and aud.quote is not None
         and aud.quote_source is not None and aud.basis == "last_trade"
         and aud.trade_aligned and aud.trade is not None and aud.trade_source is not None
         and aud.conflict is None and all(
-            item.primary_fresh and item.state == "primary" and item.selected is not None
+            item.book is not None and item.primary_fresh and item.state == "primary"
+            and item.selected is not None
             and item.selected.get("source") == SOURCE and item.selected.get("symbol") == symbol
             and item.price.fresh and item.price.indicative_aud is not None
             for symbol, item in frame.symbols.items()
@@ -48,7 +50,7 @@ def timing(raw: bytes, segments: list[bytes]) -> dict[str, int]:
             item.book is not None for item in frame.symbols.values()
         ):
             both_books += 1
-            complete += int(_complete(frame))
+            complete += int(complete_inputs(frame))
     return {
         "frames": len(seen),
         "both_books": both_books,
