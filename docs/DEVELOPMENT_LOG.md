@@ -516,3 +516,17 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Starlette warning. Four new cases cover independent agreements, missing
   and old observations, disagreements and checkpoint reporting.
   No new owner run requested. Older evidence has no first-loss snapshot.
+
+## 2026-12-25 (Brisbane) - Stress historical dependence on one venue
+
+- Added an offline quote exposure check for complete uninterrupted AUD
+  shadow files. Reconciled window losses with a separate direct scan.
+  Examined nine complete files and rejected a partial file. Preserved
+  the prior adverse-market failure and kept short captures separate.
+- In one 900-slot run, 41 losses over 85 slots would leave exactly 95%
+  usable quotes. This would fail the strict gate. No observed outcome
+  was revised. The experiment cannot predict counterparty behaviour.
+- Ruff, strict mypy and 656 backend tests passed with the existing
+  Starlette warning. Seven new cases cover interruption, vetoes, spacing,
+  ties, strict arithmetic, inconsistent results and exhaustive short inputs.
+  Offline only. No active qualification, risk or execution changes.

@@ -252,3 +252,53 @@ read and those that expired by the read. These have no availability
 credit on either side of the comparison. It preserves the original market
 verdict. Neither a heartbeat nor an ambiguous update refreshes a probe
 quote. No new provider, active filter or price selection is authorised.
+
+## Exposure to losing one quote venue
+
+From backend, select one completed AUD shadow journal with every
+scheduled slot present. Run each interval separately.
+
+```powershell
+python -m scripts.review_quote_exposure logs/shadow/soak-EXAMPLE.jsonl
+```
+
+This offline stress test removes usable samples that depended entirely
+on one venue during a hypothetical outage. It never adds a quote, fills
+a gap, reverses a disagreement or changes the original verdict. It
+keeps the original reported freshness flags. Samples where both books
+were fresh are left unchanged. That is an optimistic assumption. The
+test cannot show whether a remaining book would still qualify, provide
+sufficient size, or support an execution in a real outage.
+
+The minimum is the first whole count strictly above 95% of all samples.
+The margin in polls is the observed usable count minus that minimum.
+For each source the report locates the earliest worst window of 15, 30,
+150 and 450 slots where the capture is long enough. At the scheduled
+two-second cadence these represent 30 seconds, one, five and fifteen
+minutes. They are slot counts, not measured outage durations.
+The shortest breach includes all slots from the first to the last
+necessary loss, including any unaffected samples in between. Null means
+the original quote gate already failed or even removing every unique
+sample from that venue would leave enough quotes in this simplified test.
+
+### Historical review on 25 December 2026
+
+Nine complete files were readable. One interrupted file was refused.
+Only the five intervals of at least 30 minutes are shown. Each row
+uses its own original denominator. IR means Independent Reserve.
+
+| Shadow journal | Usable / polls | Minimum | Kraken only | IR only | Most IR-only in 150 slots | Shortest IR loss window to miss the minimum |
+|---|---:|---:|---:|---:|---:|---|
+| 1797942705538780366 | 900 / 900 | 856 | 3 | 55 | 31 | 293 slots |
+| 1798006107329654103 | 1,669 / 1,800 | 1,711 | 31 | 85 | 28 | Already below |
+| 1798012696115000935 | 1,793 / 1,800 | 1,711 | 24 | 80 | 25 | None |
+| 1798072642740773442 | 896 / 900 | 856 | 4 | 85 | 53 | 85 slots |
+| 1798077693588848833 | 900 / 900 | 856 | 22 | 73 | 28 | 432 slots |
+
+In journal 1798072642740773442 the 85-slot interval starting at slot 142
+contained 41 IR-only observations. Removing just these would leave
+855/900, exactly 95%, which fails. The worst 150-slot loss would leave
+843/900. Those are simulated losses. The observed result remains 896/900.
+The prior failed hour remains failed. Continue investigating independent
+backup interruptions and inactivity on Kraken. No provider or threshold
+change follows from this test.

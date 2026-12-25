@@ -51,8 +51,8 @@ def poll(slot, state="fresh", *, retries=0, published=1, sampled=0, heartbeat=No
     return {"stage": "poll", "evidence": {"slot": slot, "trade": False, "aud": aud}}
 
 
-def run(tmp_path, *polls, complete=True):
-    rows = [{"stage": "start", "evidence": {"seconds": 60}}, *polls]
+def run(tmp_path, *polls, complete=True, seconds=60):
+    rows = [{"stage": "start", "evidence": {"seconds": seconds}}, *polls]
     if complete:
         rows.append(
             {
