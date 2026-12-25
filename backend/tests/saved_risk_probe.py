@@ -203,7 +203,10 @@ if __name__ == "__main__":
             or any(v for k, v in settings.model_dump().items() if k.endswith("_enabled"))
         ):
             raise RuntimeError("expected isolated Compose CI with feeds off and assertions on")
+        from publication_probe import compare_publications
+
         with TemporaryDirectory() as tmp:
             compare_ledgers(Path(tmp), args.disposable_compose, database)
+            compare_publications(Path(tmp), database)
     finally:
         database.dispose()
