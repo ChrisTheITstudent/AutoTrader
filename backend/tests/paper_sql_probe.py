@@ -1,9 +1,11 @@
 """Run in the disposable Compose job. Never reset or attach an existing ledger."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
-from threading import Event
+from threading import Barrier, Event
+from unittest.mock import patch
 
 from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
@@ -159,8 +161,8 @@ def probe(db: Engine) -> None:
     print(db.dialect.name, "paper rollback, partial fill and restart verified")
 
 
-def risk_probe(db: Engine) -> None:
-    """Interrupt the first M4 fill, reconnect, recover and check each journal row."""
+def _partial_replay(db: Engine):
+    """Sequence 2 reserves the buy, 3 partially fills it and 4 requests the sale."""
     data = [archive_bytes(Decimal("99.99"))]
     # Artificial minimum prevents an unmarketable 0.050 partial on a stressed exit.
     rules = {B: replace(Rules.parse(info()), min_qty=Decimal("0.051"))}
@@ -179,6 +181,13 @@ def risk_probe(db: Engine) -> None:
     def replay(mode: journal.Mode):
         return engine.run(db, data, checks, orders, rules=rules, fx_tick=Decimal("0.00001"),
                           mode=mode)
+
+    return replay
+
+
+def risk_probe(db: Engine) -> None:
+    """Interrupt the first M4 fill, reconnect, recover and check each journal row."""
+    replay = _partial_replay(db)
 
     def interrupt(conn, cursor, statement, parameters, context, many):
         if (
@@ -234,6 +243,119 @@ def risk_probe(db: Engine) -> None:
         raise AssertionError("risk stop did not survive reconnect")
     assert replay("verify") == dict(expected, status="stopped", sequence=6)
     print(db.dialect.name, "risk partial fill, rollback, restart and permanent stop verified")
+
+
+def _check_seal(db, replay, sequence):
+    """Check the original seal before retrying. A retry must never repair a missing stop."""
+    db.dispose()
+    result = replay("verify")
+    assert (result["status"], result["sequence"]) == ("stopped", sequence)
+    with db.connect() as conn:
+        rows = conn.execute(select(journal.entries).order_by(journal.entries.c.sequence)).all()
+    assert len(rows) == sequence and [r.stopped for r in rows] == [0] * (sequence - 1) + [1]
+    assert json.loads(rows[-1].record)["reason"] == "operator_emergency_stop"
+    assert rows[-1].state == rows[-2].state
+    assert journal.emergency_stop(db) == sequence
+    db.dispose()
+    try:
+        replay("resume")
+    except journal.JournalStopped:
+        pass
+    else:
+        raise AssertionError("restarted after operator stop")
+    assert replay("verify") == result
+    return result["state"]
+
+
+def competing_stops_probe(db: Engine) -> None:
+    """Hold the writer before its fill update while two operators try to seal sequence 3."""
+    replay = _partial_replay(db)
+    ready = Barrier(2, timeout=10)
+
+    def compete(conn, cursor, statement, parameters, context, many):
+        if not statement.startswith("UPDATE ") or "risk_checkpoint" not in statement:
+            return
+        values = context.compiled_parameters[0]
+        if "sequence" not in values:
+            # Both stop calls have checked out separate connections. Neither holds a lock yet.
+            ready.wait()
+        elif values["sequence"] == 3 and values["stopped"] == 0:
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                sealed = list(workers.map(journal.emergency_stop, (db, db)))
+            assert sealed == [3, 3]
+
+    event.listen(db, "before_cursor_execute", compete)
+    try:
+        replay("new")
+        raise AssertionError("stale fill was accepted after operator stop")
+    except ValueError as exc:
+        assert str(exc) == "concurrent risk ledger change"
+    finally:
+        event.remove(db, "before_cursor_execute", compete)
+    state = _check_seal(db, replay, 3)
+    assert state["pending"]["debit"] == "9.91980990"
+    account = state["account"]
+    assert account["cash_aud"] == "50.00" and account["fees_aud"] == "0"
+    assert account["positions"][B]["quantity"] == "0"
+    print(db.dialect.name, "two competing stops preserved one reservation and prevented a fill")
+
+
+def _interrupt_write(db, operation, sequence, *, after_commit):
+    """Interrupt after insertion, either before commit or after the real driver commits."""
+    inserted = False
+    commit = db.dialect.do_commit
+
+    def inserted_row(conn, cursor, statement, parameters, context, many):
+        nonlocal inserted
+        if (
+            statement.startswith("INSERT INTO ") and "risk_entries" in statement
+            and context.compiled_parameters[0]["sequence"] == sequence
+        ):
+            inserted = True
+            if not after_commit:
+                raise InterruptedError("before commit")
+
+    def lose_ack(connection):
+        commit(connection)
+        if inserted:
+            raise InterruptedError("after commit")
+
+    event.listen(db, "after_cursor_execute", inserted_row)
+    try:
+        with patch.object(db.dialect, "do_commit", lose_ack):
+            operation()
+        raise AssertionError("write fault was not injected")
+    except InterruptedError as exc:
+        assert inserted and str(exc) == ("after commit" if after_commit else "before commit")
+    finally:
+        event.remove(db, "after_cursor_execute", inserted_row)
+        db.dispose()
+
+
+def ambiguous_stop_probe(db: Engine) -> None:
+    """A committed partial fill survives both a rolled-back stop and a lost stop reply."""
+    replay = _partial_replay(db)
+
+    def prefix():
+        with db.connect() as conn:
+            tip = conn.execute(select(journal.checkpoint)).one()
+            rows = conn.execute(select(journal.entries).order_by(journal.entries.c.sequence)).all()
+        assert (tip.sequence, tip.stopped, len(rows)) == (3, 0, 3)
+        assert rows[-1].state == tip.state and not rows[-1].stopped
+        assert json.loads(rows[-1].record)["outcome"]["status"] == "partial"
+        return tip, rows
+
+    _interrupt_write(db, lambda: replay("new"), 3, after_commit=True)
+    committed = prefix()
+    _interrupt_write(db, lambda: journal.emergency_stop(db), 4, after_commit=False)
+    assert prefix() == committed
+    _interrupt_write(db, lambda: journal.emergency_stop(db), 4, after_commit=True)
+    state = _check_seal(db, replay, 4)
+    assert state == json.loads(committed[0].state) and state["pending"] is None
+    account = state["account"]
+    assert account["cash_aud"] == "40.23049025" and account["fees_aud"] == "0.019509750"
+    assert account["positions"][B] == {"basis_aud": "9.76950975", "quantity": "0.065"}
+    print(db.dialect.name, "lost fill and stop replies reconciled without a second posting")
 
 
 def risk_boundary_probe(db: Engine) -> None:
@@ -354,3 +476,8 @@ if __name__ == "__main__":
     with database.begin() as connection:
         connection.execute(CreateSchema(boundary_namespace))
     risk_boundary_probe(database.execution_options(schema_translate_map={None: boundary_namespace}))
+    for check in (competing_stops_probe, ambiguous_stop_probe):
+        stop_namespace = "risk_stop_ci_" + uuid4().hex
+        with database.begin() as connection:
+            connection.execute(CreateSchema(stop_namespace))
+        check(database.execution_options(schema_translate_map={None: stop_namespace}))

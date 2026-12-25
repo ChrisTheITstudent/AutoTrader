@@ -20,6 +20,7 @@ from app.risk.recording import Frame, Policy, Selection, digest, read_tape
 
 Row = dict[str, Any]
 Key = tuple[str, str, int | str]
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -41,17 +42,40 @@ class RecordedObservation(Observation):
         return self.conversion_basis == "last_trade" and set(rules) <= set(self.aligned_symbols)
 
 
-def _require(ok: bool) -> None:
+class EvidenceMismatch(ValueError):
+    """Keep raw evidence out of errors while distinguishing comparison failures."""
+
+    def __init__(self, reason: str):
+        super().__init__("inconsistent provider evidence")
+        self.reason = reason
+
+
+def _require(ok: bool, reason: str = "invalid_decision") -> None:
     if not ok:
-        raise ValueError("inconsistent provider evidence")
+        raise EvidenceMismatch(reason)
 
 
-def _trades(segments: list[bytes]) -> dict[Key, Row]:
+def archive_times(history: History) -> set[int]:
+    """Use exactly the replay clock for depth and retained conversion quotes."""
+    timeline: set[int] = set()
+    for stamps in history.times.values():
+        if len(stamps) != len(set(stamps)):
+            raise ValueError("ambiguous depth ordering")
+        timeline.update(stamps)
+    for quotes in history.quotes.values():
+        available = {max(q.event_ms, q.received_ms) for q in quotes}
+        if len(available) != len(quotes):
+            raise ValueError("ambiguous conversion ordering")
+        timeline.update(available)
+    return timeline
+
+
+def trade_index(segments: list[bytes], *, backups: bool = False) -> dict[Key, Row]:
     trades: dict[Key, Row] = {}
     for raw in segments:
         for event in archive.replay(raw):
             kind, row = event["kind"], event["data"]
-            if kind == "trade":
+            if kind == "trade" or (backups and kind == "reference"):
                 key = (row["source"], row["symbol"], row["trade_id"])
             elif kind in ("aud", "aud_venue"):
                 key = (row["source"], row["pair"], row.get("trade_id", row.get("native_id")))
@@ -86,8 +110,11 @@ def _reference(
             _require(
                 trade is not None and trade["origin"] == "websocket"
                 and trade["event_ms"] <= integer(at)
-                and all(trade[k] == item.selected[k] for k in ("price", "received_ms", "trade_ms"))
+                and all(trade[k] == item.selected[k] for k in ("price", "trade_ms")),
+                "primary_trade_mismatch",
             )
+            _require(trade is not None and trade["received_ms"] == selected.received_ms,
+                     "primary_receipt_mismatch")
         else:
             _require(item.state == "fallback" and source in item.eligible)
     else:
@@ -100,7 +127,7 @@ def _reference(
         and book["source"] == SOURCE and book["symbol"] == symbol
         and 0 <= now - book["event_ms"] <= policy.stale_ms
         and digest({k: v for k, v in book.items() if k not in ("sampled_ms", "source")})
-        == item.book.sha256
+        == item.book.sha256, "depth_mismatch",
     )
     return Reference(item.book.update_id, source, item.primary_fresh, dispute, tuple(item.eligible))
 
@@ -122,7 +149,12 @@ def _trade(frame: Frame, trades: dict[Key, Row], policy: Policy) -> str | int | 
         _require(venue.source == aud.trade_source)
         key = venue.native_id
     row = trades.get((aud.trade_source, "USDTAUD", key))
-    _require(row is not None and all(row[k] == v for k, v in data.items()))
+    _require(
+        row is not None and all(row[k] == v for k, v in data.items() if k != "received_ms"),
+        "aud_trade_mismatch",
+    )
+    _require(row is not None and row["received_ms"] == data["received_ms"],
+             "aud_receipt_mismatch")
     stamp = integer(data["trade_ms"])
     _require(0 <= now - stamp <= MAX_TRADE_AGE_MS)
     _require(0 <= now - integer(data["received_ms"]) <= MAX_RECEIPT_AGE_MS)
@@ -161,47 +193,55 @@ def _quote(frame: Frame, history: History) -> int | None:
     # separately requires History.fx to select this venue at the same instant.
     quotes = history.quotes[aud.quote_source]
     i = bisect_right(quotes, frame.at_ms, key=lambda q: max(q.event_ms, q.received_ms))
-    _require(i > 0 and quote == quotes[i - 1])
+    _require(i > 0 and quote == quotes[i - 1], "quote_mismatch")
     return quote.event_ms
+
+
+def reconcile_frame(
+    frame: Frame, history: History, trades: dict[Key, Row], policy: Policy,
+) -> RecordedObservation:
+    """Validate one instant. Only reconcile() can validate a complete sequence."""
+    try:
+        now, symbols, aud = integer(frame.at_ms), frame.symbols, frame.aud
+        _require(set(symbols) == set(PAIRS))
+        refs = {}
+        for name, item in symbols.items():
+            ref = _reference(name, item, now, history, trades, policy)
+            if ref is not None:
+                refs[name] = ref
+        trade_id = _trade(frame, trades, policy)
+        quote_time = _quote(frame, history)
+        return RecordedObservation(
+            now, refs, aud.quote_source, quote_time, aud.quote_usable, aud.trade_aligned,
+            aud.basis == "disagreement" or aud.conflict is not None, frame.orders_known,
+            # A point sample proves nothing about continuity to the next midnight.
+            qualified_until_ms=now, frame_sha256=digest(frame.model_dump()),
+            reference_states={s: r.state for s, r in symbols.items()},
+            reference_reasons={s: r.reason for s, r in symbols.items()},
+            reference_trade_ids={
+                s: identifier(r.selected["trade_id"]) for s, r in symbols.items()
+                if r.selected is not None
+            },
+            backup_qualification={s: r.backup_qualification for s, r in symbols.items()},
+            conversion_conflict=aud.conflict,
+            evaluated_ms={s: r.evaluated_ms for s, r in symbols.items()},
+            trade_source=aud.trade_source, trade_id=trade_id, conversion_basis=aud.basis,
+            aligned_symbols=tuple(
+                s for s, item in symbols.items()
+                if aud.basis == "last_trade" and item.price.indicative_aud is not None
+            ),
+        )
+    except (TypeError, KeyError, FeedError) as exc:
+        raise ValueError("invalid archived provider inputs") from exc
 
 
 def reconcile(raw: bytes, segments: list[bytes], history: History) -> tuple[Observation, ...]:
     """Validate the entire recording before touching a ledger. Never fill a gap."""
     tape = read_tape(raw)
     _require(set(history.books) == set(PAIRS))
-    trades = _trades(segments)
+    trades = trade_index(segments)
     result: list[Observation] = []
-    try:
-        for frame in tape.frames:
-            now, symbols, aud = integer(frame.at_ms), frame.symbols, frame.aud
-            _require(set(symbols) == set(PAIRS) and (not result or now > result[-1].at_ms))
-            refs = {}
-            for name, item in symbols.items():
-                ref = _reference(name, item, now, history, trades, tape.policy)
-                if ref is not None:
-                    refs[name] = ref
-            trade_id = _trade(frame, trades, tape.policy)
-            quote_time = _quote(frame, history)
-            result.append(RecordedObservation(
-                now, refs, aud.quote_source, quote_time, aud.quote_usable, aud.trade_aligned,
-                aud.basis == "disagreement" or aud.conflict is not None, frame.orders_known,
-                # A point sample proves nothing about continuity to the next midnight.
-                qualified_until_ms=now, frame_sha256=digest(frame.model_dump()),
-                reference_states={s: r.state for s, r in symbols.items()},
-                reference_reasons={s: r.reason for s, r in symbols.items()},
-                reference_trade_ids={
-                    s: identifier(r.selected["trade_id"]) for s, r in symbols.items()
-                    if r.selected is not None
-                },
-                backup_qualification={s: r.backup_qualification for s, r in symbols.items()},
-                conversion_conflict=aud.conflict,
-                evaluated_ms={s: r.evaluated_ms for s, r in symbols.items()},
-                trade_source=aud.trade_source, trade_id=trade_id, conversion_basis=aud.basis,
-                aligned_symbols=tuple(
-                    s for s, item in symbols.items()
-                    if aud.basis == "last_trade" and item.price.indicative_aud is not None
-                ),
-            ))
-    except (TypeError, KeyError, FeedError) as exc:
-        raise ValueError("invalid archived provider inputs") from exc
+    for frame in tape.frames:
+        _require(not result or frame.at_ms > result[-1].at_ms)
+        result.append(reconcile_frame(frame, history, trades, tape.policy))
     return tuple(result)
