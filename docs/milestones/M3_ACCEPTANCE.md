@@ -972,3 +972,39 @@ A single snapshot cannot explain every unavailable sample. Preserve
 the aggregate reasons and original verdict. Older runs have no snapshot.
 Never infer the precise failure time or a particular venue's state at
 that instant from a period total.
+
+### Abrupt paper process exit
+
+Run from the locked backend environment. The first command checks the
+transaction boundaries without deliberate delays. The second repeats
+the same synthetic exercise over 30 real minutes.
+
+```powershell
+python -m scripts.paper_crash
+python -m scripts.paper_crash --paced
+```
+
+Each command generates its own inputs and temporary SQLite database.
+It accepts no database path or market connection. The parent starts a
+fresh process for each attempt. During the first three attempts the
+child exits abruptly without running Python exception handlers or
+closing its open connection normally. Only the disposable child exits.
+
+| Exit point | Last committed decision required |
+|---|---:|
+| After updating the balance but before inserting entry 61 | 60 |
+| After inserting entry 121 but before committing the transaction | 120 |
+| Between the commit of entry 150 and the start of entry 151 | 150 |
+| Normal completion | 180 |
+
+The parent checks SQLite integrity, the saved position in the ledger
+and every sequence number after each exit. Recovery replays the same
+inputs and checks the committed records before proceeding. A fresh
+connection then verifies the final ledger and independently checks all
+180 simulated fills, cash, costs, holdings and realised profit or loss.
+Paced mode keeps the original ten-second slots across restarts.
+
+The temporary ledger is deleted on completion. The process test covers
+abrupt loss of an individual writer while the parent and operating
+system stay up. Host power loss, disk damage, PostgreSQL server failure
+and Windows acceptance are separate concerns. No trading service runs.
