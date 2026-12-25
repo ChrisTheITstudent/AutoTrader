@@ -530,3 +530,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Starlette warning. Seven new cases cover interruption, vetoes, spacing,
   ties, strict arithmetic, inconsistent results and exhaustive short inputs.
   Offline only. No active qualification, risk or execution changes.
+
+## 2026-12-25 (Brisbane) - Abrupt writer recovery
+
+- Added a disposable SQLite test that exits three dedicated child
+  processes at distinct transaction boundaries. Separate processes
+  reopen and verify the saved work. No user ledger input or service
+  calls. The test requires the expected exit code and committed prefix.
+- Fast run recovered 60, 120 and 150 committed entries, then verified
+  all 180 fills against the independent AUD 50 accounting exercise.
+- Added a parent-process guard, bounded cleanup on interruption and
+  separate JSON output. Ruff, strict mypy and 664 backend tests passed with the
+  existing Starlette warning. The paced test is tracked separately.
+  No host power loss or PostgreSQL process interruption was tested.
