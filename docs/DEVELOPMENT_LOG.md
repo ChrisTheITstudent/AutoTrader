@@ -1210,3 +1210,37 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   requires an owner decision before changing simulator acceptance.
   Preserve the AUD 50 simulation and all existing thresholds. No live
   trading, real-money execution, autonomous learning or spending.
+
+## 26 December 2026 - M4 offline publication evidence
+
+- [Verified #80](milestones/SPRINT.md#verified-in-pr-80) on main. Chris
+  approved the [new format](milestones/M4.md#approved-offline-evidence-format)
+  for offline simulation only. Version 2 requires an explicit synthetic
+  declaration. It cannot upgrade the historical recording or consume
+  the earlier diagnostic log.
+- Record each accepted AUD trade confirmation and separate quote
+  arrivals and publications. Rebuild the sequence, verify both original
+  archives and require decisions at every depth, retained quote and
+  request time. Reject gaps before journal creation. Retain the exact
+  publication references in each decision and bind the scenario to its
+  separately retained digest across restarts. A digest cannot certify
+  the source of a recording.
+- Review caught a tied receipt being resolved to the most recent
+  publication even when REST won. Resolve the selected sequence
+  explicitly. Check the exact conflict reason, preserve conflicting
+  identities and prevent stale quote or REST reuse after disconnect.
+  The five-trade rehearsal still failed with 130 missed quote times.
+- Local Ruff, strict mypy on 103 files, Windows-target type checks for
+  three changed modules, 72 focused tests with async debugging and
+  warnings as errors, and 1,453 backend tests passed. The full suite
+  retained one TestClient deprecation warning. The SQLite probe covered
+  a lost commit reply and rollback. In a separate local experiment the
+  writer process exited during insert two. Fresh processes resumed and
+  verified the original inputs against all 12 uninterrupted rows.
+- CI runs the frontend and the disposable PostgreSQL probe. Neither
+  Docker nor PostgreSQL was available locally. No new Windows run or
+  public observation. No change to provider qualification, safety
+  settings or AUD 50 simulated capital. Live trading, real-money
+  execution and autonomous learning remain disabled.
+- M4 stays open. Preserve the failed Windows result. Historical request
+  and fill evidence remains unavailable. No further collection authorised.
