@@ -39,6 +39,9 @@ def clients(monkeypatch):
     def make(**kwargs):
         assert kwargs["timeout"] == 10 and kwargs["follow_redirects"] is False
         assert kwargs.get("verify", True) is True
+        assert kwargs["limits"] == httpx.Limits(
+            max_connections=4, max_keepalive_connections=2, keepalive_expiry=45
+        )
         client = original(**kwargs, transport=httpx.MockTransport(respond))
         opened.append(client)
         return client
@@ -72,7 +75,8 @@ def test_public_sources_share_only_their_own_transports(clients):
     asyncio.run(exercise())
 
 
-def test_bad_reply_and_transport_timeout_keep_backoff_and_recovery(monkeypatch):
+@pytest.mark.parametrize("failure", [httpx.ReadTimeout, httpx.RemoteProtocolError])
+def test_bad_reply_and_transport_failure_keep_backoff_and_recovery(monkeypatch, failure):
     attempts = 0
 
     def respond(request):
@@ -81,7 +85,7 @@ def test_bad_reply_and_transport_timeout_keep_backoff_and_recovery(monkeypatch):
         if attempts == 1:
             return httpx.Response(429, headers={"Retry-After": "180"})
         if attempts == 2:
-            raise httpx.ReadTimeout("offline test")
+            raise failure("offline test")
         return httpx.Response(200, json={"error": [], "result": {
             "USDTAUD": [["1.5382", "1", 1700000000, "b", "m", "", 4934591]],
         }})
@@ -97,10 +101,11 @@ def test_bad_reply_and_transport_timeout_keep_backoff_and_recovery(monkeypatch):
             with pytest.raises(FeedError) as exc:
                 await source.fetch()
             assert exc.value.retry_after == 180 and attempts == 1
-            with pytest.raises(httpx.ReadTimeout):
+            with pytest.raises(failure):
                 await source.fetch()
             assert attempts == 2
             assert (await source.fetch()).trade_id == 4934591
+            assert attempts == 3
         assert client.is_closed
 
     asyncio.run(exercise())

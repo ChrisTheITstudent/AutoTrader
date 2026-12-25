@@ -599,3 +599,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   the disposable Compose PostgreSQL probe. No new trading functionality,
   fallback rules, threshold adjustments or changes to the one-second
   sampled write interval. M3 remains open.
+
+## 2026-12-25 (Brisbane) - Connection reuse at normal polling rates
+
+- Compared three local HTTP/1.1 requests per client at 5.1 and 30.1
+  seconds between responses and the next request. On HTTPX 0.29.0 the
+  default clients used three sockets each. A bounded pool used one each.
+- On the existing scoped Kraken REST and Independent Reserve book clients,
+  cap concurrent connections at four, idle connections at two and idle time
+  at 45 seconds. Leave TLS, endpoint scope, timeout, cookies, backoff,
+  polling rates, error handling and data qualification unchanged.
+- A second loopback test with each configuration reused the socket, handled
+  server closure, propagated a forced mid-request disconnect and recovered
+  at the following request. This cannot demonstrate public server support
+  for reuse or establish the cause of any previous read timeout. No
+  additional automatic retry. No change to Kraken WebSocket behaviour.
+- Ruff, strict mypy and 705 local tests passed with the existing Starlette
+  warning. Added deterministic checks for dropped connections and the
+  5, 10 and 5 second backup polling delays through failure and recovery.

@@ -91,7 +91,13 @@ class IndependentQuote:
     async def run(self) -> None:
         delay = 5
         try:
-            async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
+            # The five-second poll delay alone consumes HTTPX's default idle lifetime.
+            limits = httpx.Limits(
+                max_connections=4, max_keepalive_connections=2, keepalive_expiry=45
+            )
+            async with httpx.AsyncClient(
+                timeout=8, follow_redirects=False, limits=limits
+            ) as client:
                 while self.enabled:
                     try:
                         async with asyncio.timeout(10):

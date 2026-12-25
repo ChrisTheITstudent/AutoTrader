@@ -13,6 +13,8 @@ def _public_client() -> httpx.AsyncClient:
         base_url="https://api.kraken.com",
         timeout=10,
         follow_redirects=False,
+        # Allow idle sockets to survive the 30-second polling interval.
+        limits=httpx.Limits(max_connections=4, max_keepalive_connections=2, keepalive_expiry=45),
         cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=())),
     )
 

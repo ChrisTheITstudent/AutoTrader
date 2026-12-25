@@ -1,7 +1,9 @@
 import asyncio
+import json
 from dataclasses import replace
 from decimal import Decimal
 
+import httpx
 import pytest
 
 from app.config import Settings
@@ -177,6 +179,47 @@ def test_poll_rejects_duplicate_or_regressing_book(service, monkeypatch):
         assert service.book.quote.received_ms == TS + 1
 
     asyncio.run(exercise())
+
+
+def test_closed_connection_waits_for_next_book_poll(service, monkeypatch):
+    worker = service.book
+    worker.quote = None
+    opened, calls, waits = [], [], []
+    original = httpx.AsyncClient
+
+    def respond(request):
+        calls.append(request)
+        if len(calls) <= 2:
+            raise httpx.RemoteProtocolError("server disconnected")
+        return httpx.Response(200, content=json.dumps(BOOK, default=str))
+
+    def make(**kwargs):
+        assert kwargs["timeout"] == 8 and kwargs["follow_redirects"] is False
+        assert kwargs.get("verify", True) is True
+        assert kwargs["limits"] == httpx.Limits(
+            max_connections=4, max_keepalive_connections=2, keepalive_expiry=45
+        )
+        client = original(**kwargs, transport=httpx.MockTransport(respond))
+        opened.append(client)
+        return client
+
+    async def sleep(delay):
+        waits.append(delay)
+        assert len(calls) == len(waits)
+        if len(waits) <= 2:
+            assert worker.error == "RemoteProtocolError" and worker.quote is None
+        else:
+            assert worker.quote == QUOTE and worker.error is None
+            worker.enabled = False
+
+    monkeypatch.setattr(httpx, "AsyncClient", make)
+    monkeypatch.setattr(book, "now_ms", lambda: TS)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    asyncio.run(worker.run())
+    assert len(opened) == 1 and opened[0].is_closed
+    assert all(r.method == "GET" and str(r.url) == book.URL for r in calls)
+    assert waits == [5, 10, 5]
+    assert (worker.failures, worker.recoveries) == (2, 1)
 
 
 def test_only_advancing_wide_books_keep_normal_cadence(service, monkeypatch):
