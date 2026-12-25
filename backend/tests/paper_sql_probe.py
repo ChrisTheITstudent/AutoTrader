@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 from decimal import Decimal
+from threading import Event
 
 from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
@@ -235,6 +236,103 @@ def risk_probe(db: Engine) -> None:
     print(db.dialect.name, "risk partial fill, rollback, restart and permanent stop verified")
 
 
+def risk_boundary_probe(db: Engine) -> None:
+    """Recover a suspended portfolio across midnight, then enforce a new peak after restart."""
+    midnight = 1_798_207_200_000  # 26 December 2026, Brisbane. 14:00 UTC the previous day.
+    start = midnight - 1500
+    # The final rebound must never reach a ledger stopped at the preceding loss.
+    prices = (100, 100, 135, 87, 100, 101, 210, 140, 220)
+    checks = []
+    raw = make_engine("sqlite://")
+    try:
+        Base.metadata.create_all(raw)
+        save_quote(raw, AudQuote(start, start, "1.499", "1.5", "20", "20"))
+        for i, ask in enumerate(prices):
+            stamp = start + i * 300
+            save_depth(raw, dict(
+                symbol=B, update_id=i + 1, event_ms=stamp, received_ms=stamp,
+                bids=[[str(ask - Decimal("0.01") - j), "1"] for j in range(20)],
+                asks=[[str(ask + j), "1"] for j in range(20)],
+                known_bid_levels=20, known_ask_levels=20,
+                snapshot_limit_per_side=1000, display_levels_per_side=20,
+            ), stamp)
+            checks.append(Observation(
+                stamp, {B: Reference(i + 1, SOURCE, True, False, ("okx_spot",))},
+                "kraken_spot", start, True, True, False, True, qualified_until_ms=stamp + 300,
+            ))
+        data = [capture(raw, B, start, start + len(prices) * 300)]
+    finally:
+        raw.dispose()
+    orders = (
+        LimitDecision("entry", B, "buy", "0.06", start, Limit("100", "FOK")),
+        LimitDecision("add", B, "buy", "0.06", midnight - 300, Limit("100", "FOK")),
+    )
+
+    def replay(mode: journal.Mode, pause_at: int | None = None):
+        shutdown = Event()
+
+        def pause(conn, cursor, statement, parameters, context, many):
+            if (
+                statement.startswith("INSERT INTO ")
+                and "risk_entries" in statement
+                and context.compiled_parameters[0]["sequence"] == pause_at
+            ):
+                shutdown.set()
+
+        event.listen(db, "after_cursor_execute", pause)
+        try:
+            return engine.run(
+                db, data, tuple(checks), orders, rules={B: Rules.parse(info())},
+                fx_tick=Decimal("0.00001"), mode=mode, shutdown=shutdown,
+            )
+        finally:
+            event.remove(db, "after_cursor_execute", pause)
+            db.dispose()
+
+    loss = replay("new", 4)
+    assert (loss["status"], loss["sequence"]) == ("paused", 4)
+    limits = loss["state"]["limits"]
+    assert limits["equity"] == "48.79023165" and limits["suspended"]
+    account = loss["state"]["account"]
+    assert account["cash_aud"] == "40.98199100"
+    assert account["positions"][B]["quantity"] == "0.06"
+
+    recovered = replay("resume", 5)
+    assert (recovered["status"], recovered["sequence"]) == ("paused", 5)
+    prior = recovered["state"]["limits"]
+    assert prior["equity"] == "49.95711438" and prior["suspended"]
+    high = replay("resume", 7)
+    assert (high["status"], high["sequence"]) == ("paused", 7)
+    peak = high["state"]["limits"]
+    assert peak["equity"] == peak["peak"] == "59.83073747"
+    assert peak["opening"] == prior["equity"] and not peak["suspended"]
+
+    stopped = replay("resume")
+    assert (stopped["status"], stopped["sequence"]) == ("stopped", 8)
+    final = stopped["state"]["limits"]
+    assert final["stop_reason"] == "drawdown" and final["peak"] == peak["peak"]
+    assert final["equity"] == "53.54752278" and not final["suspended"]
+    assert stopped["state"]["account"] == account
+    try:
+        replay("resume")
+    except journal.JournalStopped:
+        pass
+    else:
+        raise AssertionError("drawdown stop cleared after restart")
+    assert replay("verify") == stopped
+    with db.connect() as conn:
+        query = select(journal.entries.c.record).order_by(journal.entries.c.sequence)
+        rows = [json.loads(record) for record in conn.scalars(query)]
+    assert len(rows) == 8 and rows[-1]["at_ms"] == midnight + 600
+    assert "daily_suspension" in rows[4]["decision"]["reasons"]
+    reset = rows[5]
+    assert reset["at_ms"] == midnight and reset["boundary_equity"] == prior["equity"]
+    assert reset["limits"]["opening"] == prior["equity"] != reset["limits"]["equity"]
+    assert reset["limits"]["peak"] == limits["peak"] == "53.09872173"
+    assert not reset["limits"]["suspended"] and not reset["limits"]["boundary_missing"]
+    print(db.dialect.name, "risk suspension, Brisbane reset and permanent drawdown stop verified")
+
+
 if __name__ == "__main__":
     from uuid import uuid4
 
@@ -252,3 +350,7 @@ if __name__ == "__main__":
     with database.begin() as connection:
         connection.execute(CreateSchema(risk_namespace))
     risk_probe(database.execution_options(schema_translate_map={None: risk_namespace}))
+    boundary_namespace = "risk_boundary_ci_" + uuid4().hex
+    with database.begin() as connection:
+        connection.execute(CreateSchema(boundary_namespace))
+    risk_boundary_probe(database.execution_options(schema_translate_map={None: boundary_namespace}))

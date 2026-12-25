@@ -4,7 +4,7 @@
 
 - Check simulated purchases against shared exposure, stressed exit costs and loss limits before reserving money and again before a fill.
 - Record decisions and balances together in an isolated ledger. Reconstruct reservations, Brisbane days, peaks and stops on replay.
-- Add a [synthetic example](docs/milestones/M4.md#try-the-offline-example) and a PostgreSQL fault test. Independent capture of provider evidence is still open.
+- Add a [synthetic example](docs/milestones/M4.md#try-the-offline-example) and a PostgreSQL fault test. Capture existing provider decisions for offline replay and check them against archived trades, prices and quantities. Matched historical comparisons remain open.
 
 ## M3 offline paper simulation (unreleased)
 

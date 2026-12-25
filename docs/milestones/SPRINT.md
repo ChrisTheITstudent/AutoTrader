@@ -1,6 +1,6 @@
 # AutoTrader sprint board
 
-**M4 sprint 1 | 26 to 31 December 2026, Brisbane | First offline increment in verification**
+**M4 sprint 1 | 26 to 31 December 2026, Brisbane | Verify evidence behind offline decisions**
 
 ## Sprint goal
 
@@ -19,19 +19,40 @@ provider changes or new spending are authorised.
 |---|---|---|---|
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
-| 3 | M4-03. Engineering | Locally verified | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend the synthetic evidence to recorded conditions. |
-| 4 | M4-04. Engineering | Synthetic tests passed locally | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover both eligibility checks, refusal without fees, delayed fills, daily limits and stops. Independent evidence capture remains open. |
-| 5 | M4-05. Engineering | Recovery tests added | [SQLite journal tests](../../backend/tests/test_risk_journal.py) cover rollback, corruption, competing writes and stops. The [CI probe](../../backend/tests/paper_sql_probe.py) interrupts a partial purchase, recovers the reservation, reconciles both fills and seals the ledger. Compare the SQLite result with PostgreSQL CI, then extend to daily boundaries and competing stops. |
+| 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
+| 4 | M4-04. Engineering | Synthetic provider capture tested | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. Matched historical comparison remains open. |
+| 5 | M4-05. Engineering | Interrupted partial fill passed on both databases in #72 | [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. Extend to competing stops. |
 | 6 | M4-06. Project manager and Chris | Open | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #72
+
+The [reviewed commit](https://github.com/ChrisTheITstudent/AutoTrader/commit/7daf754ff275418f1991084885abbff17ab4a0b9)
+and [main after merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/9b901cfd104081227334d203e266e1a061f39bee)
+had the [same source tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/72#issuecomment-8074121206).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51833017286)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51833305488).
+
+The [recovery test](../../backend/tests/paper_sql_probe.py) interrupted
+a simulated purchase before the journal entry was written. Both SQLite
+and disposable PostgreSQL retained the reservation and AUD 50 cash.
+After restart each recorded one partial purchase, cancelled the unfilled
+quantity and sold the purchased units. Both finished at AUD 49.95354058
+after costs and rejected further simulation after a permanent stop.
+This test used invented prices and provider decisions.
 
 ## Acceptance still required
 
-- **Next priority for engineering.** The [evidence reader](../../backend/app/risk/evidence.py)
-  uses trusted recorded observations supplied to the replay. It checks
-  them against available archive data. Independent capture of the
-  original eligibility decisions remains outstanding. Compare recorded
-  and replayed decisions, including vetoes and missing inputs, before
-  claiming end-to-end coverage.
+- **Next priority for engineering, M4-04.** Compare [recorded decisions](M4.md#how-recorded-decisions-are-checked)
+  with matching historical data. The new synthetic tests cover missing
+  inputs, changed quantities, expiry, disagreement, backup selection and
+  restart. Identify gaps in the original records, including repeated
+  receipts and conflicting venue selection. Do not infer eligibility
+  from an archive or reuse an earlier decision to fill a missing slot.
+- **Evidence quality.** Label each result by its input source. A test
+  that captures and replays synthetic inputs checks the recording path.
+  Historical comparison requires matching original decisions and market
+  records. Neither test establishes current provider reliability. Keep
+  raw evidence private and record any gaps.
 - **Accounting.** Check BTC and ETH together, fees and shared liquidity,
   the full reservation before any partial fill, cancellation races and
   the worst stressed exit. A missing valuation blocks new purchases.
