@@ -4,9 +4,10 @@ import asyncio
 import json
 from dataclasses import replace
 from decimal import Decimal
+from itertools import pairwise
 
 from paper_sql_probe import _interrupt_write
-from provider_rig import BTC, SYMBOLS, Rig
+from provider_rig import BTC, ETH, SYMBOLS, Rig, T
 from saved_risk_probe import ORDERS, TIMES, check_reference, disposable_schema, read_ledger
 from sqlalchemy import event, inspect
 
@@ -15,7 +16,8 @@ from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.aud_reference import FX_SOURCE, AudRate
 from app.market_data.aud_venues import MAX_RECEIPT_AGE_MS
-from app.paper.history import encode
+from app.paper.history import LimitDecision, encode
+from app.paper.venue import Limit
 from app.risk.engine import run
 from app.risk.publications import PublicationRecorder, PublishedEvidence, scenario_pin
 from app.risk.recording import Feeds, Recorder
@@ -24,7 +26,7 @@ from scripts.risk_demo import rules
 OPTIONS = dict(rules={s: rules(s) for s in SYMBOLS}, fx_tick=Decimal("0.00001"))
 
 
-def record(*, snapshot=False):
+def record(*, snapshot=False, cuts=None):
     rig = Rig()
     try:
         aud = rig.aud
@@ -52,10 +54,41 @@ def record(*, snapshot=False):
             current.publish(t, arrival)
             current.sample(t, orders_known=i != 2)
             legacy.sample(t, orders_known=i != 2)
-        segments = [capture(rig.db, symbol, start, TIMES[-1] + 1) for symbol in SYMBOLS]
+        segments = [
+            capture(rig.db, symbol, left, right)
+            for symbol in SYMBOLS
+            for left, right in pairwise((start, *(cuts or {}).get(symbol, ()), TIMES[-1] + 1))
+        ]
         return current.export(), legacy.export(), segments
     finally:
         rig.close()
+
+
+def partial_case(cancel, capacity):
+    rig = Rig(best_ask_qty="0.06", fx_ask_qty=capacity)
+    try:
+        rec = PublicationRecorder(Feeds(rig.candles, rig.reference, rig.aud, rig.depth))
+        rig.tick(T)
+        rec.trade(T, rig.aud.rate, "rest")
+        rec.publish(T, rec.arrival(FX_SOURCE, rig.aud.quotes.quote))
+        rec.sample(T, orders_known=True)
+        for t in (T + 300, T + 600):
+            rig.tick(t, include_aud=False)
+            # A reconfirmed trade does not replenish the conversion quote.
+            asyncio.run(rig.aud.accept(replace(rig.aud.rate, received_ms=t), "rest"))
+            rec.trade(t, rig.aud.rate, "rest")
+            rec.sample(t, orders_known=True)
+        raw, segments = rec.export(), rig.segments()
+    finally:
+        rig.close()
+    orders = (
+        LimitDecision("first", BTC, "buy", "0.061", T, Limit("100", "IOC", T + cancel)),
+        LimitDecision("next", ETH, "buy", "0.06", T + 300, Limit("100", "FOK")),
+    )
+    # Keep every possible IOC lot above the stressed exit minimum.
+    venue = replace(OPTIONS["rules"][BTC], min_qty=Decimal("0.051"))
+    options = {**OPTIONS, "rules": {**OPTIONS["rules"], BTC: venue}}
+    return raw, segments, orders, options
 
 
 def late_quote(raw):
