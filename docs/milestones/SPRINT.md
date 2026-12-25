@@ -20,9 +20,21 @@ provider changes or new spending are authorised.
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering and Chris | [Historical comparison failed](M4.md#what-the-windows-report-establishes) | The saved pair reopened. Investigate AUD differences and timing gaps [offline](M4.md#review-the-saved-windows-evidence). Original request and fill coverage remain untested. |
+| 4 | M4-04. Engineering and Chris | [Diagnosis complete, historical comparison failed](M4.md#review-the-saved-windows-evidence) | [Offline rehearsal completed](M4.md#offline-rehearsal-with-five-invented-trades). Review the [proposed evidence version](M4.md#proposed-decision-on-future-offline-evidence). Historical requests and fills remain untested. |
 | 5 | M4-05. Engineering | [Saved replay matched on both databases](#verified-in-pr-76). | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
 | 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #79
+
+[PR #79](https://github.com/ChrisTheITstudent/AutoTrader/pull/79) merged
+as [8b373fd](https://github.com/ChrisTheITstudent/AutoTrader/commit/8b373fd367b69192f06ef9a0ad9e6314f646b3bf).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51852098530)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51852360431).
+Chris's offline review reproduced the #78 summary. All 131 unmatched
+decisions recorded a later Kraken trade receipt. The archived receipt
+had already exceeded its age limit in 37 cases. The separate quote
+check exposed two additional discrepancies within those 131 samples.
+[Full findings](M4.md#review-the-saved-windows-evidence) leave M4-04 open.
 
 ## Verified in PR #78
 
@@ -108,13 +120,13 @@ This test used invented prices and provider decisions.
 
 ## Acceptance still required
 
-- **M4-04 remains the priority.** Chris can run the [offline review](M4.md#review-the-saved-windows-evidence)
-  on the original Windows files and return only aggregate counts.
-  Engineering will check the AUD trade and receipt differences against
-  the first report. The project manager will record confirmed causes
-  and unresolved gaps separately. No repeat, order plan or fill test
-  is authorised by the observation. Preserve the original recording,
-  archives and digest privately.
+- **M4-04 remains the priority.** The synthetic log explains repeated
+  receipts without changing the failed comparison. Quote publication
+  tests demonstrate that matching values and timing coverage can differ.
+  Engineering recommends [a new offline evidence version](M4.md#proposed-decision-on-future-offline-evidence).
+  Chris owns the decision before the simulator can accept new evidence.
+  Preserve the original files and all existing checks. No further
+  observation or Windows command is requested.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -157,9 +169,9 @@ reservation and checkpoint, before accepting a result on each database.
 The test covers transaction recovery. It cannot establish how a host
 would recover from power loss or how a historical market behaved.
 
-For the next sprint, include repeated trade receipts and quotes arriving
-between polls in the offline rehearsal. Verify timing coverage separately
-from file integrity before considering further collection.
+Future diagnostics now report the intersection of complete, matching
+decisions and archive times. In the next sprint, require a delayed
+publication test alongside each exact-time positive control.
 
 ## M3 handover on 26 December
 

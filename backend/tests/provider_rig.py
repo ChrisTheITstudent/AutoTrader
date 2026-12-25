@@ -48,7 +48,10 @@ class Rig:
         self._last = -1
         self._sequence = 0
 
-    def tick(self, t: int, *, ask: int = 100, backup_quote: bool = False) -> None:
+    def tick(
+        self, t: int, *, ask: int = 100, backup_quote: bool = False,
+        include_aud: bool = True, depth_available: bool = True,
+    ) -> None:
         if t <= self._last:
             raise ValueError("provider ticks must be strictly increasing")
         if self._first is None:
@@ -67,7 +70,10 @@ class Rig:
             worker.book.apply(DepthDelta(symbol, n, n, t, t, (), ()))
             book = worker.book.observation(t, worker.stale_ms)
             assert book is not None
-            save_depth(self.db, book, t)
+            if depth_available:
+                save_depth(self.db, book, t)
+            else:
+                worker.book = None
             price = str(ask)
             candle = Candle(
                 symbol, start, start + MINUTE_MS - 1, price, price, price, price,
@@ -80,6 +86,11 @@ class Rig:
             self.micro.quotes[symbol] = quote
             save_micro(self.db, [trade], [quote])
 
+        if include_aud:
+            self._conversion(t, n, backup_quote)
+        asyncio.run(self.reference.step(t))
+
+    def _conversion(self, t: int, n: int, backup_quote: bool) -> None:
         rate = AudRate(n, t, t, "1.4995")
         save_rate(self.db, rate)
         self.aud.rate = self.aud.highest = rate
@@ -92,7 +103,6 @@ class Rig:
         else:
             self.aud.quotes.state = "observing"
             self.aud.quotes.quote = save_quote(self.db, fx)
-        asyncio.run(self.reference.step(t))
 
     def segments(self) -> list[bytes]:
         if self._first is None:

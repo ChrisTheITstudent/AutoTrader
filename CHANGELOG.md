@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- Record the [Windows review findings](docs/milestones/M4.md#review-the-saved-windows-evidence). Test repeated AUD receipts and quote timing with invented data while preserving the original archives and strict checks.
 - Add a [read-only Windows review](docs/milestones/M4.md#review-the-saved-windows-evidence) of the original observation. Investigate AUD differences and missing quote times locally. Keep the original files private.
 - Prepare [one owner-started Windows observation](docs/milestones/M4.md#one-windows-observation). Save both market archives with simultaneous provider decisions and report timing gaps without sharing raw inputs.
 - [List possible local recordings](docs/milestones/M4.md#find-possible-recordings-on-windows) without opening evidence files. [Check original request times](docs/milestones/M4.md#check-each-original-request-time) against a saved pair and reject contradictory selections before replay.
