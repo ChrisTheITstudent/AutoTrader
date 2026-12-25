@@ -1108,3 +1108,36 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - No new collection or trading. No changes to the provider policies,
   AUD 50 capital, thresholds, fees, databases, services, execution flags
   or learning. Retain original evidence privately. M4 remains open.
+
+## 26 December 2026 - One owner-started M4 observation prepared
+
+- [Verified #77](milestones/SPRINT.md#verified-in-pr-77). The owner
+  verified the local finder. Eight folders, two older summaries, zero
+  candidate or partial sets, no reported skips or truncation. The scan
+  was limited to filenames and metadata in the selected locations.
+- Chris authorised a single five-minute Windows observation of public
+  BTC, ETH and AUD feeds. [Scope and results guide](milestones/M4.md#one-windows-observation).
+  Engineering prepared a pinned Windows launcher. Its local claim survives
+  an interruption or a new checkout. No observation has been run here.
+- A changed book between periodic samples can produce a depth mismatch.
+  Keep ordinary periodic depth separate. Take the decision and its
+  actual book without yielding. Preserve original receipts and any
+  missing quote times. Capture the window before offline archive export
+  and compare the saved bytes and report again after reopening.
+- The [offline rehearsal](../backend/tests/test_observe_m4.py) used a
+  controlled clock and invented data. All 150 scheduled samples and
+  both archives matched. A separate quote between polls remained in
+  both archives and counted as one missing instant. A delayed sample
+  kept its actual time and the missed slot. Checked interruptions,
+  clock regression, startup gaps, worker failure and the shutdown deadline.
+- Ruff and strict mypy passed on 97 typed files. The four new scripts
+  also passed the Windows mypy target. All 1,273 backend tests passed
+  with the existing TestClient warning. Checked documentation links,
+  whitespace and both launcher checks on a local Git clone with Windows
+  line endings. Setup and child calls were simulated in launcher tests.
+  Actual Windows installation and connectivity await the owner. CI
+  covers the frontend and Compose with PostgreSQL.
+- No new dependencies, execution path, market policy or risk changes.
+  Raw evidence stays private. The AUD 50 portfolio is unchanged. No
+  live trading, real-money execution, autonomous learning or spending.
+  M4-04 remains open. Inspect aggregate gaps before any further decision.
