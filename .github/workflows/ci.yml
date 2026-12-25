@@ -151,5 +151,11 @@ jobs:
           PY
       - name: Verify PostgreSQL paper ledger rollback and restart
         run: docker compose exec -T backend python - < backend/tests/paper_sql_probe.py
+      - name: Compare saved risk journals on SQLite and disposable PostgreSQL
+        run: |
+          docker compose run --rm --no-deps -T -e PYTHONPATH=/app \
+            -v "$PWD/backend/scripts:/app/scripts:ro" \
+            -v "$PWD/backend/tests:/app/tests:ro" \
+            backend python -B /app/tests/saved_risk_probe.py --disposable-compose "$GITHUB_SHA"
       - if: always()
         run: docker compose logs --no-color; docker compose down -v
