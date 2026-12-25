@@ -82,7 +82,7 @@ Use the [M2 archive guide](docs/milestones/M2_REPLAY.md) to export, verify and r
 
 ### Owner Windows verification
 
-Use the [M2 acceptance instructions](docs/milestones/M2_ACCEPTANCE.md) after merge. The wrapper sets up a temporary locked environment, records the checked commit and validates a 30-minute public-data run. The dashboard explains backup eligibility per venue. Stale trades, delayed receipts and expired agreements require different investigations.
+For the current paper engine, use the [M3 Windows instructions](docs/milestones/M3_ACCEPTANCE.md#windows-verification-after-merge) once a reviewed main revision is selected. The check pairs 30 minutes of public prices with a separate AUD 50 simulation. Share only the copied summary. Keep the private journals and database on your PC. The earlier [M2 procedure](docs/milestones/M2_ACCEPTANCE.md) checks market data alone.
 
 ### Optional developer market-data soak
 

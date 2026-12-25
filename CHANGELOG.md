@@ -2,6 +2,7 @@
 
 ## M3 offline paper simulation (unreleased)
 
+- Reject contradictory backup exercise records during the Windows run and offline review. Recheck the copied owner summary automatically in the Windows procedure.
 - Keep stored AUD quote receipts across replay and reject contradictory Kraken trade batches.
 - Prevent replayed OKX trades from refreshing backup status. Verify retained reference identities on restart.
 - Recheck Windows M3 summaries offline and identify weak intervals separately from aggregate results.

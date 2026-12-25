@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
+from test_review_drills import report as drill_report
 
 from app.db import make_engine
 from app.paper.ledger import entries, run
@@ -138,17 +139,19 @@ def test_owner_environment(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fatal,missed,fresh,expected",
+    "fatal,missed,fresh,expected,corrupt",
     [
-        (False, 0, 1, []),
-        (True, 0, 1, []),
-        (False, 1, 1, ["market_missed_slots"]),
-        (False, 0, 0, ["kraken_aud_quote_absent_5m"]),
-        (False, 1, 0, ["market_missed_slots", "kraken_aud_quote_absent_5m"]),
+        (False, 0, 1, [], None),
+        (True, 0, 1, [], None),
+        (False, 0, 1, [], "clock"),
+        (False, 0, 1, [], "malformed"),
+        (False, 1, 1, ["market_missed_slots"], None),
+        (False, 0, 0, ["kraken_aud_quote_absent_5m"], None),
+        (False, 1, 0, ["market_missed_slots", "kraken_aud_quote_absent_5m"], None),
     ],
 )
 def test_owner_flags_without_changing_aggregate_gate(
-    clock, tmp_path, monkeypatch, fatal, missed, fresh, expected,
+    clock, tmp_path, monkeypatch, fatal, missed, fresh, expected, corrupt,
 ):
     from scripts import owner_m3
 
@@ -174,27 +177,42 @@ def test_owner_flags_without_changing_aggregate_gate(
         if name == "paper":
             (folder / "paper.json").write_text(json.dumps(paper_wall.exercise(folder / "ledger")))
         else:
-            market = {
+            market = drill_report(loss=False)
+            if missed:
+                market.pop("healthy_poll_percent")
+                for key in market["healthy_polls"]:
+                    market["healthy_polls"][key] -= missed
+                for row in market["reference_drills"][0].values():
+                    row["polls"] -= missed
+                    row["both_eligible_polls"] -= missed
+                    for key in row["eligible_polls"]:
+                        row["eligible_polls"][key] -= missed
+            if corrupt == "malformed":
+                market["reference_drills"][0]["ETHUSDT"]["fallback_polls"] = []
+            elif corrupt:
+                market["reference_drills"][0]["ETHUSDT"]["recovered_ms"] = 1
+            market.update({
                 "aud_disagreement_polls": 2,
                 "aud_evidence": {"gap_open": True},
-                "healthy_polls": {"aud_trade": 855},
+                "healthy_polls": {**market["healthy_polls"], "aud_trade": 855},
                 "polls": 900 - missed,
                 "scheduled_polls": 900,
                 "missed_slots": missed,
-            }
+            })
             (folder / "market.out").write_text(json.dumps(market))
             (folder.parent / "soak-test.jsonl").write_text(json.dumps({"evidence": market}))
         return 0
 
     monkeypatch.setattr(owner_m3, "launch", fake)
-    assert owner_m3.execute("b" * 40) == int(fatal)
+    assert owner_m3.execute("b" * 40) == int(fatal or bool(corrupt))
     [report] = tmp_path.glob("logs/m3-*/report.json")
     result = json.loads(report.read_text())
     flags = ["aud_provider_disagreement", "aud_gap_open_at_end"]
     if not missed:
         flags.append("aud_trade_at_minimum")
     assert result["review_flags"] == flags + expected
-    assert result["passed"] is (not fatal)
+    assert result["passed"] is (not fatal and not corrupt)
+    assert ("inconsistent_drill_evidence" in result["failures"]) == bool(corrupt)
     assert ("market_async_error" in result["failures"]) == fatal
     assert "private" not in report.read_text()
 

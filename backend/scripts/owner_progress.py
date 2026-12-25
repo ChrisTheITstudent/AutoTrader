@@ -69,6 +69,8 @@ def _notes(report: dict[str, Any], *, failed: bool) -> list[str]:
             "The report could not confirm enough recent, matching trades. "
             "An offer to buy or sell cannot replace a completed trade."
         )
+    if "inconsistent_drill_evidence" in known:
+        lines.append("The backup test records are missing details or contradict each other.")
     if known & {"drills_passed", "BTCUSDT_recovery", "ETHUSDT_recovery", "drill_coverage"}:
         lines.append(
             "The backup price test was incomplete or failed. It hides the primary price "

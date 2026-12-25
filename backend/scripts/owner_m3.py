@@ -16,6 +16,7 @@ from typing import Any
 
 from scripts.acceptance import BACKEND, assess, revision
 from scripts.owner_progress import explain, wait_for_workers
+from scripts.review_drills import check_market_drills
 from scripts.review_evidence import parse, review
 
 
@@ -161,7 +162,12 @@ def execute(expected: str) -> int:
         failures.extend(validate_paper(paper))
         market = parse((folder / "market.out").read_bytes())
         result["market"] = market
-        failures.extend(assess(market, require_timing=True))
+        try:
+            check_market_drills(market)
+        except ValueError:
+            failures.append("inconsistent_drill_evidence")
+        else:
+            failures.extend(assess(market, require_timing=True))
         result["review_flags"] = []
         if market.get("aud_disagreement_polls", 0):
             result["review_flags"].append("aud_provider_disagreement")
@@ -189,6 +195,7 @@ def execute(expected: str) -> int:
         OSError,
         ValueError,
         ArithmeticError,
+        AttributeError,
         KeyError,
         TypeError,
         IndexError,

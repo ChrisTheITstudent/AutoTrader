@@ -89,6 +89,7 @@ def test_legacy_hour_never_infers_missing_snapshot_or_recovery_timestamps() -> N
     ("drill.fallback_polls", {}), ("healthy_polls.reference", 901),
     ("first.reason", "secondary_not_qualified"), ("first.venues", {}),
     ("okx.trade_age_ms", None), ("okx.receipt_age_ms", 14000), ("okx.receipt_age_ms", True),
+    ("okx.drill_before_decision", "receipt_stale"),
     ("okx.drill_before_decision", "qualified"), ("okx.service", "clock_skew"),
     ("okx.extra", "unsafe"),
 ])
@@ -127,6 +128,13 @@ def test_opposite_venues_can_cover_symbols_without_a_common_venue() -> None:
             )
     market["healthy_polls"].update(kraken_ready=0, okx_ready=0)
     assert audit.review(market)["any_symbol_without_backup_polls"] == 0
+    btc = market["reference_drills"][0]["BTCUSDT"]
+    btc["fallback_polls"] = {TERTIARY: 4}
+    with pytest.raises(ValueError):
+        audit.review(market)
+    # Independent agreement histories allow a fresh, locally unqualified venue.
+    btc["ineligible_reasons"] = {TERTIARY + "/awaiting_agreement": 150}
+    assert audit.review(market)["any_symbol_without_backup_polls"] == 0
     market["healthy_polls"]["okx_ready"] = 1
     with pytest.raises(ValueError):
         audit.review(market)
@@ -144,3 +152,39 @@ def test_cli_exits_and_duplicate_keys(
     assert audit.main() == 1
     path.write_text('{"polls": 900, ' + text[1:], encoding="utf-8")
     assert audit.main() == 2
+
+
+def test_shared_outage_clock_and_independent_recovery() -> None:
+    market = report(loss=False)
+    eth = market["reference_drills"][0]["ETHUSDT"]
+    eth["recovered_ms"] += 2000
+    eth["primary_recovery_ms"] += 2000
+    assert not audit.check_market_drills(market)["failed_drills"]
+    eth["fallback_polls"] = {SECONDARY: 3}
+    with pytest.raises(ValueError):
+        audit.check_market_drills(market)
+    eth["fallback_polls"] = {SECONDARY: 4}
+    eth["restore_ms"] += 1
+    eth["recovered_ms"] += 1
+    with pytest.raises(ValueError):
+        audit.check_market_drills(market)
+
+
+def test_age_can_expire_between_service_and_drill(sample: Row) -> None:
+    market = deepcopy(sample)
+    row = market["reference_drills"][1]["ETHUSDT"]
+    first = row["first_unavailable"]
+    venue = first["venues"][TERTIARY]
+    row["eligible_polls"][TERTIARY] += 1
+    row["ineligible_reasons"][TERTIARY + "/receipt_stale"] -= 1
+    row["no_backup_polls"] -= 1
+    venue.update(service="qualified", drill_before_decision="receipt_stale", receipt_age_ms=15001)
+    for k in ("okx_ready", "secondary_ready"):
+        market["healthy_polls"][k] += 1
+        market["healthy_poll_percent"][k] = round(899 / 900 * 100, 2)
+    assert len(audit.check_market_drills(market)["failed_drills"]) == 1
+
+
+def test_nested_substitute_for_a_market_is_rejected(sample: Row) -> None:
+    with pytest.raises(ValueError):
+        audit.check_market_drills(dict(sample, market=report(loss=False)))
