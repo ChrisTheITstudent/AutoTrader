@@ -19,6 +19,8 @@ from scripts.review_evidence import require
 Row = dict[str, Any]
 PHASES = {"idle", "connecting", "receiving", "saving", "backoff", "stopped"}
 FRAMES = {"ack", "published", "sampled_out", "heartbeat", "duplicate"}
+BOOK_ERRORS = {"nonadvancing_aud_book", "ReadTimeout", "invalid_quote_spread", "invalid_quote_age"}
+Absence = tuple[str, str, str, str]
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,29 @@ def read(slot: int, aud: Row, prev: Sample | None) -> Sample:
     return Sample(slot, state, retries, phase, frames, expiry, skipped)
 
 
+def absence(sample: Sample, aud: Row) -> Absence:
+    """Describe the last saved backup at read time. Never qualify a stored price."""
+    book = aud["book"]
+    require(not aud["quote_usable"] and not aud["quote_fresh"] and not book["fresh"])
+    state = book["state"]
+    require(state in {"starting", "disabled", "observing", "retry", "stopped"})
+    error = book.get("error")
+    require(error is None or isinstance(error, str))
+    # Keep unrecognised exceptions and raw provider messages out of the report.
+    label = "none_recorded"
+    if error is not None:
+        label = error if error in BOOK_ERRORS else "other"
+    age = "absent"
+    if book["quote"] is not None:
+        now = integer(aud["observed_ms"])
+        saved = AudQuote(**book["quote"])
+        require(saved.received_ms <= now)
+        within_age = saved.fresh(now)
+        require(state != "observing" or not within_age)
+        age = "within_age_limits" if within_age else "expired"
+    return sample.state, state, label, age
+
+
 def activity(prev: Sample | None, sample: Sample) -> str:
     """Only credit advances between adjacent samples of the same subscription."""
     frames = sample.frames
@@ -102,6 +127,7 @@ def ending(before: Sample | None, after: Sample | None, terminal: bool) -> str:
 def review(path: Path, *, on_poll: Callable[[Sample, Row], None] | None = None) -> Row:
     evidence = QuoteEvidence()
     samples: list[Sample] = []
+    absences: Counter[Absence] = Counter()
 
     def observe() -> Iterator[Row]:
         for row in records(path):
@@ -110,6 +136,8 @@ def review(path: Path, *, on_poll: Callable[[Sample, Row], None] | None = None) 
                 aud, slot = data["aud"], data["slot"]
                 evidence.sample(aud, slot)
                 samples.append(read(slot, aud, samples[-1] if samples else None))
+                if not aud["quote_fresh"] and not aud["book"]["fresh"]:
+                    absences[absence(samples[-1], aud)] += 1
                 if on_poll is not None:
                     on_poll(samples[-1], row)
             yield row
@@ -147,13 +175,23 @@ def review(path: Path, *, on_poll: Callable[[Sample, Row], None] | None = None) 
                 ),
             }
         )
-    require(len(gaps) == evidence.gaps)
+    require(len(gaps) == evidence.gaps and absences.total() == evidence.neither)
     return {
         "observation_only": True,
         "market_passed": summary["market_passed"],
         "scheduled": scheduled,
         "missing_slots": scheduled - len(samples),
         "quote_evidence": evidence.report(),
+        "neither_fresh_details": [
+            {
+                "kraken_state": primary,
+                "book_state": state,
+                "book_error": error,
+                "retained_book_at_read": age,
+                "polls": polls,
+            }
+            for (primary, state, error, age), polls in sorted(absences.items())
+        ],
         "miss_phases": phases,
         "stale_expiry_at_read": expiry,
         "stale_frame_activity": activity_counts,

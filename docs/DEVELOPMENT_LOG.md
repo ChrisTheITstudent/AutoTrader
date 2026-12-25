@@ -727,3 +727,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   upstream test-client warning. Reconciled 120 generated schedules
   with 161,478 observations, 4,122 omitted slots and 900 failed
   exercises. Failures remained visible. Windows execution is pending.
+
+## 25 December 2026 - M3 overlapping quote gaps
+
+- #62 merged at a2a18c6b6702478cc20e3084dc3c7a3ea043189e. The merge
+  matched the reviewed tree. Backend, frontend and Compose passed again.
+- Added offline counts for a simultaneous absence of fresh AUD quotes.
+  Separate stale Kraken quotes from retry states, non-advancing backup
+  timestamps from read timeouts, and the age of a retained price from
+  permission to use it. Mask unexpected errors. The report has no
+  effect on live feeds, eligibility, sampling, risk or simulated capital.
+- Rechecked three completed historical journals, including four timeouts
+  during simultaneous misses in 1798072642740773442. Two interrupted
+  journals still failed review. A contradiction found during review now
+  fails validation when an observing backup has a recent saved price
+  but claims it is unavailable. A retry remains a valid exclusion.
+- Python 3.12, Ruff, mypy and 833 tests passed locally with one upstream
+  warning. No Windows run or milestone closure in this change.
