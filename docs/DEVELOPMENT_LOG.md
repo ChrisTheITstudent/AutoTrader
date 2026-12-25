@@ -661,3 +661,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Ruff, strict mypy for app and scripts, and 776 backend tests passed
   locally with the existing Starlette warning. No changes to market
   observation, settings, execution or Windows status codes.
+
+## 2026-12-25 (Brisbane) - Additional public trade observations
+
+- Confirmed #57 and #58 on main at 7ed6c2afcfb80bc62d1f1a393855d4fbaff13565
+  and 4b407a4fa252aa271f018acfac932e5df94cc7f4. Reviewed trees matched
+  and all three jobs passed on both pull requests and merges.
+- Added optional public-only comparison of Gate, Binance and OKX
+  BTCUSDT and ETHUSDT trades. No active registration or qualification.
+  A pilot HTTP read timeout during metadata revalidation left 605
+  observations. Verified rejection of the incomplete file. Preserve
+  this failure separately. The cause and venue were not established.
+- Version 2 tightens capture ordering, receipt timing and completeness.
+  Replayed disconnects, delayed sources, expired data, an interrupted
+  metadata refresh, backward clocks and missing observations in tests.
+  No journals committed. Ruff, strict mypy and 813 tests passed locally
+  with the existing Starlette warning. Independent execution liquidity
+  and operational availability remain unverified.
