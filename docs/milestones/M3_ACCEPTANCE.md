@@ -2,21 +2,18 @@
 
 M3 remains open. A successful owner report is evidence for one Windows host, revision and interval. No paper strategy, broker adapter, live execution or learning is activated.
 
-## Current decision on 24 December 2026
+## Current decision on 25 December 2026
 
-**Keep M3 open.** Two separate [30-minute Linux checks](#24-december-2026---repeat-on-pr-44)
-observed every scheduled slot. Independent Reserve covered every Kraken
-quote gap. The next owner check must measure the revised sampling path
-on Windows. The previous pass on PR #37 had three missing observations.
-Preserve the prior adverse-market evidence. The
-[concurrent Kraken comparison](M3_KRAKEN_OBSERVATION.md#concurrent-connection-comparison-24-december-2026)
-is a one-venue diagnostic and cannot justify provider promotion.
-
-For a new Windows interval use the [owner procedure](#windows-verification-after-merge).
-Keep the device awake, avoid concurrent test runs and share only the
-summary. Review the slot counts even after an aggregate pass. Record
-any new interruptions, weak five-minute intervals and disagreements.
-The milestone still requires owner approval to close.
+**Keep M3 open.** The [Windows check on PR #46](#windows-owner-evidence-on-pr-46)
+collected 900 of 900 scheduled samples. The previous [Windows run on
+PR #37](#windows-owner-evidence-on-pr-37-and-timing-follow-up) missed three.
+Independent Reserve covered all 61 samples without a fresh Kraken quote on #46.
+The aggregate checks passed, with a weak final five-minute trade interval.
+Keep the earlier adverse-market failure and the [two separate Linux
+checks](#24-december-2026---repeat-on-pr-44) in their original contexts.
+The [concurrent Kraken comparison](M3_KRAKEN_OBSERVATION.md#concurrent-connection-comparison-24-december-2026)
+cannot justify provider promotion. Further work concerns longer intervals,
+adverse conditions and Kraken reliability. Owner approval is required to close M3.
 
 | Check | Evidence or condition |
 |---|---|
@@ -26,7 +23,7 @@ The milestone still requires owner approval to close.
 | Resource profile | Record process CPU seconds, peak working sets, ledger file size, scheduling lag and peak temporary market database size. Inspect host headroom manually. No peak memory budget has been accepted. |
 | Market availability | Concurrent public-only M2 soak with 250 ms depth sampling target. Apply existing M2 owner checks and compare the completed journal with the final JSON. Keep both child exit codes. |
 | Separate checks | Emergency stop, PostgreSQL rollback, passive crossing, fee stress, cancellations and compatibility remain covered separately. The paced synthetic workload does not consume the concurrent market stream. |
-| Remaining work | Review actual Windows evidence, longer and adverse-market runs, resource usage and failure handling. Retain all existing M0 gates. |
+| Remaining work | Review longer and adverse-market runs, resource usage and failure handling. Retain all existing M0 gates. |
 
 ## Windows verification after merge
 
@@ -864,3 +861,78 @@ quote and trade thresholds. Neither established sustained primary-only
 coverage above 95%. Retain the archived adverse-market failure and the
 previous Windows review flag. No change to any source, risk threshold,
 learning or trading permission follows from this evidence.
+
+
+### Windows owner evidence on PR #46
+
+On 25 December 2026 (Brisbane) the summary from Windows, Python 3.12.2,
+matched main `d48a23c8c6f386a4a5a23d178f4a3a3e30419adc`. SHA-256 of the
+supplied text was `ed5ea2ce700fb1e55ac3149c5592e28d3d8cb80ff7470396c1ec8a89b3adb830`.
+This identifies the received bytes only. Clipboard line endings can change
+the digest. Controls, runner and both workers exited zero, with no recorded
+callback errors, failures or review flags.
+
+| Windows observation | PR #37 | PR #46 |
+|---|---:|---:|
+| Samples collected / scheduled | 897 / 900 | 900 / 900 |
+| Longest interval between samples | 4.578 s | 3.203 s |
+| Slowest collection | 2.609 s | 1.250 s |
+| Market process CPU time | 696.02 s | 385.27 s |
+| Usable AUD quotes | 897 / 897 | 900 / 900 |
+| Kraken fresh | 841 (93.76%) | 839 (93.22%) |
+| Independent Reserve selected | 56 | 61 |
+| Aligned trades | 885 (98.66%) | 892 (99.11%) |
+
+- Over 1,800 seconds, no skips after work or at wake. Maximum wake delay
+  was 32 ms. The slowest status request was the safety check at 1,203 ms.
+  Maxima may occur at different times. The two Windows intervals differ
+  in workload. Neither causality nor future scheduling is established.
+- The 61 Kraken misses covered 14 sequences, longest 11 samples. There
+  were 53 stale, seven retry and one without a sample. Two no-progress
+  retries. Four misses coincided with recent skipped frames. Their
+  eligibility is unknown. There were no disagreement vetoes. Kraken
+  alone remained below the 95% research target.
+- Selected trades came from Kraken (864) and CoinJar (28). In the final
+  elapsed-time bin 142/150 qualified (94.67%). Eight checks used a
+  midpoint when all five providers were observing but their trade events
+  were too old. One closed gap spanned 14 seconds between the first
+  and last affected samples. All 17 matched trades arrived on the stream
+  first. Median recorded stream age was 46 ms and p95 was 84 ms. These
+  values do not verify clock synchronisation.
+- All 12 reference recovery drills passed. The two archive summaries
+  reported 34,441 BTCUSDT and 17,320 ETHUSDT events, 29 complete minutes
+  each, and zero missing internal minutes or trade IDs. This does not
+  establish a complete tick history. Peak temporary database 32,268,288
+  bytes. Peak working sets were 125,448,192 bytes for market and
+  70,717,440 bytes for paper.
+- The separate AUD 50 synthetic exercise completed 180 fills in
+  1,800.406 seconds with 0.25 s maximum start lag. Pause after 61,
+  rollback at 121. Ending cash AUD 46.14029420 with no position.
+  The AUD 3.85970580 loss includes AUD 3.23875895400 in fees. The
+  prescribed trades test costs and accounting and cannot predict
+  strategy returns. Paper CPU 2.203125 s and ledger 413,696 bytes.
+
+#### Offline summary review
+
+From backend use the local path to the summary and the independently
+recorded revision for that run. This example applies to the #46 interval.
+
+```powershell
+python -m scripts.review_owner_m3 .\logs\owner-summary.json --commit d48a23c8c6f386a4a5a23d178f4a3a3e30419adc
+```
+
+This read-only check expects the current Windows summary with timing
+evidence. It rechecks the accounting totals, controls, sampling, market
+assessment, quote counters, archive metadata, review flags and all six
+checkpoint deltas. A zero exit means the reported pass is consistent.
+Read any review flags and weak intervals separately. A nonzero exit
+means the pass could not be confirmed. Preserve failed and older reports.
+Do not edit them or combine them to meet a threshold.
+
+The first checkpoint includes the first observation in the next elapsed
+bin. Each subsequent boundary except the end follows the same rule.
+Consequently the last checkpoint delta on #46 shows 141/149 trades while
+the final elapsed bin shows 142/150. Both sum to 892/900 across the run.
+The first stream update delta is unknown because the counter includes
+warmup. The original runner checked the journal locally.
+A shared summary cannot authenticate its inputs or replay private records.

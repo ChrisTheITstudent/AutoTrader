@@ -470,3 +470,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Updated milestone tracking and the changelog. M3 remains open pending
   Windows timing, sustained reliability and adverse-market evidence.
   No milestone closure, risk adjustment, order integration or learning.
+
+## 2026-12-25 (Brisbane) - Windows sampling and offline evidence review
+
+- Reconciled the owner's #46 Windows report against its pinned revision.
+  All 900 samples and 180 simulated fills were recorded. Preserve the
+  earlier three missed slots and the new weak final trade interval.
+- Added a read-only summary checker with strict timing and existing market
+  and paper checks. Verified the one-sample checkpoint offset, flags,
+  disagreement vetoes, worker results and archive bounds and streams.
+  Diagnostics cannot replay private files. No raw reports committed.
+- Review exposed contradictory streams, disagreement counts and boolean
+  accounting fields. Added regression cases before publication.
+  Ruff, strict mypy and 638 backend tests passed, including 40 focused
+  cases. Known Starlette test-client deprecation warning remains.
+- M3 stays open. No execution, learning, qualification or safety changes.
