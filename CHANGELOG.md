@@ -2,6 +2,8 @@
 
 ## M4 independent risk management (unreleased)
 
+- [Compare saved decisions and market archives](docs/milestones/M4.md#compare-saved-evidence-offline) without opening a ledger. Report receipt changes, conflicting venues, recorded vetoes and missing samples.
+- Exercise simultaneous primary and OKX outages, competing emergency stops and lost commit replies in offline tests.
 - Check simulated purchases against shared exposure, stressed exit costs and loss limits before reserving money and again before a fill.
 - Record decisions and balances together in an isolated ledger. Reconstruct reservations, Brisbane days, peaks and stops on replay.
 - Add a [synthetic example](docs/milestones/M4.md#try-the-offline-example) and a PostgreSQL fault test. Capture existing provider decisions for offline replay and check them against archived trades, prices and quantities. Matched historical comparisons remain open.

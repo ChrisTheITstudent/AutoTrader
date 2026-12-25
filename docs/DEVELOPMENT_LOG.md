@@ -954,3 +954,48 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   replay. Evidence at one instant cannot establish a continuous midnight
   boundary. Matched historical decisions and extended recovery remain
   open. AUD 50 simulated, no live orders, no real funds and no learning.
+
+## 26 December 2026 - M4 offline comparison and competing stops
+
+- Confirmed the [#73 merge and checks](milestones/SPRINT.md#verified-in-pr-73).
+  The tested source matched all root entries on main at
+  `572b3c72565112765fbdd0e328b216c4285630b0`. The project manager
+  identified M4-04 as the next priority and M4-05 as independent work.
+- Rechecked the supplied [#68 aggregate](milestones/M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68).
+  The M3 checker returned `consistent_claim`. The M4 recording reader
+  rejected the same summary. The earlier run lacks simultaneous order
+  and provider evidence. Matched historical replay remains open.
+- Added an [offline comparison](milestones/M4.md#compare-saved-evidence-offline)
+  and [tests](../backend/tests/test_review_risk_recording.py). Share the
+  replay clock and per-sample checks. Report a different receipt, a
+  conflicting venue and a missing sample separately. Review found that
+  a mismatched receipt could hide a veto in the report and that argument
+  errors could repeat a private path. Corrected both and added tests.
+- Replayed 1,800 synthetic observations at two-second intervals from
+  [the fixture](../backend/tests/provider_rig.py), starting at its T.
+  Disconnected the AUD quote on zero-based samples 85, 185 and every
+  100 thereafter. The comparison matched 1,800 instants and counted
+  18 missing quotes. Every tenth sample starting at zero requested
+  0.06 units, cycling BTC buy, ETH buy, BTC sell, ETH sell. Used the
+  demo rules and fill-or-kill limits of 100 for buys and 99.99 for sales.
+  Paused the #73 code at entry 161 with AUD 9.01800900 reserved. After
+  resume on the new code every journal record and state matched an
+  uninterrupted #73 run. Both verified 38 fills, 71 projected daily
+  loss refusals and 71 refused sales without inventory. Both finished at
+  AUD 49.18517322 with no holdings. The test measures costs and recovery.
+- The [recorded outage cases](../backend/tests/test_risk_recorded_outages.py)
+  refused the pending purchase and five retries after primary and OKX
+  loss, with and without eligible Kraken. Checked both symbols at trade
+  receipt expiry and the five-second recovery boundary. No refusal cost.
+- The [stop probes](../backend/tests/paper_sql_probe.py) each passed
+  30 additional SQLite trials. Two simultaneous stops preserved a
+  reservation and blocked the fill. Losing the partial fill reply, rolling
+  back a stop and then losing the committed stop reply preserved exactly
+  one purchase, 0.065 units, AUD 40.23049025 cash and one permanent seal.
+- Local Ruff, strict mypy and 1,105 backend tests passed. The initial
+  run lacked the local SOCKS client support used by 15 mocked tests.
+  Reused the existing test environment and retained the TestClient
+  deprecation warning. Frontend, dependency audits and disposable
+  PostgreSQL use CI. No change to providers, dependencies, service
+  settings, AUD 50 simulated capital, fees, risk thresholds or live gates.
+  No collection, real funds or autonomous learning. M4 remains open.

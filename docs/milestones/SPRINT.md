@@ -20,9 +20,20 @@ provider changes or new spending are authorised.
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering | Synthetic provider capture tested | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. Matched historical comparison remains open. |
-| 5 | M4-05. Engineering | Interrupted partial fill passed on both databases in #72 | [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. Extend to competing stops. |
+| 4 | M4-04. Engineering | Synthetic comparison and dual outage tested | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. Original paired historical evidence is still missing. |
+| 5 | M4-05. Engineering | Competing stops tested locally on SQLite | [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. Confirm both in disposable PostgreSQL CI. |
 | 6 | M4-06. Project manager and Chris | Open | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #73
+
+The [reviewed change](https://github.com/ChrisTheITstudent/AutoTrader/pull/73)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/572b3c72565112765fbdd0e328b216c4285630b0)
+had the [same tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/73#issuecomment-8074428559).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51834926685)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51835241814).
+The integration check verified both M3 ledger versions, including their
+stops. The new engine refused to reuse either ledger. The synthetic
+midnight test passed on SQLite and PostgreSQL.
 
 ## Verified in PR #72
 
@@ -43,11 +54,13 @@ This test used invented prices and provider decisions.
 ## Acceptance still required
 
 - **Next priority for engineering, M4-04.** Compare [recorded decisions](M4.md#how-recorded-decisions-are-checked)
-  with matching historical data. The new synthetic tests cover missing
-  inputs, changed quantities, expiry, disagreement, backup selection and
-  restart. Identify gaps in the original records, including repeated
-  receipts and conflicting venue selection. Do not infer eligibility
-  from an archive or reuse an earlier decision to fill a missing slot.
+  with matching historical data. [Windows #68 cannot supply this pair](M4.md#why-the-earlier-windows-hour-cannot-be-reused).
+  Use original simultaneous evidence if available. Otherwise document
+  how to preserve both inputs together for a future authorised run.
+  Do not start a collector or infer eligibility from an archive.
+  The [comparison tests](../../backend/tests/test_review_risk_recording.py)
+  and [simultaneous outages](../../backend/tests/test_risk_recorded_outages.py)
+  use invented data. They cannot establish historical reliability.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -62,9 +75,9 @@ This test used invented prices and provider decisions.
   peak across restarts.
   Missing midnight evidence cannot grant a fresh budget. A permanent
   stop must preserve holdings and reject further writes.
-- **Integration.** Demonstrate that older M3 ledgers remain verifiable
-  without granting permission for M4. Recheck simultaneous provider loss
-  and all existing price vetoes. The [development log](../DEVELOPMENT_LOG.md)
+- **Integration.** Retain the M3 isolation evidence above. Check that
+  each recorded loss of permission stays visible even where the same
+  sample also has a receipt or venue discrepancy. The [development log](../DEVELOPMENT_LOG.md)
   records the checks completed in each increment.
 
 ## M3 handover on 26 December
