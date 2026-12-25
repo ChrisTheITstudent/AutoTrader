@@ -2,10 +2,15 @@
 
 ## M3 decision for the offline simulator
 
-**Owner decision required.** This proposal closes M3 only when Chris
-explicitly approves the reviewed revision and it merges into main. Until
-then M3 remains open. The scope is offline BTCUSDT and ETHUSDT simulation
-with one AUD 50 balance. Automated trading and learning stay off.
+**Closed on 26 December 2026 for offline simulation.** Chris approved
+[PR #70](https://github.com/ChrisTheITstudent/AutoTrader/pull/70) at
+`316a3b346eab9ed89a96778d8c8239691ef59cf0` on the unchanged base
+`afd314e16d28e2b462f03e37bd253cc1b6c1325b`. The reviewed tree matched
+[main after merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/e1705bfc326d0b8e8e42c1c56196d294268be972).
+Backend, frontend and Compose passed on the [pull request](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51776834522)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51808559958).
+Acceptance covers BTCUSDT and ETHUSDT with one simulated AUD 50 balance.
+Automated trading and learning stay off. [M4](M4.md) starts with design review.
 
 The [paired Linux check](#paired-linux-evidence-on-pr-61) and
 [Windows owner check](#windows-owner-check-on-pr-63) each reconciled 180
@@ -15,8 +20,7 @@ AUD 3.85970580 loss tests costs. The separate
 same application and collector code. No interval received credit for
 samples from another run.
 
-Engineering and the project manager recommend accepting this limited
-scope. The [failed ETH exercise](#ethusdt-outage-in-the-first-five-minutes),
+The [failed ETH exercise](#ethusdt-outage-in-the-first-five-minutes),
 [open trade gap](#aud-trade-and-liquidity-review) and previous AUD
 disagreements remain adverse evidence. A later pass cannot establish
 their causes or eliminate them. Keep the existing missing-price and

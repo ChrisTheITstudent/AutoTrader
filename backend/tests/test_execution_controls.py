@@ -45,6 +45,23 @@ def test_ioc_partial_cancels_rounded_remainder(db):
     assert replay(db, buy(), mode="verify") == summary == replay(db, buy(), mode="resume")
 
 
+@pytest.mark.parametrize("price,expected", [("100.20", "partial"), ("100.21", "rejected")])
+def test_full_request_including_both_fees_before_partial_fill(db, price, expected):
+    # Both requests cost less than AUD 25 before fees. With fees, one price
+    # tick moves the full reservation from 24.9997245498 to 25.00221953229.
+    order = buy(qty="0.166", price=price)
+    result = replay(db, order)
+    row = first(db)
+    assert row["status"] == expected
+    if expected == "partial":
+        assert Decimal(row["filled_quantity"]) == Decimal("0.065")
+        assert Decimal(row["cancelled_quantity"]) == Decimal("0.101")
+        assert Decimal(row["after"]["cash_aud"]) == Decimal("40.23049025")
+    else:
+        assert row["reason"] == "exposure_limit" and row["before"] == row["after"]
+    assert replay(db, order, mode="verify") == result
+
+
 @pytest.mark.parametrize(
     "order,reason",
     [

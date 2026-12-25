@@ -874,3 +874,25 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Chris retains the decision on the reviewed pull request. No trading,
   learning, capital, cost, qualification or safety changes. M4 design
   decisions remain open.
+
+## 26 December 2026 - Close M3 and start M4 design review
+
+- Matched [PR #70](https://github.com/ChrisTheITstudent/AutoTrader/pull/70)
+  to Chris's approval of 316a3b346eab9ed89a96778d8c8239691ef59cf0 on
+  afd314e16d28e2b462f03e37bd253cc1b6c1325b. Rechecked the AI review
+  and original three successful jobs, then merged with the expected
+  head. [Main](https://github.com/ChrisTheITstudent/AutoTrader/commit/e1705bfc326d0b8e8e42c1c56196d294268be972)
+  had the expected parents and identical files. All three [main jobs](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51808559958)
+  passed. M3 closed for offline simulation only.
+- The project manager updated the [sprint priorities](milestones/SPRINT.md).
+  Engineering mapped current guards, missing inputs and restart behaviour
+  to [six proposed decisions](milestones/M4.md). Keep adverse evidence
+  and single-source dependence in the next review.
+- Added five regression cases against existing code. Confirmed that
+  both fees count before a partial purchase, remaining cash can bind
+  below AUD 25 after a realised loss, and a cheaper mark cannot release
+  the other symbol's acquisition cost. Rechecked restart consistency.
+- Local Ruff, strict mypy and 906 backend tests passed with the existing
+  TestClient warning. Local test proxy support stayed outside the project.
+  Frontend and Compose verification use CI. No new collector, order path,
+  application change or policy implementation. Chris decides D1 through D6.

@@ -96,6 +96,45 @@ def test_exposure_is_shared(db, archives):
     assert second["after"] == first["after"]
 
 
+@pytest.mark.parametrize("qty,expected", [("0.165", "filled"), ("0.166", "rejected")])
+def test_cash_after_loss_can_bind_before_absolute_cap(db, archives, qty, expected):
+    # A BTC round trip leaves AUD 49.78041964. Both ETH requests cost less
+    # than 25, but only the smaller one leaves enough cash to cover exposure.
+    plan = (
+        decision(qty="0.1"),
+        decision(2, B, "sell", "0.1"),
+        decision(3, E, qty=qty),
+    )
+    result = run(db, archives, plan, mode="new")
+    bought, sold, candidate = records(db)
+    assert bought["status"] == sold["status"] == "filled"
+    assert Decimal(sold["after"]["cash_aud"]) == Decimal("49.78041964")
+    assert candidate["before"] == sold["after"] and candidate["status"] == expected
+    exposure = Decimal(candidate["candidate_exposure_aud"])
+    assert exposure < 25
+    if expected == "rejected":
+        assert candidate["reason"] == "exposure_limit"
+        assert exposure > Decimal("49.78041964") - exposure
+        assert candidate["after"] == candidate["before"]
+    else:
+        assert exposure <= Decimal(candidate["after"]["cash_aud"])
+    db.dispose()
+    assert run(db, archives, plan, mode="resume") == result
+    assert records(db) == [bought, sold, candidate]
+
+
+def test_other_symbol_cannot_release_exposure_by_falling_below_cost(db):
+    # BTC bought at 101 is now offered at 100. The cheaper mark alone would
+    # admit the ETH buy, but its fee-inclusive cost plus BTC basis exceeds 25.
+    plan = (decision(qty="0.1"), decision(2, E, qty="0.066"))
+    run(db, [segment(price=101), segment(E)], plan, mode="new")
+    btc, eth = records(db)
+    assert btc["status"] == "filled" and eth["reason"] == "exposure_limit"
+    assert Decimal(eth["other_mark"]["asks"][0][0]) == 100
+    assert Decimal(eth["candidate_exposure_aud"]) == Decimal("25.10012505")
+    assert eth["after"] == eth["before"] == btc["after"]
+
+
 def test_shared_fx_capacity(db):
     run(
         db,
