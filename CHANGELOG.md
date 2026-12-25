@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- [Save provider decisions with both original market archives](docs/milestones/M4.md#preserve-a-recording-with-its-two-market-archives) and check them later against the retained manifest digest.
 - [Compare saved decisions and market archives](docs/milestones/M4.md#compare-saved-evidence-offline) without opening a ledger. Report receipt changes, conflicting venues, recorded vetoes and missing samples.
 - Exercise simultaneous primary and OKX outages, competing emergency stops and lost commit replies in offline tests.
 - Check simulated purchases against shared exposure, stressed exit costs and loss limits before reserving money and again before a fill.

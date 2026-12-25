@@ -999,3 +999,51 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   PostgreSQL use CI. No change to providers, dependencies, service
   settings, AUD 50 simulated capital, fees, risk thresholds or live gates.
   No collection, real funds or autonomous learning. M4 remains open.
+
+## 26 December 2026 - M4 private evidence retention and replay
+
+- Chris explicitly approved [#74](https://github.com/ChrisTheITstudent/AutoTrader/pull/74)
+  at `4c8ee8f1f14d7a24cc11781d49889b8e6cc955de`. Rechecked the base,
+  reviewed commit and three successful jobs immediately before merge.
+  [Main verification](milestones/SPRINT.md#verified-in-pr-74) matched
+  all 219 files and confirmed the PostgreSQL stop checks.
+- The project manager prioritised preserving the inputs missing from
+  the earlier Windows hour. The [offline helper](milestones/M4.md#preserve-a-recording-with-its-two-market-archives)
+  saves the original bytes and publishes a manifest last. Reopen checks
+  the retained digest, file inventory, original segment order, full-file
+  sizes and digests, market intervals and recorded decisions. A valid
+  comparison with differences remains available for investigation.
+- Review caught two opportunities for an archive to change between
+  reading and reporting. Added a final bounded readback on both paths
+  and [tests](../backend/tests/test_risk_evidence.py) for interrupted
+  writes, changed bytes, invalid metadata, private diagnostics, conflicting
+  writers and a missing market. The helper assumes private local storage
+  and a separately retained digest. It cannot authenticate the producer.
+- Reopened the earlier 1,800-sample synthetic recording in a separate
+  process. The three original files totalled 9,292,820 bytes. Retained
+  all 18 quote outages. Replaying 180 planned orders in a fresh SQLite
+  database reproduced the earlier sequence of 1,800 records and account
+  states, verified AUD 49.18517322 and left no holdings.
+- [Saved-input tests](../backend/tests/test_risk_saved_replay.py) retained
+  both positions after an interrupted reservation, denied a request one
+  millisecond after its evidence, preserved a suspension around Brisbane
+  midnight and retained the peak across a missing BTC valuation. A
+  competing operator stop preserved the reservation and refused resume.
+- [Shared conversion and partial fills](../backend/tests/test_risk_saved_costs.py)
+  used synthetic venue rules. Cancellation took effect before the fill
+  at 299 ms and lost the race at 300 ms. After the BTC fill, quote
+  capacity of 12.01199999 USDT blocked ETH. Exactly 12.01200000 covered
+  both purchases including fees. A possible exit worth 4.9999849 USDT
+  failed the five USDT minimum. With one more lot as the minimum, all
+  three quantities passed both assessments. The simulator reserved
+  AUD 7.59616959, filled 0.05052 BTC and cancelled the remaining 0.00002.
+  Verified cash was AUD 42.40683642.
+- Local Ruff and strict mypy passed across the backend and 92 typed
+  source files respectively. All 60 new tests passed in isolation and
+  all 1,165 backend tests passed together with the existing TestClient
+  deprecation warning. New saved replay cases ran on SQLite. Windows
+  and disposable PostgreSQL were unavailable locally. The existing
+  PostgreSQL checks run in CI. Matched historical inputs remain missing.
+- M4 stays open. No collector, raw evidence in Git, service change,
+  provider change, order routing, learning, costs or migrations. The
+  simulator retains AUD 50 starting capital and all approved limits.

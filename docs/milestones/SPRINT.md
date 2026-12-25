@@ -20,9 +20,20 @@ provider changes or new spending are authorised.
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering | Synthetic comparison and dual outage tested | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. Original paired historical evidence is still missing. |
-| 5 | M4-05. Engineering | Competing stops tested locally on SQLite | [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. Confirm both in disposable PostgreSQL CI. |
-| 6 | M4-06. Project manager and Chris | Open | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+| 4 | M4-04. Engineering | Synthetic evidence saved and reopened | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. [Private retention](M4.md#preserve-a-recording-with-its-two-market-archives) tested. Original historical pairs remain unavailable. |
+| 5 | M4-05. Engineering | Stop probes passed on SQLite and PostgreSQL | [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
+| 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #74
+
+Chris approved [the reviewed revision](https://github.com/ChrisTheITstudent/AutoTrader/pull/74#pullrequestreview-6509956483).
+The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/74#issuecomment-8075519564)
+confirms the same tree on [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/28d8f609dd0b612d8dc02f1d0367f1b119792454).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51837055119)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51842062097).
+PostgreSQL retained one reservation when two operators stopped a pending
+fill and one purchase when commit replies were lost. Both tests confirmed
+the permanent seal. All market inputs were synthetic.
 
 ## Verified in PR #73
 
@@ -55,9 +66,10 @@ This test used invented prices and provider decisions.
 
 - **Next priority for engineering, M4-04.** Compare [recorded decisions](M4.md#how-recorded-decisions-are-checked)
   with matching historical data. [Windows #68 cannot supply this pair](M4.md#why-the-earlier-windows-hour-cannot-be-reused).
-  Use original simultaneous evidence if available. Otherwise document
-  how to preserve both inputs together for a future authorised run.
-  Do not start a collector or infer eligibility from an archive.
+  Engineering documented [how to retain both inputs](M4.md#what-to-retain-at-the-source)
+  before a future authorised run releases its temporary files. Historical
+  comparison needs the originals. Do not start a collector, recreate
+  decisions from prices or repeat the earlier Windows procedure.
   The [comparison tests](../../backend/tests/test_review_risk_recording.py)
   and [simultaneous outages](../../backend/tests/test_risk_recorded_outages.py)
   use invented data. They cannot establish historical reliability.
@@ -79,6 +91,24 @@ This test used invented prices and provider decisions.
   each recorded loss of permission stays visible even where the same
   sample also has a receipt or venue discrepancy. The [development log](../DEVELOPMENT_LOG.md)
   records the checks completed in each increment.
+
+## M4-06 evidence review in progress
+
+This is an interim review of [D1 through D6](M4.md#approved-behaviour).
+Engineering owns the open tests. Chris retains the milestone decision.
+
+| Decision | Evidence so far | Open work |
+|---|---|---|
+| D1 | [Saved replay](../../backend/tests/test_risk_saved_replay.py) recovered a pending reservation and refused a request one millisecond after a valid sample without fees. | Compare original simultaneous decisions and market records. Check each planned request time separately. |
+| D2 | [Shared exposure](../../backend/tests/test_risk_pricing.py) covered both positions. [Saved orders](../../backend/tests/test_risk_saved_costs.py) shared the same conversion quote. Cancellation released the reservation one millisecond before the fill. At the fill instant it was too late. | Confirm the same accounting on original records with the applicable venue rules. |
+| D3 | [Pricing checks](../../backend/tests/test_risk_pricing.py) covered adverse moves and fee rounding. On reopened evidence the simulator rejected a purchase with one uneconomic partial exit. In the passing case it checked all three sizes twice and reserved the full amount. | Check the worst partial quantity under recorded venue constraints. |
+| D4 | [Midnight recovery](../../backend/tests/test_risk_boundaries_sql.py) covered a verified boundary. Reopening at three different points around Brisbane midnight preserved the suspension when only point samples existed. | Do not grant a daily reset from a recording without continuous boundary evidence. |
+| D5 | A saved replay retained the AUD 57.13793117 peak while BTC was unpriced. The next verified value of AUD 49.95711438 triggered a permanent stop with the BTC still held. | Recheck on matched historical data when available. |
+| D6 | Competing stops and lost replies passed on both databases in #74. A stop during a resumed purchase preserved the reservation and every committed row on SQLite. | Run the saved-pair cases on disposable PostgreSQL before claiming coverage on both databases. |
+
+For the next sprint, check which original inputs can be
+reopened before scheduling an extended exercise. A summary alone cannot
+replace a missing decision.
 
 ## M3 handover on 26 December
 
