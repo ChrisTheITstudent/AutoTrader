@@ -20,9 +20,20 @@ provider changes or new spending are authorised.
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering | Synthetic evidence saved and reopened | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. [Private retention](M4.md#preserve-a-recording-with-its-two-market-archives) tested. Original historical pairs remain unavailable. |
-| 5 | M4-05. Engineering | Saved recording recovered on SQLite. Compare PostgreSQL in CI. | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
+| 4 | M4-04. Engineering | [Local discovery](M4.md#find-possible-recordings-on-windows) and [request checks](M4.md#check-each-original-request-time) ready | The [engine tests](../../backend/tests/test_risk_engine.py) and [event ordering tests](../../backend/tests/test_risk_edges.py) cover decision and fill checks, refusal without fees, delayed fills, daily limits and stops. [Provider tests](../../backend/tests/test_risk_recording.py) now capture the feed decisions directly. [Offline comparison](M4.md#compare-saved-evidence-offline) identifies receipt and venue differences. [Private retention](M4.md#preserve-a-recording-with-its-two-market-archives) tested. Original historical pairs remain unavailable. |
+| 5 | M4-05. Engineering | [Saved replay matched on both databases](#verified-in-pr-76). | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
 | 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #76
+
+The [reviewed change](https://github.com/ChrisTheITstudent/AutoTrader/pull/76#pullrequestreview-6510219337)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/c70c4a0b9d843bb113a59e9a889299db0ef3ddfd)
+had the [same tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/76#issuecomment-8075895521).
+All jobs passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51844240660)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51844473943).
+SQLite and disposable PostgreSQL matched all 12 synthetic rows after
+nine write faults. Both preserved the BTC holding and pending ETH
+reservation in the manual stop case.
 
 ## Verified in PR #75
 
@@ -77,6 +88,12 @@ This test used invented prices and provider decisions.
 
 - **Next priority for engineering, M4-04.** Compare [recorded decisions](M4.md#how-recorded-decisions-are-checked)
   with matching historical data. [Windows #68 cannot supply this pair](M4.md#why-the-earlier-windows-hour-cannot-be-reused).
+  The only complete set located in the development workspace was
+  synthetic. The Windows machine has not been searched. Chris can
+  use the [filename check](M4.md#find-possible-recordings-on-windows)
+  privately. Engineering will check the source, revision and exact
+  request instants if the original inputs exist. Keep the result open
+  if provenance or matching records are unavailable.
   Engineering documented [how to retain both inputs](M4.md#what-to-retain-at-the-source)
   before a future authorised run releases its temporary files. Historical
   comparison needs the originals. Do not start a collector, recreate
@@ -110,12 +127,12 @@ Engineering owns the open tests. Chris retains the milestone decision.
 
 | Decision | Evidence so far | Open work |
 |---|---|---|
-| D1 | [Saved replay](../../backend/tests/test_risk_saved_replay.py) recovered a pending reservation and refused a request one millisecond after a valid sample without fees. | Compare original simultaneous decisions and market records. Check each planned request time separately. |
+| D1 | [Saved replay](../../backend/tests/test_risk_saved_replay.py) recovered a pending reservation and refused a request one millisecond after a valid sample without fees. | The 180 synthetic request instants matched. Verify each original historical request and its provider decision. |
 | D2 | [Shared exposure](../../backend/tests/test_risk_pricing.py) covered both positions. [Saved orders](../../backend/tests/test_risk_saved_costs.py) shared the same conversion quote. Cancellation released the reservation one millisecond before the fill. At the fill instant it was too late. | Confirm the same accounting on original records with the applicable venue rules. |
 | D3 | [Pricing checks](../../backend/tests/test_risk_pricing.py) covered adverse moves and fee rounding. On reopened evidence the simulator rejected a purchase with one uneconomic partial exit. In the passing case it checked all three sizes twice and reserved the full amount. | Check the worst partial quantity under recorded venue constraints. |
 | D4 | [Midnight recovery](../../backend/tests/test_risk_boundaries_sql.py) covered a verified boundary. Reopening at three different points around Brisbane midnight preserved the suspension when only point samples existed. | Do not grant a daily reset from a recording without continuous boundary evidence. |
 | D5 | A saved replay retained the AUD 57.13793117 peak while BTC was unpriced. The next verified value of AUD 49.95711438 triggered a permanent stop with the BTC still held. | Recheck on matched historical data when available. |
-| D6 | Competing stops and lost replies passed on both databases in #74. A stop during a resumed purchase preserved the reservation and every committed row on SQLite. | Confirm the [saved recording probe](../../backend/tests/saved_risk_probe.py) on disposable PostgreSQL using both the PR and main logs. |
+| D6 | Competing stops and lost replies passed on both databases in #74. A stop during a resumed purchase preserved the reservation and every committed row on SQLite. | Both databases [matched in #76](#verified-in-pr-76). Verify historical replay separately if original evidence becomes available. |
 
 The new recovery test uses one synthetic recording and fresh ledgers
 for two separate outcomes. Nine injected write failures exercise the

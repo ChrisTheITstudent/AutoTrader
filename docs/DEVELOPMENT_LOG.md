@@ -1075,3 +1075,36 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - This evidence is synthetic. No capture, raw evidence in Git, change
   to services, subscriptions, provider decisions, simulated capital,
   risk limits, learning or execution settings. M4 remains open.
+
+## 26 December 2026 - M4 historical evidence checks
+
+- [Verified #76](milestones/SPRINT.md#verified-in-pr-76) on main. The
+  project manager retained M4-04 as the priority. Rechecked the earlier
+  1,800-poll Windows summary against its M3 revision. It passes that
+  summary review and fails the M4 recording reader. No paired historical
+  originals were available for this review. The owner machine is untested.
+- [Local discovery](milestones/M4.md#find-possible-recordings-on-windows)
+  reported one candidate in the development checkout. It examines only
+  filenames and metadata. The separately retained manifest digest
+  identified the known synthetic fixture when verified. Its 1,800
+  samples retained 18 unusable quotes. A plan derived from the original
+  synthetic ledger for testing matched all 180 request times. Asking for
+  historical evidence returned a source mismatch. No historical claim.
+- [Plan checks](../backend/tests/test_risk_plan_review.py) covered an
+  order between updates, non-overlapping window boundaries, conflicting
+  receipts, missing archive samples, unknown orders, vetoes, source and
+  revision mismatch, malformed plans, changed inputs and private output.
+- [Contradictory inputs](../backend/tests/test_risk_contradictions.py)
+  exposed false matches. A selected reference could carry a disagreement
+  reason. Individually valid AUD records could contradict the existing
+  trade and quote rules. Midpoint and quote availability could also
+  disagree. Reconciliation now rejects these before touching the ledger.
+  Exact threshold cases and actual recorded refusals remain intact.
+- Local Ruff, strict mypy on 93 source files, 1,211 tests and changed
+  documentation links passed. The existing TestClient warning remains.
+  Verified standalone discovery with isolated Python and no installed
+  packages. Windows-specific paths were simulated, not run on Windows.
+  PostgreSQL and frontend checks use CI.
+- No new collection or trading. No changes to the provider policies,
+  AUD 50 capital, thresholds, fees, databases, services, execution flags
+  or learning. Retain original evidence privately. M4 remains open.
