@@ -21,10 +21,24 @@ autonomous learning, provider changes or new spending are authorised.
 |---|---|---|---|
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
-| 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering | [Offline format implemented](M4.md#approved-offline-evidence-format). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Verify exact publications, timing gaps and restart on both databases using invented inputs. Historical requests and fills remain untested. |
-| 5 | M4-05. Engineering | [Saved replay matched on both databases](#verified-in-pr-76). | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
+| 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Keep historical validation separate. |
+| 4 | M4-04. Engineering | [Synthetic version 2 replay verified](#verified-in-pr-81). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Preserve the original result. Historical requests and fills remain untested. No new collection is authorised. |
+| 5 | M4-05. Engineering | [Transaction recovery verified](#verified-in-pr-81). [Process recovery passed locally on SQLite](#process-recovery-on-synthetic-inputs). | Check the same 19 exits on disposable PostgreSQL in CI. Compare the committed rows, checkpoints and permanent stops with uninterrupted replay. |
 | 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #81
+
+The [reviewed change](https://github.com/ChrisTheITstudent/AutoTrader/pull/81#pullrequestreview-6510701441)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/2249a672edb83c55b83b21e259a2e5ba80943447)
+had the [same tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/81#issuecomment-8077990980).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51857152307)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51857490831).
+The [publication probe](../../backend/tests/publication_probe.py) used
+a synthetic confirmation after the first receipt had expired. SQLite
+and disposable PostgreSQL matched all 12 entries after a failed write
+and a lost fill reply. Both refused a late quote, a missing request
+sample and changed evidence before writing. The [Windows result](M4.md#review-the-saved-windows-evidence)
+remains unchanged.
 
 ## Verified in PR #80
 
@@ -132,14 +146,32 @@ quantity and sold the purchased units. Both finished at AUD 49.95354058
 after costs and rejected further simulation after a permanent stop.
 This test used invented prices and provider decisions.
 
+## Process recovery on synthetic inputs
+
+The [automated checks](M4.md#automated-recovery-tests) exposed a SQLite
+startup failure. An exit during setup could leave a table without a
+checkpoint. The [journal](../../backend/app/risk/journal.py) now creates
+both tables and the initial checkpoint in one transaction. After a
+failed setup the test found no tables. After a committed setup it
+reopened the initial AUD 50 account.
+
+The [local SQLite test](../../backend/tests/test_process_recovery.py)
+recovered after 19 abrupt writer exits. Fresh processes reopened the original
+synthetic inputs with a separately retained digest. Seven segments
+with different BTC and ETH boundaries produced the same 12 entries
+as two whole archives. Substituting those whole archives after the
+first reservation failed even with their own valid digest.
+
+| [Recovery case](../../backend/tests/process_recovery_probe.py) | Exits | SQLite result |
+|---|---:|---|
+| Setup through drawdown | 14 | Every committed entry and checkpoint matched the uninterrupted run. Suspension survived midnight. The peak survived a missing valuation. |
+| Operator stop | 3 | The seal preserved the BTC holding and pending ETH reservation. The ETH purchase never executed. |
+| Partial purchase | 2 | BTC and ETH shared one conversion quote. Each fill posted once. Cash finished at AUD 31.96398200. |
+
 ## Acceptance still required
 
-- **M4-04 remains the priority.** The [publication tests](../../backend/tests/test_publications.py)
-  pair timely and delayed events. The [database probe](../../backend/tests/publication_probe.py)
-  checks a reservation, a failed write, a lost reply and a permanent
-  stop. Verify identical journals on both databases. Preserve the
-  original Windows files and failed result. No further observation or
-  Windows command is requested.
+- **Current priority.** Check the [process recovery cases](#process-recovery-on-synthetic-inputs)
+  against disposable PostgreSQL. Use synthetic inputs only.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -164,30 +196,24 @@ This test used invented prices and provider decisions.
 This is an interim review of [D1 through D6](M4.md#approved-behaviour).
 Engineering owns the open tests. Chris retains the milestone decision.
 
-| Decision | Evidence so far | Open work |
+| Decision | Synthetic evidence | Recovery criterion |
 |---|---|---|
-| D1 | [Saved replay](../../backend/tests/test_risk_saved_replay.py) recovered a pending reservation and refused a request one millisecond after a valid sample without fees. | The 180 synthetic request instants matched. Verify each original historical request and its provider decision. |
-| D2 | [Shared exposure](../../backend/tests/test_risk_pricing.py) covered both positions. [Saved orders](../../backend/tests/test_risk_saved_costs.py) shared the same conversion quote. Cancellation released the reservation one millisecond before the fill. At the fill instant it was too late. | Confirm the same accounting on original records with the applicable venue rules. |
-| D3 | [Pricing checks](../../backend/tests/test_risk_pricing.py) covered adverse moves and fee rounding. On reopened evidence the simulator rejected a purchase with one uneconomic partial exit. In the passing case it checked all three sizes twice and reserved the full amount. | Check the worst partial quantity under recorded venue constraints. |
-| D4 | [Midnight recovery](../../backend/tests/test_risk_boundaries_sql.py) covered a verified boundary. Reopening at three different points around Brisbane midnight preserved the suspension when only point samples existed. | Do not grant a daily reset from a recording without continuous boundary evidence. |
-| D5 | A saved replay retained the AUD 57.13793117 peak while BTC was unpriced. The next verified value of AUD 49.95711438 triggered a permanent stop with the BTC still held. | Recheck on matched historical data when available. |
-| D6 | Competing stops and lost replies passed on both databases in #74. A stop during a resumed purchase preserved the reservation and every committed row on SQLite. | Both databases [matched in #76](#verified-in-pr-76). Verify historical replay separately if original evidence becomes available. |
+| D1 | [Version 2](../../backend/tests/test_publications.py) rejects a missing request sample before opening the ledger. | [Rebuild committed entries](../../backend/tests/test_publication_integrity.py) on restart. Refuse changed evidence or a modified reservation even if the checkpoint agrees. |
+| D2 | [Shared exposure](../../backend/tests/test_risk_pricing.py) covers both positions. [Cancellation](../../backend/tests/test_risk_saved_costs.py) takes effect one millisecond before the fill. At the fill instant it is too late. | [Check shared liquidity](../../backend/tests/test_publication_cost_recovery.py) after rollback and a lost reply. Another confirmation of the same trade must not replenish the quote. |
+| D3 | [Pricing checks](../../backend/tests/test_risk_pricing.py) cover adverse moves and fee rounding. One uneconomic partial exit blocks the entire purchase. | Retain the AUD 9.16830915 reservation for 0.061 BTC after rollback. If 0.06 fills, charge once for that amount and cancel the remaining 0.001. |
+| D4 | [Midnight recovery](../../backend/tests/test_risk_boundaries_sql.py) covered a verified boundary. Version 2 kept the daily suspension across Brisbane midnight when only point samples existed. | Preserve the suspension across a process exit without granting a fresh budget. |
+| D5 | [Version 2](#verified-in-pr-81) retained the AUD 60.68545394 peak while BTC was unpriced. Equity of AUD 49.91422876 then triggered a permanent stop with both holdings intact. | Compare the peak and seal after restart. A later price recovery must not reopen the ledger. |
+| D6 | [Competing stops and lost replies](#verified-in-pr-74) and a [manual stop with a pending ETH reservation](#verified-in-pr-76) passed on both databases. | Check an operator stop during version 2 recovery and verify the exact reservation on reopening. |
 
-The new recovery test uses one synthetic recording and fresh ledgers
-for two separate outcomes. Nine injected write failures exercise the
-path to a drawdown stop. A separate case interrupts an ETH fill before
-commit and loses the reply to a manual stop. Neither ledger can resume
-after its stop. Compare the full journals, including every refusal, fee,
-reservation and checkpoint, before accepting a result on each database.
-The test covers transaction recovery. It cannot establish how a host
-would recover from power loss or how a historical market behaved.
+These tests cover loss of the writer process. Host power loss remains
+untested. Synthetic inputs cannot supply the missing historical
+confirmations, requests or fills.
 
-In a local SQLite check, one process exited during the first simulated
-fill. A new process reopened the saved inputs and separate digest.
-Recovery and verification matched all 12 rows of the uninterrupted run.
-For the next sprint, automate this process exit alongside the transaction
-fault tests and repeat it with different archive chunk boundaries. Keep
-all inputs synthetic.
+A second AI review checked D1 through D6 against the synthetic cases.
+It identified a missing test for a cancellation one millisecond after
+the fill. That case now passes. In the next sprint, record the expected
+result immediately before, at and after each timing boundary. Keep
+unmet historical criteria separate.
 
 ## M3 handover on 26 December
 

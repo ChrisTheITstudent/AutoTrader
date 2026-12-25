@@ -1244,3 +1244,30 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   execution and autonomous learning remain disabled.
 - M4 stays open. Preserve the failed Windows result. Historical request
   and fill evidence remains unavailable. No further collection authorised.
+
+## 26 December 2026 - M4 automated recovery and evidence checks
+
+- Two regression tests reproduced a SQLite startup fault. Interrupting
+  table creation or the first checkpoint left an unusable database.
+  Start a transaction before SQLite creates the tables unless the driver
+  already has one. Both tests now pass. No repair or migration of old
+  ledgers is attempted.
+- The [synthetic recovery tests](milestones/M4.md#automated-recovery-tests)
+  covered 19 abrupt exits on SQLite. Fresh writers recovered the exact
+  entries and checkpoint, including a partial fill, suspension across
+  midnight and both permanent stops. Missing or altered inputs failed
+  before ledger access. Replacing the archives after a reservation failed
+  even when the replacement carried a new digest.
+- Check cancellation timing and shared conversion liquidity after rollback
+  and a lost reply. Simultaneous provider outages continued to block
+  purchases until the original recovery period elapsed.
+- Local Ruff, mypy on 103 files, Windows-target typing for the journal,
+  129 focused tests with asyncio debugging and warnings as errors, and
+  1,478 backend tests passed. One existing TestClient deprecation warning
+  remains. CI runs frontend and disposable PostgreSQL checks. Docker and
+  PostgreSQL were unavailable locally. Host power loss and database
+  server failure were outside these process tests.
+- M4 remains open. Preserve the failed historical comparison and private
+  files. No further observation, change to AUD 50 simulated capital,
+  thresholds or provider qualification. Live trading, real-money
+  execution and autonomous learning remain disabled.
