@@ -1124,3 +1124,36 @@ recovery checks and no violations. This does not qualify any price for
 an order. See the [paired quote analysis](M3_KRAKEN_OBSERVATION.md#one-hour-comparison-on-25-december-2026).
 Retain the failed operational verdict, no monetary orders and no change
 to qualification or risk controls.
+
+## Recheck simulated primary outages
+
+From backend, use either a completed 30-minute Windows summary or the
+market worker's final 30- or 60-minute JSON. Do not use a checkpoint
+or merge intervals. The command reads only the local file.
+
+```powershell
+python -m scripts.review_drills "logs/owner-summary.json"
+```
+
+- Exit 0 means the recorded drills reconciled with no drill failures.
+  Exit 1 identifies failed exercises within consistent evidence.
+  Exit 2 indicates insufficient or inconsistent evidence. None of these
+  codes can establish acceptance of the entire market or paper run.
+- Each five-minute period has one simulated primary loss per symbol.
+  Require at least three successful fallback reads, no unavailable
+  decisions and measured recovery in 5 to 30 seconds. Recompute this
+  result from the original counts. In detailed reports, verify the
+  first lost read, service qualifications and recovery timeline where
+  present. Prevention of live orders remains a separate safeguard.
+- The service counts every sampled observation. A drill hides the
+  primary only during its exercise. A gap in backup readiness outside
+  a drill can therefore coexist with passing drills. A service poll
+  and the simulated decision can also rely on different agreement
+  histories. Counts constrain overlap between symbols but cannot prove
+  every event's timing, file origin or the cause of an interruption.
+
+For example, a 900-poll Linux check on #44 had three observations
+without a ready backup for at least one symbol and all drills passed.
+The one-hour #46 check had four such observations and a failed ETHUSDT
+drill in period 1. The older report lacks the first-loss detail needed
+to align those events exactly. Retain each original result.

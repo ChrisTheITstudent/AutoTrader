@@ -645,3 +645,19 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Added a Windows results section to the illustrated practice guide.
   Ruff, strict mypy and 729 local tests passed with the existing Starlette
   warning. Synthetic message checks do not constitute a new Windows run.
+
+## 2026-12-25 (Brisbane) - Reconcile backup drill evidence
+
+- Added a standalone reader for owner summaries and raw market reports.
+  Separate service counts from simulated decisions and recompute the
+  outcome from fallback observations, failures and recovery. Reject
+  impossible totals, unknown categories, contradictory times and
+  incomplete first-loss records. The reader cannot grant acceptance.
+- Rechecked four completed 30-minute reports and the failed #46 hour.
+  The older hour retained the failed ETHUSDT exercise. A separate
+  seeded test drove the existing drill generator over 120 synthetic
+  schedules with 161,478 observations, 4,122 skipped times and 900
+  failed exercises in 1,104 periods. Recomputed results agreed.
+- Ruff, strict mypy for app and scripts, and 776 backend tests passed
+  locally with the existing Starlette warning. No changes to market
+  observation, settings, execution or Windows status codes.
