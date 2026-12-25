@@ -13,6 +13,7 @@ from app.market_data.archive import capture
 from app.market_data.aud_quote import AudQuote, save_quote
 from app.market_data.aud_reference import AudRate
 from app.risk.engine import run
+from app.risk.publications import PublicationRecorder, PublishedEvidence, scenario_pin
 from app.risk.recording import Feeds, Recorder
 from scripts import risk_evidence
 from scripts.m4_coverage import timing
@@ -23,11 +24,13 @@ from scripts.risk_demo import rules
 
 def synthetic_run(market):
     aud = market.aud
-    recorder = Recorder(Feeds(market.candles, market.reference, aud, market.depth))
+    feeds = Feeds(market.candles, market.reference, aud, market.depth)
+    recorder, publications = Recorder(feeds), PublicationRecorder(feeds)
     trace = ReceiptTrace()
 
     def sample(now):
         recorder.sample(now, orders_known=True)
+        publications.sample(now, orders_known=True)
         trace.sample(now, rest_observing=aud.state == "observing",
                      stream_observing=aud.stream_state == "observing")
 
@@ -53,12 +56,15 @@ def synthetic_run(market):
                     assert aud.rate is rate
                     aud.state = "observing"
                 trace.publish(now - 30, rate, transport)
+                publications.trade(now - 30, rate, transport)
             # Independent quote clock. In two cases publication completes
             # after the decision despite an earlier archived receipt.
             if i % 10 != 9:
                 stamp = now if i >= 144 else now - 20
                 quote = save_quote(market.db, AudQuote(stamp, stamp, "1.499", "1.500", "10", "10"))
+                ref = publications.arrival('kraken_spot', quote)
                 if i not in (10, 11):
+                    publications.publish(stamp, ref)
                     aud.quotes.quote = quote
                     aud.quotes.state = "observing"
             market.tick(now, include_aud=False, depth_available=i not in (0, 5))
@@ -66,17 +72,18 @@ def synthetic_run(market):
                 market.candles.prices.pop(BTC)
             sample(now)
             if i in (10, 11):
+                publications.publish(now, ref)
                 aud.quotes.quote = quote
             i += 1
     segments = [capture(market.db, symbol, T, T + 300_000) for symbol in SYMBOLS]
-    return recorder.export(), segments, trace
+    return recorder.export(), segments, trace, publications.export()
 
 
 def test_later_receipts_can_be_logged_without_changing_a_single_rejection(tmp_path, monkeypatch):
     monkeypatch.setattr(risk_evidence, "DATA_DIR", tmp_path / "data")
     market = Rig()
     try:
-        raw, segments, trace = synthetic_run(market)
+        raw, segments, trace, current = synthetic_run(market)
     finally:
         market.close()
     result = risk_evidence.save("invented", raw, segments, source="synthetic", revision="d" * 40)
@@ -110,10 +117,12 @@ def test_later_receipts_can_be_logged_without_changing_a_single_rejection(tmp_pa
     # There is no path from the separate explanation to an authorised ledger.
     ledger = make_engine("sqlite://")
     try:
-        for evidence in (raw, log):
+        # Even independently captured v2 receipts cannot repair missing quote samples.
+        settings = dict(rules={s: rules(s) for s in SYMBOLS}, fx_tick=Decimal(".00001"))
+        pinned = PublishedEvidence(current, scenario_pin(current, segments, (), **settings))
+        for evidence in (raw, log, pinned):
             with pytest.raises(ValueError):
-                run(ledger, segments, evidence, (), rules={s: rules(s) for s in SYMBOLS},
-                    fx_tick=Decimal(".00001"), mode="new")
+                run(ledger, segments, evidence, (), mode="new", **settings)
             assert inspect(ledger).get_table_names() == []
     finally:
         ledger.dispose()

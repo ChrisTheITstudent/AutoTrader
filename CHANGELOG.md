@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- [Verify the exact AUD confirmations](docs/milestones/M4.md#approved-offline-evidence-format) available to each new synthetic decision. Reject missing quote times and changed inputs before writing to the ledger. Preserve earlier formats and the failed Windows result.
 - Record the [Windows review findings](docs/milestones/M4.md#review-the-saved-windows-evidence). Test repeated AUD receipts and quote timing with invented data while preserving the original archives and strict checks.
 - Add a [read-only Windows review](docs/milestones/M4.md#review-the-saved-windows-evidence) of the original observation. Investigate AUD differences and missing quote times locally. Keep the original files private.
 - Prepare [one owner-started Windows observation](docs/milestones/M4.md#one-windows-observation). Save both market archives with simultaneous provider decisions and report timing gaps without sharing raw inputs.

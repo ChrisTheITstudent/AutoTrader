@@ -12,17 +12,31 @@ On 26 December Chris approved D1 through D6 for offline simulation only,
 as documented in [PR #71](https://github.com/ChrisTheITstudent/AutoTrader/pull/71)
 at `362469b99f73758c27bcc5cca38537f8d80d4863` and
 [merged on main](https://github.com/ChrisTheITstudent/AutoTrader/commit/5a17cf726dd41aaeef4e1683c3a9b273675f2025).
-M4 remains open. No live or real-money execution, autonomous learning,
-provider changes or new spending are authorised.
+Chris also approved the [offline evidence format](M4.md#approved-offline-evidence-format)
+from [PR #80](#verified-in-pr-80) on 26 December. M4 remains open.
+No further public data collection, live or real-money execution,
+autonomous learning, provider changes or new spending are authorised.
 
 | Priority | Work and owner | State | Evidence to finish |
 |---|---|---|---|
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Extend to recorded conditions. |
-| 4 | M4-04. Engineering and Chris | [Diagnosis complete, historical comparison failed](M4.md#review-the-saved-windows-evidence) | [Offline rehearsal completed](M4.md#offline-rehearsal-with-five-invented-trades). Review the [proposed evidence version](M4.md#proposed-decision-on-future-offline-evidence). Historical requests and fills remain untested. |
+| 4 | M4-04. Engineering | [Offline format implemented](M4.md#approved-offline-evidence-format). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Verify exact publications, timing gaps and restart on both databases using invented inputs. Historical requests and fills remain untested. |
 | 5 | M4-05. Engineering | [Saved replay matched on both databases](#verified-in-pr-76). | [Saved recovery probe](../../backend/tests/saved_risk_probe.py) checks every committed row against uninterrupted SQLite. [SQLite journal tests](../../backend/tests/test_risk_journal.py) also cover corruption, competing writes and stops. The [midnight probe](../../backend/tests/test_risk_boundaries_sql.py) now tests daily recovery and a later permanent stop. [Stop probes](../../backend/tests/paper_sql_probe.py) cover concurrent seals and lost commit replies. See [#74 integration](#verified-in-pr-74). |
 | 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+
+## Verified in PR #80
+
+The [reviewed change](https://github.com/ChrisTheITstudent/AutoTrader/pull/80#pullrequestreview-6510585815)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/8b1f50e14b2df3f90fc6ad87bd420c8ad0e76e78)
+had the [same tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/80#issuecomment-8077471072).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51853885780)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51854255541).
+The [five-trade rehearsal](M4.md#offline-rehearsal-with-five-invented-trades)
+reproduced the 131 mismatches and 130 missing quote times with invented
+inputs. The diagnostic log alone grants no permission. The actual
+sequence of confirmations on Windows remains unknown.
 
 ## Verified in PR #79
 
@@ -120,13 +134,12 @@ This test used invented prices and provider decisions.
 
 ## Acceptance still required
 
-- **M4-04 remains the priority.** The synthetic log explains repeated
-  receipts without changing the failed comparison. Quote publication
-  tests demonstrate that matching values and timing coverage can differ.
-  Engineering recommends [a new offline evidence version](M4.md#proposed-decision-on-future-offline-evidence).
-  Chris owns the decision before the simulator can accept new evidence.
-  Preserve the original files and all existing checks. No further
-  observation or Windows command is requested.
+- **M4-04 remains the priority.** The [publication tests](../../backend/tests/test_publications.py)
+  pair timely and delayed events. The [database probe](../../backend/tests/publication_probe.py)
+  checks a reservation, a failed write, a lost reply and a permanent
+  stop. Verify identical journals on both databases. Preserve the
+  original Windows files and failed result. No further observation or
+  Windows command is requested.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -169,9 +182,12 @@ reservation and checkpoint, before accepting a result on each database.
 The test covers transaction recovery. It cannot establish how a host
 would recover from power loss or how a historical market behaved.
 
-Future diagnostics now report the intersection of complete, matching
-decisions and archive times. In the next sprint, require a delayed
-publication test alongside each exact-time positive control.
+In a local SQLite check, one process exited during the first simulated
+fill. A new process reopened the saved inputs and separate digest.
+Recovery and verification matched all 12 rows of the uninterrupted run.
+For the next sprint, automate this process exit alongside the transaction
+fault tests and repeat it with different archive chunk boundaries. Keep
+all inputs synthetic.
 
 ## M3 handover on 26 December
 
