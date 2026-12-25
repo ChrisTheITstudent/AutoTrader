@@ -8,7 +8,11 @@ from pathlib import Path
 
 from scripts.acceptance import AUD_VENUES, assess
 from scripts.owner_m3 import validate_paper
+from scripts.review_drills import check_market_drills
 from scripts.review_evidence import FIELDS, Row, counts, delta, parse, require, verify_quotes
+
+# The archived #46 owner check predates the restore and first-loss fields.
+LEGACY_OWNER_REVISION = "d48a23c8c6f386a4a5a23d178f4a3a3e30419adc"
 
 
 def integer(value: object) -> int:
@@ -126,6 +130,8 @@ def review(owner: Row, expected: str) -> Row:
     require(all(isinstance(balance[k], str) for k in ("cash_aud", "fees_aud", "realized_aud")))
     require(all(isinstance(position[k], str) for k in ("basis_aud", "quantity")))
     require(not validate_paper(paper))
+    drills = check_market_drills(market, require_details=expected != LEGACY_OWNER_REVISION)
+    require(not drills["failed_drills"])
     require(not assess(market, require_timing=True))
     for value in (paper["cpu_s"], market["cpu_process_seconds"]):
         require(type(value) in (int, float) and math.isfinite(value) and value > 0)
@@ -144,6 +150,7 @@ def review(owner: Row, expected: str) -> Row:
     return {
         "summary_consistent": True,
         "raw_files_replayed": False,
+        "detailed_drills": drills["detailed"],
         "review_flags": flags,
         "scheduled": market["scheduled_polls"],
         "observed": totals["polls"],

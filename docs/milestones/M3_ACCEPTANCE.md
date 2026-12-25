@@ -32,12 +32,12 @@ expiry and the final AUD trade gap under different market conditions. Owner appr
 
 ## Windows verification after merge
 
-Use a fresh private clone and the reviewed main merge SHA. Keep the PC online and awake for about 30 minutes plus setup and review. The worker timeout is 40 minutes per process. Do not run another soak from that checkout. The temporary virtual environment uses the project's hash-locked dependencies. The commands retain the environment and evidence under a unique local folder. No administrator privileges, Docker, exchange account or trading credentials are needed.
+Use Windows PowerShell, 64-bit Python 3.12 available as `py -3.12`, and Git with access to the private repository. Allow network access for the clone, locked packages and public market data. The command checks the exact reviewed main revision before running the downloaded code. Keep the PC online and awake for about 30 minutes plus setup and review. The worker timeout is 40 minutes per process. Do not run another soak from that checkout. The temporary virtual environment uses the project's hash-locked dependencies. The commands retain the environment and evidence under a unique local folder. No administrator privileges, Docker, exchange account or trading credentials are needed.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $expected = Read-Host 'Enter the approved 40-character main merge SHA'
+    $expected = Read-Host 'Enter the reviewed 40-character main merge SHA'
     if ($expected -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid SHA' }
     $dir = Join-Path $env:LOCALAPPDATA ("M3-" + [guid]::NewGuid().ToString('N'))
     git clone --depth 1 --branch main https://github.com/ChrisTheITstudent/AutoTrader.git $dir
@@ -53,8 +53,13 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
         $report = $json | ConvertFrom-Json
         if ($report.commit -cne $expected) { throw 'Report revision mismatch' }
         $json | Set-Clipboard
-        Write-Host "Report copied. Exit $exitCode. Passed $($report.passed)"
-        if ($exitCode -ne 0) { Write-Warning 'Verification incomplete or failed' }
+        Write-Host "Summary copied. Runner exit $exitCode."
+        if ($exitCode -ne 0 -or $report.passed -ne $true) {
+            throw 'Verification incomplete or failed. Keep the summary and local evidence.'
+        }
+        & .\.venv\Scripts\python.exe -E -s -m scripts.review_owner_m3 .\logs\owner-summary.json --commit $expected
+        if ($LASTEXITCODE -ne 0) { throw 'Summary review failed. Keep the original files.' }
+        Write-Host 'Summary consistent. Review the results before any milestone decision.'
     } finally {
         Pop-Location
     }
@@ -62,6 +67,16 @@ Use a fresh private clone and the reviewed main merge SHA. Keep the PC online an
 ```
 
 Share only the clipboard report for review. The summary adds the control test and owner runner exit codes. The original report on disk is unchanged. Require both exit codes to be zero and inspect review flags before accepting. Keep the database, console and journal private. A failed or interrupted test must remain identifiable. Do not reuse the evidence directory or combine different runs. A failed worker, unmatched journal, changed checkout or missing evidence prevents a pass. The owner command is Windows-specific. A developer can run the paced component alone from backend with `python -m scripts.paper_wall`.
+
+The last command rechecks the summary on the same computer. For each
+exercise, the two symbols share a clock. When the primary price was
+hidden at the same instant, both must see the same number of hidden
+samples and the same restoration time. Their recovery times may differ.
+A stale or disconnected venue cannot supply a fallback. If records are
+missing or contradict each other, keep the originals for investigation.
+The archived #46 Windows summary predates detailed timestamps and first
+loss records. Its exact revision alone may omit those fields in the
+offline Windows review. The new runner always requires them.
 
 ## Linux evidence on 22 December 2026
 
@@ -72,7 +87,7 @@ Usable AUD quotes covered 872/900 polls including 114 from backup. Trade coverag
 ## Provider recovery follow-up - 22 December 2026
 
 The Windows command above now keeps worker stderr locally in separate .err files.
-Share only report.json. Inspect async_error_lines and review_flags. Fatal callback
+Share only `logs/owner-summary.json`. Inspect async_error_lines and review_flags. Fatal callback
 markers fail verification even when the worker exits normally. The counts refer
 to matching lines, so multiple lines may describe one incident.
 

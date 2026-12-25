@@ -709,3 +709,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Windows check remains part of owner verification. Keep the extended
   Linux evidence separate. Updated the board and recorded SQLite replay
   results for the three earlier journals. Documentation only.
+
+## 25 December 2026 - M3 Windows backup exercise review
+
+- Reproduced a false pass with contradictory recovery timestamps. The
+  runner and offline reviewer now check the same market record for
+  complete drill evidence, shared outage timing, possible fallback
+  counts and conflicting first-loss data. Retain a diagnostic report
+  when fallback counts are malformed. Keep the original market, paper
+  and risk thresholds. No change to the feeds or selection policy.
+- The current Windows command checks the copied summary locally. The
+  archived #46 owner summary remains consistent with 900 observations
+  and lacks the newer detail. The separate #46 Linux hour still fails
+  its first ETH exercise with four unavailable samples. Neither is
+  current Windows evidence.
+- Local Python 3.12 checks passed Ruff, mypy and 827 tests with one
+  upstream test-client warning. Reconciled 120 generated schedules
+  with 161,478 observations, 4,122 omitted slots and 900 failed
+  exercises. Failures remained visible. Windows execution is pending.

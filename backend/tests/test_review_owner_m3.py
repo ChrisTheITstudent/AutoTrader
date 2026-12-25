@@ -1,8 +1,10 @@
 import json
 import sys
+from copy import deepcopy
 
 import pytest
 from test_operational_checks import TS, evidence
+from test_review_drills import report as drill_report
 
 from scripts import review_owner_m3 as audit
 from scripts.acceptance import AUD_VENUES
@@ -12,9 +14,17 @@ from scripts.review_evidence import FIELDS
 REVISION = "a" * 40
 
 
+@pytest.fixture(scope="module")
+def generated_drills():
+    return drill_report(loss=False)
+
+
 @pytest.fixture
-def summary():
+def summary(generated_drills):
     market = evidence()
+    drills = deepcopy(generated_drills)
+    market["reference_drills"] = drills["reference_drills"]
+    market["healthy_polls"].update(drills["healthy_polls"])
     market.update(
         capture_start_ms=TS,
         archive_sampling_end_ms=TS + 1_800_000,
@@ -147,6 +157,7 @@ def test_weak_bins_and_honest_flags_are_evidence_not_new_gates(summary):
     result = audit.review(summary, REVISION)
     assert result["review_flags"] == ["aud_trade_at_minimum"]
     assert result["raw_files_replayed"] is False
+    assert result["detailed_drills"] is True
     assert [b["ending_minute"] for b in result["weak_trade_bins"]] == [5, 15, 25]
     assert result["weak_quote_checkpoints"] == []
     assert result["kraken_selected"] == 840
@@ -171,6 +182,12 @@ def test_weak_bins_and_honest_flags_are_evidence_not_new_gates(summary):
         ("paper.result.rejected", False),
         ("market.poll_timing.skipped_at_wake", 1),
         ("market.live_execution_enabled", True),
+        ("market.reference_drills.0.ETHUSDT.recovered_ms", 1),
+        ("market.reference_drills.0.ETHUSDT.primary_recovery_ms", 7777),
+        ("market.reference_drills.0.ETHUSDT.fallback_polls", {"other": 4}),
+        ("market.reference_drills.0.ETHUSDT.first_unavailable", {"reason": "no_fresh_price"}),
+        ("market.reference_drills.1.BTCUSDT.eligible_polls.kraken_spot", 149),
+        ("market.healthy_polls.okx_ready", 899),
         ("market.stale_seconds", 16),
         ("market.capture_start_ms", TS + 1),
         ("market.archive_drain_ms", 10),
@@ -243,3 +260,18 @@ def test_disagreement_cannot_leave_every_quote_usable(summary):
     summary["review_flags"].insert(0, "aud_provider_disagreement")
     with pytest.raises(ValueError):
         audit.review(summary, REVISION)
+
+
+def test_only_recorded_legacy_revision_accepts_missing_instrumentation(summary):
+    for period in summary["market"]["reference_drills"]:
+        for row in period.values():
+            for key in ("restore_ms", "recovered_ms", "first_unavailable"):
+                del row[key]
+    with pytest.raises(ValueError):
+        audit.review(summary, REVISION)
+    legacy = audit.LEGACY_OWNER_REVISION
+    summary["commit"] = legacy
+    assert audit.review(summary, legacy)["detailed_drills"] is False
+    summary["market"]["reference_drills"][0]["ETHUSDT"]["fallback_polls"] = {"other": 4}
+    with pytest.raises(ValueError):
+        audit.review(summary, legacy)

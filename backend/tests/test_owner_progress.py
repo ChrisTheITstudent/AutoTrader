@@ -111,3 +111,10 @@ def test_contradictory_or_unreadable_failure_list_never_displays_success():
         assert "private-id" not in lines
         if isinstance(faults, list):
             assert "safety" in lines and "practice" in lines and "saved price" in lines
+
+
+def test_drill_contradiction_explained_without_a_success_message():
+    result = report(0)
+    result.update(passed=False, failures=["inconsistent_drill_evidence"])
+    lines = " ".join(monitor.explain(result))
+    assert "contradict" in lines and "passed" not in lines and "Collected" not in lines

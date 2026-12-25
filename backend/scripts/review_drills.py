@@ -18,11 +18,12 @@ from scripts.review_evidence import parse, require
 
 Row = dict[str, Any]
 STALE = {"trade_stale", "receipt_stale", "clock_skew"}
-FRESH = {"awaiting_agreement", "agreement_expired", "older_than_agreement", "deviation_limit"}
-SERVICE = STALE | FRESH | {
-    "no_observation", "disabled", "starting", "verifying", "stopped", "reconnecting",
-    "source_unavailable", "venue_disagreement", "evaluation_expired",
+OMITTED = STALE | {
+    "disabled", "starting", "verifying", "stopped", "reconnecting", "source_unavailable",
+    "no_observation",
 }
+FRESH = {"awaiting_agreement", "agreement_expired", "older_than_agreement", "deviation_limit"}
+SERVICE = OMITTED | FRESH | {"venue_disagreement", "evaluation_expired"}
 LOSSES = {"cross_venue_deviation_limit", "no_fresh_price", "secondary_not_qualified"}
 DETAILS = {"restore_ms", "recovered_ms", "first_unavailable"}
 FIELDS = {
@@ -68,6 +69,10 @@ def snapshot(row: Row, end: int) -> None:
         service, before = venue["service"], venue["drill_before_decision"]
         trade, receipt = venue["trade_age_ms"], venue["receipt_age_ms"]
         require(before in STALE | FRESH | {"no_observation", "qualified"})
+        # The service omits stale and disconnected observations from the
+        # simulated inputs. A service-fresh trade can still expire in transit.
+        if service in OMITTED:
+            require(before == "no_observation")
         if service == "qualified":
             require(source in row["eligible_polls"] and before != "no_observation")
             service_ready.append(source)
@@ -108,7 +113,7 @@ def snapshot(row: Row, end: int) -> None:
         require(not qualified and (reason == "no_fresh_price") == (fresh == 0))
 
 
-def exercise(row: Row, start: int, end: int, detailed: bool) -> None:
+def exercise(row: Row, start: int, end: int, detailed: bool) -> int:
     routes = tally(row["fallback_polls"], set(BACKUP_SOURCES))
     failures = tally(row["unavailable_polls"], LOSSES)
     hidden = routes + failures
@@ -143,6 +148,7 @@ def exercise(row: Row, start: int, end: int, detailed: bool) -> None:
     recovered_in_time = recovery is not None and RECOVERY_MS <= recovery <= 30_000
     passed = routes >= 3 and not failures and recovered_in_time
     require(row["passed"] is passed)
+    return hidden
 
 
 def exposure(row: Row, totals: Row) -> list[int]:
@@ -153,6 +159,9 @@ def exposure(row: Row, totals: Row) -> list[int]:
     values = [ready.get(s, 0) for s in BACKUP_SOURCES]
     for venue, available in zip(BACKUP_SOURCES, values, strict=True):
         require(available + sum(v for k, v in reasons.items() if k.startswith(venue + "/")) == n)
+        # Each drill has its own agreements, but can only use service-fresh inputs.
+        omitted = sum(reasons.get(f"{venue}/{reason}", 0) for reason in OMITTED)
+        require(row["fallback_polls"].get(venue, 0) <= n - omitted)
     both, neither = count(row["both_eligible_polls"]), count(row["no_backup_polls"])
     require(both <= min(values) and sum(values) - both + neither == n)
     for key in ("eligible_polls", "ineligible_reasons", "fallback_polls", "unavailable_polls"):
@@ -187,10 +196,18 @@ def _review(data: Row) -> Row:
         # rounded to hundredths, so allow up to five additional milliseconds.
         end = i * PERIOD_MS if i < len(periods) else int(elapsed * 1000) + 6
         coverage = []
+        outages: dict[int, tuple[int | None, int]] = {}
         for symbol, row in period.items():
             require(isinstance(row, dict) and set(row) == fields)
             require(count(row["polls"]) == n)
-            exercise(row, (i - 1) * PERIOD_MS, end, detailed)
+            hidden = exercise(row, (i - 1) * PERIOD_MS, end, detailed)
+            # Both symbols share the same sample clock. Identically armed
+            # outages see the same hidden slots and restoration. A symbol
+            # can take longer to recover after the primary returns.
+            armed = row["armed_ms"]
+            if armed is not None:
+                window = (row.get("restore_ms"), hidden)
+                require(outages.setdefault(armed, window) == window)
             coverage.append(exposure(row, symbols[symbol]))
             if not row["passed"]:
                 failures.append({"period": i, "symbol": symbol, **{
@@ -236,6 +253,14 @@ def review(data: Row) -> Row:
         return _review(data)
     except (AttributeError, IndexError, KeyError, TypeError, OverflowError) as exc:
         raise ValueError("Invalid reference drill report") from exc
+
+
+def check_market_drills(market: Row, *, require_details: bool = True) -> Row:
+    """Check the same market object as the owner gates, never a nested replacement."""
+    require("market" not in market)
+    result = review(market)
+    require(not require_details or result["detailed"] is True)
+    return result
 
 
 def main() -> int:
