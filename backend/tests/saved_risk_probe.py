@@ -189,24 +189,33 @@ def compare_ledgers(root, revision, database=None):
             print("postgresql saved risk checkpoints and journals matched SQLite")
 
 
+def compose_database():
+    """Check the disposable test target again in each new process before connecting."""
+    settings = Settings()
+    database = make_engine(settings.database_url)
+    if (
+        not __debug__ or database.dialect.name != "postgresql"
+        or database.url.host != "db" or database.url.database != "autotrader"
+        or settings.starting_capital_aud != 50
+        or any(v for k, v in settings.model_dump().items() if k.endswith("_enabled"))
+    ):
+        database.dispose()
+        raise RuntimeError("expected isolated Compose CI with feeds off and assertions on")
+    return database
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disposable-compose", required=True, metavar="REVISION")
     args = parser.parse_args()
-    settings = Settings()
-    database = make_engine(settings.database_url)
+    database = compose_database()
     try:
-        if (
-            not __debug__ or database.dialect.name != "postgresql"
-            or database.url.host != "db" or database.url.database != "autotrader"
-            or settings.starting_capital_aud != 50
-            or any(v for k, v in settings.model_dump().items() if k.endswith("_enabled"))
-        ):
-            raise RuntimeError("expected isolated Compose CI with feeds off and assertions on")
+        from process_recovery_probe import compare_process_recovery
         from publication_probe import compare_publications
 
         with TemporaryDirectory() as tmp:
             compare_ledgers(Path(tmp), args.disposable_compose, database)
             compare_publications(Path(tmp), database)
+            compare_process_recovery(Path(tmp), database)
     finally:
         database.dispose()
