@@ -1417,8 +1417,8 @@ the incomplete evidence. Neither attempt establishes a venue outage.
 
 ### Next engineering check
 
-Use the [portable developer hour](M3_DEVELOPER_HOUR.md) to check both
-BTC Markets public endpoints, run the existing collector and verify
+Use the [portable developer hour](M3_DEVELOPER_HOUR.md) to check the
+BTC Markets and CoinJar routes, run the existing collector and verify
 the private files automatically. The underlying collector command is
 documented below for diagnostics. Do not start both.
 
@@ -1462,3 +1462,35 @@ observations lacked a backup and OKX supplied 27 ETH fallback decisions.
 That interval passed its drills. Neither interval can fill a gap in the
 new attempt. The [exposure summary](M3_DEVELOPER_HOUR.md#interpreting-the-exposure-summary)
 keeps these measures distinct.
+
+### Interrupted diagnostic on PR #66
+
+The workspace stopped the process when its network policy blocked the
+CoinJar trade route. This establishes an environment interruption.
+It does not establish a CoinJar outage. All 141 exported backend files
+still matched the original manifest. Both full reviewers rejected the
+incomplete journals. The market report was empty and the worker exit
+was absent. There is no hour, archive or outage-test verdict.
+
+| Separate attempt | Last checkpoint | Market observations | Usable quotes | Aligned trades | Shadow rows observed |
+|---|---:|---:|---:|---:|---:|
+| #61 first | 39 min | 1,171 | 1,165 | 1,166 | 1,185 |
+| #61 retry | 1 min | 31 | 31 | 31 | 42 |
+| #66 diagnostic | 6 min | 181 | 177 | 179 | 206 |
+
+The offline interruption check reconciled these checkpoints with their
+own shadow journals. Each had zero missed slots through its checkpoint.
+The additional shadow rows do not extend the verified market counts.
+
+During the first six minutes on #66, Kraken had 174 fresh quotes.
+Independent Reserve covered three of the other seven observations.
+On the remaining four, Kraken quotes had expired and Independent Reserve
+was retrying after an invalid spread. Both gaps ended within the sample.
+All four had aligned trades, which could not replace missing quotes.
+The two trade alignment misses lacked BTC price timestamps. No provider
+disagreement was recorded through this checkpoint.
+
+Keep M3 open. A full hour still requires an authorised host with
+sustained provider access. The [initial checks](M3_DEVELOPER_HOUR.md)
+can detect a problem at startup but cannot guarantee later access.
+Retain Windows #63. The next attempt must begin from zero.

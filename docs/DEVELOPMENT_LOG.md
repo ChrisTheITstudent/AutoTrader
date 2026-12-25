@@ -807,3 +807,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   one existing TestClient warning. No local frontend or Compose rerun.
   Collection, providers, qualification, capital and execution controls
   are unchanged. M3 remains open.
+
+## 25 December 2026 - Interrupted developer hour
+
+- Verified [#67](https://github.com/ChrisTheITstudent/AutoTrader/pull/67)
+  at cabf0fbf9a03baf8b7c05100bd3aa437d837c904 and the merged tree at
+  03440db2eaa963e96e279d0b929f9e007c1ca219. All three checks passed
+  before and after merge.
+- [The #66 diagnostic stopped](milestones/M3_ACCEPTANCE.md#interrupted-diagnostic-on-pr-66)
+  after the workspace denied a CoinJar request. Rechecked the source
+  manifest and both incomplete journals. Kept raw evidence local.
+- The project manager flagged the need to separate checkpoints from
+  later observations. Added a read-only interruption check. Replayed
+  all three separate attempts, each returning incomplete. No new
+  collector launch, retries, network changes or acceptance credit.
+- Added CoinJar product and trade checks to the developer startup
+  test alongside BTC Markets. Tested all four requests with simulated
+  connection failures, timeouts and invalid responses. Kept the same
+  time budget, settings and collector.
+- Local Ruff, strict mypy and 895 backend tests passed with one
+  existing TestClient warning. Frontend and Compose are covered by CI.
+  A complete hour on a host with sustained access remains outstanding.
