@@ -485,3 +485,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Ruff, strict mypy and 638 backend tests passed, including 40 focused
   cases. Known Starlette test-client deprecation warning remains.
 - M3 stays open. No execution, learning, qualification or safety changes.
+
+## 2026-12-25 (Brisbane) - Explain Kraken comparison differences
+
+- Replayed the #40 paired capture offline. All three observations unique
+  to the active feed without a guard coincided with ambiguous probe
+  timestamps. No active-only observation in this sample was vetoed.
+  Retained the previous availability counts at all three cutoffs.
+- Added exclusive reasons, timing asymmetry counts and a separate
+  category for active events ahead of the read. Rechecked expiry,
+  conflicting sizes and prices, clipped histories and veto accounting.
+- Ruff, strict mypy and 645 backend tests passed, including seven new
+  comparison cases. The existing Starlette warning remains. No application,
+  database or provider changes. A separate one-hour test on #46 is ongoing.

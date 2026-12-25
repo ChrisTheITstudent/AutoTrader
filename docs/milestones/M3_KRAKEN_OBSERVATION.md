@@ -217,3 +217,38 @@ retry policy would have delivered, or that the sampled-out frames would
 have been safe to publish. No watchdog, freshness, eligibility or
 connection policy changes. Repeat on a separate interval and investigate
 active-only observations before considering any architecture proposal.
+
+## When only the active Kraken connection is fresh
+
+On 25 December 2026 we reviewed the same #40 interval above with
+additional diagnostics. Repeating the overlap command produced the same
+headline counts. The new breakdown explains why the second connection
+could not supply a matching pair at an observation. It does not establish
+which price was correct.
+
+| Recent probe history excluded | Active only | Ambiguous same millisecond | Missing or expired ticker or book | Different prices or sizes | Active outside probe cutoff |
+|---|---:|---:|---:|---:|---:|
+| 0 ms | 3 | 3 | 0 | 0 | 0 |
+| 250 ms | 7 | 5 | 1 | 1 | 1 |
+| 1,000 ms | 10 | 4 | 5 | 1 | 6 |
+
+With no history excluded, observations 205 and 206 had conflicting
+sizes on the probe within an exchange millisecond. Observation 468
+had both price and size conflicts. No veto at these observations.
+Consecutive observations can refer to the same group of frames.
+
+Each active-only observation has one reason. Missing, expired or late
+evidence takes precedence over conflicts, which take precedence over a
+simple price or size difference. An absent book quote can also mean the
+book lacks an eligible top level. The last column overlaps the others.
+It counts active receipts at or after the probe cutoff or active events
+later than that cutoff. Only the probe history is shortened. That makes
+the larger exclusions a timing sensitivity check, not a fair comparison
+of connection speed. No inference about the publication time of a quote
+can be made from the receipt time alone.
+
+The reader separately counts primary observations dated ahead of the
+read and those that expired by the read. These have no availability
+credit on either side of the comparison. It preserves the original market
+verdict. Neither a heartbeat nor an ambiguous update refreshes a probe
+quote. No new provider, active filter or price selection is authorised.

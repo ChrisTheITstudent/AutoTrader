@@ -24,30 +24,43 @@ class Observation:
     sample: Sample
     at_ms: int
     vetoed: bool
-    expired_at_read: bool
+    active: AudQuote | None
+
+
+def inspect_pair(c: Comparison, now: int, cutoff: int) -> tuple[str, str]:
+    """Return broad status and one mutually exclusive reason at the guarded cutoff."""
+
+    def state(quote: AudQuote | None) -> str:
+        if quote is None:
+            return "absent"
+        if quote.event_ms > cutoff or quote.received_ms >= cutoff:
+            return "outside_cutoff"
+        return "fresh" if quote.fresh(now) else "expired"
+
+    tick, book = c.ticker, c.book.quote
+    ticker_state, book_state = state(tick), state(book)
+    if tick is None or book is None or ticker_state != "fresh" or book_state != "fresh":
+        return "missing", f"ticker_{ticker_state}_book_{book_state}"
+    if c.changed_at_event or c.changed_size:
+        if c.changed_at_event and c.changed_size:
+            return "ambiguous", "same_ms_price_and_size"
+        return "ambiguous", "same_ms_price" if c.changed_at_event else "same_ms_size"
+    if not same_prices(tick, book):
+        return "different", "price_differs" if same_sizes(tick, book) else "price_and_size_differ"
+    if not same_sizes(tick, book):
+        return "different", "size_differs"
+    return "matched", "matched"
 
 
 def matching_pair(c: Comparison, now: int, cutoff: int) -> str:
-    """One Kraken connection must have unambiguous, matching bid, ask and sizes."""
-
-    def fresh(quote: AudQuote | None) -> bool:
-        return bool(quote and quote.event_ms <= cutoff and quote.fresh(now))
-
-    tick, book = c.ticker, c.book.quote
-    if tick is None or book is None or not fresh(tick) or not fresh(book):
-        return "missing"
-    if c.changed_at_event or c.changed_size:
-        return "ambiguous"
-    if not same_prices(tick, book) or not same_sizes(tick, book):
-        return "different"
-    return "matched"
+    return inspect_pair(c, now, cutoff)[0]
 
 
 class Window:
     def __init__(self, observations: list[Observation], guard_ms: int) -> None:
         self.pending = deque(observations)
         self.guard_ns = guard_ms * MS
-        self.results: list[tuple[Observation, str]] = []
+        self.results: list[tuple[Observation, str, str]] = []
         self.end_ns = 0
 
     def drain(self, origin: int, end: int, boundary: int, c: Comparison) -> None:
@@ -62,8 +75,8 @@ class Window:
             self.pending.popleft()
             if cutoff <= origin:
                 continue
-            outcome = matching_pair(c, item.at_ms, cutoff // MS)
-            self.results.append((item, outcome))
+            outcome, reason = inspect_pair(c, item.at_ms, cutoff // MS)
+            self.results.append((item, outcome, reason))
 
     def report(self) -> Row:
         # A guarded observation may already have been evaluated before the
@@ -74,12 +87,18 @@ class Window:
         phases: Counter[str] = Counter()
         slots: list[int] = []
         vetoes = 0
-        for item, outcome in self.results:
+        active_slots: list[int] = []
+        reasons: Counter[str] = Counter()
+        outside_cutoff = active_vetoes = 0
+        for item, outcome, reason in self.results:
             if item.at_ms * MS >= self.end_ns:
                 continue
             probe[outcome] += 1
-            active = item.sample.state == "fresh"
-            if item.expired_at_read:
+            active = item.active
+            if active and active.event_ms > item.at_ms:
+                # The feed tolerates clock skew. Never use a future event as evidence.
+                counts["active_ahead_at_read"] += 1
+            elif active and not active.fresh(item.at_ms):
                 # An earlier status read can cross the age boundary in transit.
                 # Do not retroactively call it a miss or credit it as fresh.
                 counts["active_expired_at_read"] += 1
@@ -91,9 +110,19 @@ class Window:
                 vetoes += int(item.vetoed)
             elif outcome == "matched":
                 counts["both"] += 1
+            elif active:
+                counts["active_only"] += 1
+                reasons[reason] += 1
+                active_slots.append(item.sample.slot)
+                active_vetoes += int(item.vetoed)
+                # The guard clips the probe alone. Describe this timing asymmetry
+                # without implying that receipt equals publication on the active feed.
+                cutoff = item.at_ms - self.guard_ns // MS
+                outside_cutoff += int(active.received_ms >= cutoff or active.event_ms > cutoff)
             else:
-                counts["active_only" if active else "neither"] += 1
+                counts["neither"] += 1
 
+        require(reasons.total() == counts["active_only"])
         require(counts.total() == probe.total() > 0)
         return {
             "guard_ms": self.guard_ns // MS,
@@ -104,6 +133,10 @@ class Window:
             "probe_only_phases": dict(phases),
             "probe_only_vetoes": vetoes,
             "probe_only_slots": slots,
+            "active_only_slots": active_slots,
+            "active_only_reasons": dict(reasons),
+            "active_only_outside_cutoff": outside_cutoff,
+            "active_only_vetoes": active_vetoes,
         }
 
 
@@ -116,8 +149,8 @@ def review(shadow: Path, capture: Path) -> Row:
         require(at > 0 and at * MS <= recorded(row))
         require(not observations or observations[-1].at_ms < at)
         require(len(observations) < 1800)
-        expired = sample.state == "fresh" and not AudQuote(**aud["quote"]).fresh(at)
-        observations.append(Observation(sample, at, aud["basis"] == "disagreement", expired))
+        active = AudQuote(**aud["quote"]) if sample.state == "fresh" else None
+        observations.append(Observation(sample, at, aud["basis"] == "disagreement", active))
 
     primary = review_quote_gaps.review(shadow, on_poll=observe)
     windows = [Window(observations, guard) for guard in GUARDS_MS]
