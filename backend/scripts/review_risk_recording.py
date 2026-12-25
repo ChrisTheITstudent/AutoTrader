@@ -153,26 +153,30 @@ def _read(path: Path, limit: int) -> bytes:
     return raw
 
 
-class _Parser(argparse.ArgumentParser):
+def read_inputs(recording: Path, paths: list[Path]) -> tuple[bytes, list[bytes]]:
+    raw = _read(recording, MAX_BYTES)
+    remaining = MAX_ARCHIVE_BYTES
+    segments = []
+    for path in paths:
+        segment = _read(path, min(remaining, archive.MAX_BYTES))
+        remaining -= len(segment)
+        segments.append(segment)
+    return raw, segments
+
+
+class PrivateParser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         self.exit(2, "Invalid comparison arguments. Use --help for input requirements.\n")
 
 
 def main() -> int:
-    parser = _Parser(prog="review_risk_recording", description=__doc__)
+    parser = PrivateParser(prog="review_risk_recording", description=__doc__)
     parser.add_argument("--source", choices=("synthetic", "historical"), required=True)
     parser.add_argument("recording", type=Path)
     parser.add_argument("segments", nargs="+", type=Path)
     args = parser.parse_args()
     try:
-        raw = _read(args.recording, MAX_BYTES)
-        remaining = MAX_ARCHIVE_BYTES
-        segments = []
-        for path in args.segments:
-            segment = _read(path, min(remaining, archive.MAX_BYTES))
-            remaining -= len(segment)
-            segments.append(segment)
-        result = compare(raw, segments)
+        result = compare(*read_inputs(args.recording, args.segments))
     except (OSError, ValueError, FeedError, RecursionError, OverflowError):
         print("Comparison incomplete. Check the original recording and paired archives privately.")
         return 2
