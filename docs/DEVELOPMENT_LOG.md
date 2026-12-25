@@ -788,3 +788,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Reran all 23 new tests after final reconciliation edits. The
   synthetic hour exercises validation only. The separate public hour
   remains outstanding. No Windows owner acceptance rerun required.
+
+## 25 December 2026 - Developer hour exposure review
+
+- Verified [#66](https://github.com/ChrisTheITstudent/AutoTrader/pull/66)
+  at 01a8ce300ec9da1cfafb9e2830bcafc1aaaeac0c and main at
+  46eaf2b6a11ba428054d6e87563e663fa1186881. Backend, frontend and
+  Compose jobs passed on both revisions. Verified the recorded review.
+- The earlier task did not start a collector. Started one separate
+  [diagnostic attempt](milestones/M3_ACCEPTANCE.md#developer-hour-checkpoint-after-pr-66)
+  from a verified export. Its evidence is pending. No new scheduling.
+- Added bounded, aggregate-only exposure reporting and read-only
+  reconciliation of completed portable results, including #66.
+  Replayed individual diagnostic components against the earlier
+  #46 and #61 evidence without awarding a new pass.
+- Corrected an initial test expectation for exactly spaced synthetic
+  samples. Ruff, strict mypy and 869 backend tests passed locally with
+  one existing TestClient warning. No local frontend or Compose rerun.
+  Collection, providers, qualification, capital and execution controls
+  are unchanged. M3 remains open.

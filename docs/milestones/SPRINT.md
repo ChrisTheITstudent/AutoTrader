@@ -12,7 +12,7 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
 
 | Priority | Work and owner | State | Evidence needed to finish |
 |---|---|---|---|
-| 1 | M3-01. Compare uninterrupted runs. Engineering | Blocked on network access | The [paired Linux check](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) passed. Review a separate uninterrupted hour on the same frozen #61 application. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
+| 1 | M3-01. Compare uninterrupted runs. Engineering | [Diagnostic hour started on #66](M3_ACCEPTANCE.md#developer-hour-checkpoint-after-pr-66), result pending | The [paired Linux check](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) passed. Review a separate uninterrupted hour on the same frozen #61 application. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
 | 2 | M3-02. Assess remaining exposure. Project manager and engineering | [Initial review recorded](M3_ACCEPTANCE.md#provider-risk-review-after-pr-64) | Check the next full hour against the [failed ETH backup test](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46), earlier AUD price disagreement and simultaneous quote gaps. Record which conditions recurred, which remain untested and how the system responded. A later quiet period cannot resolve a prior failure on its own. |
 | 3 | M3-03. Verify the candidate on Windows. Engineering and Chris | Passed on #63 | The owner summary passed strict review with no flags. No Windows rerun is needed. |
 | 4 | M3-04. Prepare the decision. Project manager prepares and Chris decides | Waiting on M3-01 and M3-02 | Link results and unresolved risks to the exact revisions tested. Recommend either keeping M3 open with a specific next step or requesting explicit approval for a closing pull request. |
@@ -45,11 +45,11 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
   minute when this workspace blocked BTC Markets again. Both partial
   files failed review. The 42 shadow samples and the earlier
   39-minute attempt cannot be combined.
-- **Next decision.** Use the [portable developer check](M3_DEVELOPER_HOUR.md)
-  on an authorised host with sustained access to all public providers.
-  Check availability across the entire hour before reconsidering M3.
-  A single successful connection is insufficient. Keep the existing
-  Windows result. Chris retains milestone approval.
+- **Next decision.** Check the existing #66 diagnostic attempt before
+  considering another run. Keep it separate from earlier attempts.
+  Use the [exposure summary](M3_DEVELOPER_HOUR.md#interpreting-the-exposure-summary)
+  to compare weak intervals and ETH backup reliance with prior results.
+  Preserve Windows #63. Chris retains milestone approval.
 
 ## How we judge the evidence
 

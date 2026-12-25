@@ -1438,3 +1438,27 @@ the existing operational checks. Record disagreements, weak intervals,
 trailing gaps and reliance on each backup even on an aggregate pass.
 Do not remove a blocked provider or extend freshness limits. This
 remains an engineering task. No repeat Windows owner check is needed.
+
+### Developer hour checkpoint after PR #66
+
+The scheduled portable attempt ended before collection started. In a
+separate Linux development workspace, both standard BTC Markets routes
+passed preflight. Authenticated Git cloning was unavailable. The local
+source tree matched GitHub tree `32c0118c82baee84be5e79757faf9e44fc1c1f6c`
+on [main after #66](https://github.com/ChrisTheITstudent/AutoTrader/commit/46eaf2b6a11ba428054d6e87563e663fa1186881).
+Engineering verified all 141 backend files in a fresh export, checked
+the applicable locked versions and started one diagnostic hour using
+the documented collector. The portable checkout check was not performed.
+No completion credit at this checkpoint. Require the worker exit, both
+complete journals, report, source recheck and all unchanged gates.
+
+Offline comparison of existing records found four ETH observations
+without a qualified backup on #46, all in the first five minutes.
+The first ETH drill also recorded four unavailable decisions.
+OKX supplied 50 ETH fallback decisions. Its AUD trade events were
+absent from both measured archives, which would trigger the current
+archive checks. On the separate #61 paired interval, two ETH
+observations lacked a backup and OKX supplied 27 ETH fallback decisions.
+That interval passed its drills. Neither interval can fill a gap in the
+new attempt. The [exposure summary](M3_DEVELOPER_HOUR.md#interpreting-the-exposure-summary)
+keeps these measures distinct.
