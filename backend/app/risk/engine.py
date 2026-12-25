@@ -20,7 +20,7 @@ from app.risk import journal
 from app.risk.evidence import Observation, fresh_at, snapshot
 from app.risk.limits import Limits, next_boundary_ms, observe
 from app.risk.pricing import Capacity, Market, assess_buy, equity
-from app.risk.reconcile import reconcile
+from app.risk.reconcile import MAX_ARCHIVE_BYTES, archive_times, reconcile
 from app.risk.recording import VERSION
 
 Row = dict[str, Any]
@@ -309,7 +309,7 @@ def run(
     shutdown: Event | None = None,
 ) -> Row:
     """Replay a pinned offline scenario. No callback can authorise a fill."""
-    if not segments or sum(map(len, segments)) > 128 * 1024 * 1024 or len(orders) > 10_000:
+    if not segments or sum(map(len, segments)) > MAX_ARCHIVE_BYTES or len(orders) > 10_000:
         raise ValueError("invalid risk replay size")
     segments = list(segments)
     history = History(segments)
@@ -350,16 +350,7 @@ def run(
                 or rule.maximum is not None and rule.maximum < rule.minimum
             ):
                 raise ValueError("inconsistent venue rules")
-    timeline: set[int] = set()
-    for stamps in history.times.values():
-        if len(stamps) != len(set(stamps)):
-            raise ValueError("ambiguous depth ordering")
-        timeline.update(stamps)
-    for quotes in history.quotes.values():
-        available = {max(q.event_ms, q.received_ms) for q in quotes}
-        if len(available) != len(quotes):
-            raise ValueError("ambiguous conversion ordering")
-        timeline.update(available)
+    timeline = archive_times(history)
     checks: dict[int, Observation] = {}
     plan: dict[int, LimitDecision] = {}
     for item in observations:
