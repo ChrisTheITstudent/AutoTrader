@@ -1,6 +1,10 @@
 # AutoTrader sprint board
 
-**M3 sprint 1 | 25 to 31 December 2026, Brisbane | M3 open**
+**M3 sprint 1 | 25 to 31 December 2026, Brisbane**
+
+The [offline simulator decision](M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator)
+takes effect only on an explicitly owner-approved merge. M3 stays open
+until then. M4 implementation has not started.
 
 This is a planning window. At the next working session after the window, review incomplete items before starting the next sprint. It creates no automatic deadline for accepting M3.
 
@@ -10,12 +14,12 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
 
 ## Work in priority order
 
-| Priority | Work and owner | State | Evidence needed to finish |
-|---|---|---|---|
-| 1 | M3-01. Compare uninterrupted runs. Engineering | [Windows developer hour started on #68](M3_DEVELOPER_HOUR.md#check-a-shared-summary), awaiting result | The [paired Linux check](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) passed. Review a separate uninterrupted hour on the same frozen #61 application. Reconcile each report with its journal, exits, timing, archives and every simulated outage. Record failures and any gaps still open at the end. |
-| 2 | M3-02. Assess remaining exposure. Project manager and engineering | [Initial review recorded](M3_ACCEPTANCE.md#provider-risk-review-after-pr-64) | Check the next full hour against the [failed ETH backup test](M3_ACCEPTANCE.md#one-uninterrupted-hour-on-pr-46), earlier AUD price disagreement and simultaneous quote gaps. Record which conditions recurred, which remain untested and how the system responded. A later quiet period cannot resolve a prior failure on its own. |
-| 3 | M3-03. Verify the candidate on Windows. Engineering and Chris | Passed on #63 | The owner summary passed strict review with no flags. No Windows rerun is needed. |
-| 4 | M3-04. Prepare the decision. Project manager prepares and Chris decides | Waiting on M3-01 and M3-02 | Link results and unresolved risks to the exact revisions tested. Recommend either keeping M3 open with a specific next step or requesting explicit approval for a closing pull request. |
+| Priority | Work and owner | Outcome |
+|---|---|---|
+| 1 | M3-01. Engineering | [Linux #61](M3_ACCEPTANCE.md#paired-linux-evidence-on-pr-61) paired check and [Windows #68](M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68) separate market hour passed. The offline summary check passed against #68. |
+| 2 | M3-02. Project manager and engineering | [Exposure reviewed](M3_ACCEPTANCE.md#dependence-on-one-backup). OKX served every fallback. Earlier ETH unavailability and AUD disputes remain risks. Four quote misses recurred and recovered. |
+| 3 | M3-03. Engineering and Chris | [Windows #63](M3_ACCEPTANCE.md#windows-owner-check-on-pr-63) remains accepted separately. No owner rerun needed. |
+| 4 | M3-04. Chris decides | Recommend closing the offline simulator milestone on approval of this exact change and successful checks. No authority to change risk limits, provider qualification or execution. |
 
 ## Sprint checkpoint on 25 December
 
@@ -49,15 +53,18 @@ Decide whether the AUD 50 paper simulation and its corrected market feeds are re
   stopped when the workspace blocked CoinJar. The minute-six checkpoint
   covered 181 observations. The secondary journal held 206. There was
   no final report or recorded exit. No collector remains from this run.
-- **Started.** The Windows console showed successful BTC Markets and
-  CoinJar startup checks and announced the developer hour. This is
-  separate from #63. No final report was available at this checkpoint.
-  Preserve the #68 checkout and do not start another collector.
-- **Next decision.** Check the shared summary against the original
-  #68 merge revision. Keep failures and partial evidence separate.
-  Use the [exposure summary](M3_DEVELOPER_HOUR.md#interpreting-the-exposure-summary)
-  to compare weak intervals and ETH backup reliance with prior results.
-  Preserve Windows #63. Chris retains milestone approval.
+- **Passed.** [Windows #68](M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68)
+  reported 1,800/1,800 samples in one hour, 1,796 usable AUD quotes,
+  1,800 aligned trades, 24/24 exercises and no open gap. The #69
+  offline review found no weak period or inconsistent totals.
+- **Carry forward.** Engineering will report single-backup exposure
+  alongside gaps. On #68, OKX alone was eligible for 58.67% of ETH
+  observations. The [offline loss scenarios](M3_ACCEPTANCE.md#simultaneous-loss-of-the-primary-and-okx)
+  checked the selection and recovery rules. Real simultaneous outages
+  remain a risk. Preserve all vetoes and earlier failures.
+- **Decision.** Chris retains closure authority. After an approved
+  merge, take the questions below to M4 planning. Material risk design
+  and provider changes need separate approval.
 
 ## How we judge the evidence
 

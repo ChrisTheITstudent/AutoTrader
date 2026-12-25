@@ -850,3 +850,27 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - The project manager documented outstanding decisions for the M4
   handover on the sprint board. M3 stays open. No change to active
   controls, simulated capital, learning or execution.
+
+## 25 December 2026 - Windows hour and M3 decision
+
+- Verified [#69](https://github.com/ChrisTheITstudent/AutoTrader/pull/69)
+  at 1bab55b7aa8f42c6db41238feae988b1d2d73b8e and the integrated tree
+  at afd314e16d28e2b462f03e37bd253cc1b6c1325b. Backend, frontend and
+  Compose passed on the pull request and main.
+- Checked the owner's [separate #68 market hour](milestones/M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68)
+  against 00f22b079aaf80feaa132c6dd96468a8271919e1 using the #69
+  offline reviewer. The reported success was consistent. The private
+  Windows files remain on the owner host. No additional collector ran.
+- Reconciled all 12 periods, quote and trade thresholds, backup
+  eligibility and 24 drills. Preserved earlier failures and #63.
+  Checked twelve additional synthetic loss and recovery cases across
+  BTC and ETH. All behaved as expected. Keep the OKX dependency visible.
+- Local Ruff and strict mypy passed. Fifteen tests initially failed
+  because the workspace proxy needed SOCKS support. With socksio 1.0.0
+  isolated outside the project, 901 tests passed with the existing
+  TestClient warning. No dependency changes. Frontend and Compose
+  checks are delegated to GitHub CI.
+- Engineering and the project manager recommend offline M3 acceptance.
+  Chris retains the decision on the reviewed pull request. No trading,
+  learning, capital, cost, qualification or safety changes. M4 design
+  decisions remain open.

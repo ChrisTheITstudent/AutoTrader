@@ -1,21 +1,28 @@
 # M3 operational acceptance
 
-M3 remains open. A successful owner report is evidence for one Windows host, revision and interval. No paper strategy, broker adapter, live execution or learning is activated.
+## M3 decision for the offline simulator
 
-## Current decision on 25 December 2026
+**Owner decision required.** This proposal closes M3 only when Chris
+explicitly approves the reviewed revision and it merges into main. Until
+then M3 remains open. The scope is offline BTCUSDT and ETHUSDT simulation
+with one AUD 50 balance. Automated trading and learning stay off.
 
-**Keep M3 open.** The [Windows #63 check](#windows-owner-check-on-pr-63)
-and [paired Linux #61 check](#paired-linux-evidence-on-pr-61) passed.
-The extended #61 run ended without a final report. See the
-[sprint board](SPRINT.md) for remaining work. No owner rerun is needed.
-The [separate one-hour Linux check](#one-uninterrupted-hour-on-pr-46)
-collected every sample but **failed operational acceptance**. One ETHUSDT
-outage exercise had no usable fallback. The final trade gap remained
-open. Keep the earlier adverse-market failure and the [two separate Linux
-checks](#24-december-2026---repeat-on-pr-44) in their original contexts.
-The [concurrent Kraken comparison](M3_KRAKEN_OBSERVATION.md#concurrent-connection-comparison-24-december-2026)
-cannot justify provider promotion. Investigate coincident reference
-expiry and the final AUD trade gap under different market conditions. Owner approval is required to close M3.
+The [paired Linux check](#paired-linux-evidence-on-pr-61) and
+[Windows owner check](#windows-owner-check-on-pr-63) each reconciled 180
+scheduled decisions to AUD 46.14029420 and zero holdings. The deliberate
+AUD 3.85970580 loss tests costs. The separate
+[Windows market hour](#windows-developer-hour-on-pr-68) passed on the
+same application and collector code. No interval received credit for
+samples from another run.
+
+Engineering and the project manager recommend accepting this limited
+scope. The [failed ETH exercise](#ethusdt-outage-in-the-first-five-minutes),
+[open trade gap](#aud-trade-and-liquidity-review) and previous AUD
+disagreements remain adverse evidence. A later pass cannot establish
+their causes or eliminate them. Keep the existing missing-price and
+disagreement vetoes. See the [sprint board](SPRINT.md) for follow-up.
+
+## Evidence and scope
 
 | Check | Evidence or condition |
 |---|---|
@@ -25,7 +32,11 @@ expiry and the final AUD trade gap under different market conditions. Owner appr
 | Resource profile | Record process CPU seconds, peak working sets, ledger file size, scheduling lag and peak temporary market database size. Inspect host headroom manually. No peak memory budget has been accepted. |
 | Market availability | Concurrent public-only M2 soak with 250 ms depth sampling target. Apply existing M2 owner checks and compare the completed journal with the final JSON. Keep both child exit codes. |
 | Separate checks | Emergency stop, PostgreSQL rollback, passive crossing, fee stress, cancellations and compatibility remain covered separately. The paced synthetic workload does not consume the concurrent market stream. |
-| Remaining work | Review longer and adverse-market runs, resource usage and failure handling. Retain all existing M0 gates. |
+| Limits | The evidence below covers specific workloads and hosts. Venue costs still need calibration before operational use. Retain all M0 gates and the requirement for independent risk controls. |
+
+Earlier decisions below apply to their named runs. The most recent
+review is [the #68 market hour](#windows-developer-hour-on-pr-68).
+The commands are for future verification. No repeat is requested.
 
 ## Windows verification after merge
 
@@ -1490,7 +1501,112 @@ All four had aligned trades, which could not replace missing quotes.
 The two trade alignment misses lacked BTC price timestamps. No provider
 disagreement was recorded through this checkpoint.
 
-Keep M3 open. A full hour still requires an authorised host with
-sustained provider access. The [initial checks](M3_DEVELOPER_HOUR.md)
+At the #66 checkpoint, M3 remained open pending a full hour on a host
+with sustained provider access. The [initial checks](M3_DEVELOPER_HOUR.md)
 can detect a problem at startup but cannot guarantee later access.
-Retain Windows #63. The next attempt must begin from zero.
+Windows #63 remained accepted. The #68 run began from zero.
+
+## Windows developer hour on PR #68
+
+**Passed for this interval.** The owner supplied a completed aggregate
+report for [main after #68](https://github.com/ChrisTheITstudent/AutoTrader/commit/00f22b079aaf80feaa132c6dd96468a8271919e1).
+The [comparison with #61](https://github.com/ChrisTheITstudent/AutoTrader/compare/c9ebaf17d37456ec30329c4a9495ad68ea85700d...00f22b079aaf80feaa132c6dd96468a8271919e1)
+shows changes to reporting, checks and launch scripts, tests and
+documentation. The application, market collector and dependencies were
+unchanged. This was a public-data exercise, separate from the Windows
+#63 paired paper and market check.
+
+The #68 runner reported completion, both exit fields zero, no failures,
+no callback errors and no review flags. Its local review checks timing,
+journals, archive reports, simulated outages and injected faults. The
+[offline #69 checker](https://github.com/ChrisTheITstudent/AutoTrader/blob/afd314e16d28e2b462f03e37bd253cc1b6c1325b/backend/scripts/review_hour_summary.py)
+returned `consistent_claim` for the original #68 revision. Engineering
+checked the shared totals, without access to the private Windows files.
+The summary cannot independently establish their origin or integrity.
+
+| One uninterrupted hour | Result |
+|---|---:|
+| Scheduled observations collected | 1,800 / 1,800 |
+| Simulated primary outages passed | 24 / 24 |
+| Usable AUD quotes | 1,796 (99.78%) |
+| Kraken fresh and selected | 1,753 (97.39%) |
+| Independent Reserve selected | 43 |
+| Aligned AUD trades | 1,800 (100%) |
+| Disagreements / fresh quote vetoes | 0 / 0 |
+| BTCUSDT / ETHUSDT archive events | 96,321 / 69,268 |
+| Required AUD venues missing from either archive | 0 |
+| Isolated fault checks | Passed |
+
+### Quote availability and recovery
+
+Both AUD quote feeds were fresh on 1,568 observations, only Kraken on
+185, only Independent Reserve on 43 and neither on four. Of Kraken's
+47 misses, the backup covered 43. The combined count exceeded the
+minimum of 1,711 by 85. At exactly 1,710 the strict quote gate would
+fail. The separate trade minimum is 1,710.
+
+The first, second and fifth five-minute periods had 149, 148 and 149
+usable quotes out of 150. Each other period had 150. Every period
+had 150 aligned trades. Four observations lacked a fresh quote despite
+an aligned trade. The longest such gap was three consecutive samples.
+No quote or trade gap remained open. The summary does not identify the
+cause of the misses. Trades received no quote credit.
+
+### Dependence on one backup
+
+The table covers BTC and ETH price references. These are separate from
+the AUD quote feeds above. Each row covers the same 1,800 checks.
+
+| Reference | Both eligible | Only OKX | Only Kraken | Neither | Fallback selections during drills |
+|---|---:|---:|---:|---:|---|
+| BTCUSDT | 1,156 | 644 (35.78%) | 0 | 0 | 53 OKX |
+| ETHUSDT | 744 | 1,056 (58.67%) | 0 | 0 | 53 OKX |
+
+Every simulated outage succeeded, with zero unavailable fallback
+observations. OKX supplied all 106 fallback selections. Normal eligibility
+and actual drill choices measure different things. A simultaneous loss
+of the primary and OKX remains a risk, especially for ETH.
+
+[The earlier comparison](#provider-risk-review-after-pr-64) recorded four
+uncovered observations on #46, two on #61 and none on #63. The #46
+hour failed one ETH exercise and ended with a trade gap. Neither condition
+recurred on #68. Joint AUD quote misses did recur, as on #61 and #63.
+This hour did not reproduce previous price conflicts or establish
+continuous coverage in quiet or volatile markets. Preserve all failed
+and interrupted runs separately.
+
+### Simultaneous loss of the primary and OKX
+
+A separate offline exercise used the unchanged reference policy with
+a 15-second primary age limit and a 100 basis point disagreement limit.
+For each symbol, start with prices of 100, remove Binance and OKX and
+vary the remaining Kraken input. These are constructed cases, independent
+of the 24 Windows exercises.
+
+| Kraken condition at loss | Result for each symbol |
+|---|---|
+| Missing, or fresh without prior agreement | No selection |
+| Last receipt aged 15,001 ms, or prior agreement aged 120,001 ms | No selection |
+| Fresh after an earlier price of 102 against 100 revoked agreement | No selection |
+| Fresh with a valid agreement | Kraken fallback |
+
+All ten unsupported cases withheld the price. Both eligible cases used
+Kraken. With only the primary returning, selection stayed off at return
+and 4,999 ms later, then resumed at 5,000 ms in all 12 trials.
+This verifies the selector response. Network uptime remains uncertain.
+
+### Limits for the next milestone
+
+- Keep missing or disputed inputs ineligible. Record single-provider
+  dependence alongside unavailable samples in future reviews. Engineering
+  should test coincident losses and recovery before relying on redundancy.
+- The #63 process memory peaks and the #61 resource measurements describe
+  those workloads only. The two Windows worker peaks sum to 217,133,056
+  bytes, about 2.55% of the reported physical memory. Peaks can occur at
+  different times and exclude other workloads. Actual free memory remains
+  unknown. No memory budget was inferred.
+- Keep the [liquidity comparison](M3_SHADOW.md) observational. Changing
+  qualification still requires separate evidence and approval.
+- Retain the [M0 gates](../requirements/M0.md). No evidence here
+  establishes strategy returns, unattended trading readiness or
+  complete tick history. No deployment, new spending or real orders.
