@@ -1,6 +1,6 @@
 # AutoTrader AI
 
-Private, personal-use research platform. M3 is in progress. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
+Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
@@ -82,7 +82,7 @@ Use the [M2 archive guide](docs/milestones/M2_REPLAY.md) to export, verify and r
 
 ### Owner Windows verification
 
-For the current paper engine, use the [M3 Windows instructions](docs/milestones/M3_ACCEPTANCE.md#windows-verification-after-merge) once a reviewed main revision is selected. The check pairs 30 minutes of public prices with a separate AUD 50 simulation. Share only the copied summary. Keep the private journals and database on your PC. The earlier [M2 procedure](docs/milestones/M2_ACCEPTANCE.md) checks market data alone.
+The [Windows owner check](docs/milestones/M3_ACCEPTANCE.md#windows-owner-check-on-pr-63) and [separate market hour](docs/milestones/M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68) passed. No repeat is needed. Keep the [Windows instructions](docs/milestones/M3_ACCEPTANCE.md#windows-verification-after-merge) for future verification. The check pairs 30 minutes of public prices with a separate AUD 50 simulation. Share only the copied summary. Keep the private journals and database on your PC. The earlier [M2 procedure](docs/milestones/M2_ACCEPTANCE.md) checks market data alone.
 
 ### Optional developer market-data soak
 
