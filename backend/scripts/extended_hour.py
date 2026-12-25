@@ -12,7 +12,17 @@ from typing import Any
 
 import httpx
 
-from app.market_data.aud_venues import BTC_BASE, BTCM, fetch, latest, verify_market
+from app.market_data.aud_venues import (
+    BTC_BASE,
+    BTCM,
+    CJ,
+    CJ_MARKET,
+    CJ_TRADES,
+    fetch,
+    latest,
+    verify_coinjar,
+    verify_market,
+)
 from app.market_data.models import FeedError
 from scripts.extended_review import review
 from scripts.windows_m3 import verify_checkout
@@ -20,12 +30,37 @@ from scripts.windows_m3 import verify_checkout
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class PreflightFailure(Exception):
+    """Only expose the fixed route label and exception class."""
+
+    def __init__(self, route: str, cause: Exception) -> None:
+        super().__init__(route)
+        self.route = route
+        self.failure = type(cause).__name__
+
+
 async def preflight() -> None:
-    """Check both public routes. Do not seed the collector with these observations."""
-    async with asyncio.timeout(25), httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
-        verify_market(await fetch(client, BTC_BASE))
-        trades = await fetch(client, BTC_BASE + "/USDT-AUD/trades?limit=10")
-        latest(BTCM, trades, time.time_ns() // 1_000_000)
+    """Test both previously blocked venues without seeding the collector."""
+    route = "client_setup"
+    try:
+        async with asyncio.timeout(25), httpx.AsyncClient(
+            timeout=8, follow_redirects=False
+        ) as client:
+            route = "btc_markets_product"
+            verify_market(await fetch(client, BTC_BASE))
+            route = "btc_markets_trades"
+            trades = await fetch(client, BTC_BASE + "/USDT-AUD/trades?limit=10")
+            latest(BTCM, trades, time.time_ns() // 1_000_000)
+            route = "coinjar_product"
+            verify_coinjar(await fetch(client, CJ_MARKET))
+            route = "coinjar_trades"
+            recent = await fetch(client, CJ_TRADES)
+            latest(CJ, recent, time.time_ns() // 1_000_000)
+            route = "client_close"
+    except (
+        OSError, httpx.HTTPError, ValueError, FeedError, ArithmeticError, RecursionError
+    ) as exc:
+        raise PreflightFailure(route, exc) from None
 
 
 def collect(folder: Path) -> int:
@@ -53,7 +88,7 @@ def run(expected: str) -> int:
     try:
         asyncio.run(preflight())
         result["stage"] = "collection"
-        print("Public endpoints responded. Starting a new one-hour check.", flush=True)
+        print("BTC Markets and CoinJar responded. Starting the one-hour check.", flush=True)
         code = collect(folder)
         result.update(stage="review", exit_code=code)
         (folder / "market.exit").write_text(str(code), encoding="ascii")
@@ -62,6 +97,9 @@ def run(expected: str) -> int:
         verify_checkout(expected)
         passed = code == 0 and checked["passed"] is True
         result.update(stage="complete", evidence=checked, passed=passed)
+    except PreflightFailure as exc:
+        result.update(failure=exc.failure, failed_check=exc.route)
+        print(f"Initial check failed at {exc.route}. Collection did not start.", flush=True)
     except KeyboardInterrupt:
         result["failure"] = "interrupted"
     except (OSError, httpx.HTTPError, ValueError, FeedError, subprocess.SubprocessError,

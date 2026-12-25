@@ -10,6 +10,24 @@ import pytest
 from scripts import extended_hour as hour
 
 SHA = "a" * 40
+ROUTES = {
+    "btc_markets_product": hour.BTC_BASE,
+    "btc_markets_trades": hour.BTC_BASE + "/USDT-AUD/trades?limit=10",
+    "coinjar_product": hour.CJ_MARKET,
+    "coinjar_trades": hour.CJ_TRADES,
+}
+
+
+def response(url):
+    stamp = "2026-01-01T00:00:00Z"
+    return {
+        hour.BTC_BASE: [dict(marketId="USDT-AUD", baseAssetName="USDT",
+                             quoteAssetName="AUD", status="Online")],
+        ROUTES["btc_markets_trades"]: [dict(id="1", price="1.50", amount="2", timestamp=stamp)],
+        hour.CJ_MARKET: dict(id="USDT-AUD", name="USDT/AUD", base_currency={"iso_code": "USDT"},
+                             counter_currency={"iso_code": "AUD"}),
+        hour.CJ_TRADES: [dict(tid=2, price="1.50", size="2", timestamp=stamp)],
+    }[url]
 
 
 @pytest.fixture
@@ -28,10 +46,7 @@ def test_fixed_commands_and_recheck(checkout, monkeypatch):
     async def fetch(client, url):
         assert not client.follow_redirects
         calls.append(url)
-        if url == hour.BTC_BASE:
-            return [dict(marketId="USDT-AUD", baseAssetName="USDT",
-                         quoteAssetName="AUD", status="Online")]
-        return [dict(id="1", price="1.50", amount="2", timestamp="2026-01-01T00:00:00Z")]
+        return response(url)
 
     def collect(cmd, **kwargs):
         assert cmd[5:] == ["scripts.market_data_soak", "--seconds", "3600",
@@ -46,11 +61,40 @@ def test_fixed_commands_and_recheck(checkout, monkeypatch):
     monkeypatch.setattr(subprocess, "run", collect)
     monkeypatch.setattr(hour, "review", lambda f, c: {"passed": f == folder and c == 0})
     assert hour.run(SHA) == 0
-    assert calls == [SHA, hour.BTC_BASE, hour.BTC_BASE + "/USDT-AUD/trades?limit=10", SHA]
+    assert calls == [SHA, *ROUTES.values(), SHA]
     assert (folder / "market.exit").read_text() == "0"
     assert json.loads((folder / "hour-summary.json").read_bytes())["passed"] is True
     with pytest.raises(FileExistsError):
         hour.run(SHA)
+
+
+@pytest.mark.parametrize("label", ROUTES)
+@pytest.mark.parametrize("fault", ["connection", "timeout", "invalid"])
+def test_blocked_or_invalid_route_stops_before_collection(
+    checkout, monkeypatch, capsys, label, fault
+):
+    folder, calls = checkout
+
+    async def fetch(client, url):
+        calls.append(url)
+        if url == ROUTES[label]:
+            if fault == "connection":
+                raise httpx.ConnectError("private address")
+            if fault == "timeout":
+                raise TimeoutError("private timeout")
+            return {"private": "malformed response"}
+        return response(url)
+
+    monkeypatch.setattr(hour, "fetch", fetch)
+    monkeypatch.setattr(hour, "collect", lambda _: pytest.fail("unexpected collection"))
+    assert hour.run(SHA) == 1
+    assert calls == [SHA, *list(ROUTES.values())[:list(ROUTES).index(label) + 1]]
+    text = (folder / "hour-summary.json").read_text()
+    result = json.loads(text)
+    assert result["failed_check"] == label and result["stage"] == "preflight"
+    assert result["passed"] is False and "evidence" not in result
+    assert not (folder / "market.exit").exists()
+    assert "private" not in text + capsys.readouterr().out
 
 
 @pytest.mark.parametrize("stage", ["preflight", "collection", "review", "revision"])

@@ -57,8 +57,10 @@ python -E -s -m scripts.extended_hour REVIEWED_MAIN_SHA
 
 ## Read the result
 
-The initial check verifies the BTC Markets spot pair and parses recent
-trade records. It supplies no price or age credit to the collector.
+Before collection, the runner checks the USDT/AUD product and parses
+trade records separately at BTC Markets and CoinJar. If a request or
+validation fails, `failed_check` identifies the step. No prices or
+timestamps from these checks are reused by the collector.
 A successful request alone cannot establish sustained access. The
 collector runs with all existing providers, 250 ms depth sampling,
 a temporary database, AUD 50 simulated capital and execution disabled.
@@ -112,3 +114,22 @@ Exit 0 means the checks passed. Exit 1 means a completed failure.
 Exit 2 means the evidence is incomplete or inconsistent. Retain raw
 files locally. Only share the aggregate result. Engineering runs made
 with the separate diagnostic command require their own evidence review.
+
+### Inspect an interrupted hour
+
+First confirm the worker has stopped. From a reviewed backend with the
+locked Python environment active, point this command at just one logs
+folder. It reads two private journals without restarting any service.
+
+```powershell
+$folder = Read-Host 'Interrupted backend logs folder'
+python -E -s -m scripts.review_interrupted_hour "$folder"
+```
+
+Exit 1 reports an incomplete run. The last checkpoint counts only
+observations recorded by the minute check. The separate shadow count
+can be higher because that file records each observation immediately.
+Never add these counts together. Exit 2 means the files were unsuitable
+for interruption review. Use the completed-run procedure for finished
+hours. This command cannot return an acceptance pass or infer why the
+worker stopped. Keep the original logs private.
