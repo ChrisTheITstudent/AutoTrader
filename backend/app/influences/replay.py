@@ -160,11 +160,13 @@ def _sample(
 def _hourly(rows: list[Row]) -> list[Row]:
     """Count requested samples only. Inactive stages are outside observed coverage."""
     hours: dict[tuple[int, str, str, int], Row] = {}
+    inputs: dict[tuple[int, str, str, int], set[tuple[str, ...]]] = {}
     for row in rows:
         t = row["at_ms"]
         start = t - t % HOUR_MS
         key = start, row["symbol"], row["key"], row["version"]
         if key not in hours:
+            inputs[key] = set()
             hours[key] = {
                 "hour_start_ms": start, "symbol": row["symbol"], "key": row["key"],
                 "version": row["version"], "first_sample_ms": t, "observing": 0,
@@ -180,6 +182,12 @@ def _hourly(rows: list[Row]) -> list[Row]:
             hour["withheld"][row["reason"]] += 1
         else:
             hour["available"] += 1
+            # Two equal prices can come from different trades. Count evidence,
+            # not distinct output values or the number of calls to the sampler.
+            inputs[key].add(tuple(ref["sha256"] for ref in row["refs"]))
+    for key, hour in hours.items():
+        hour["distinct_input_sets"] = len(inputs[key])
+        hour["repeated_samples"] = hour["available"] - len(inputs[key])
     return [hours[key] for key in sorted(hours)]
 
 

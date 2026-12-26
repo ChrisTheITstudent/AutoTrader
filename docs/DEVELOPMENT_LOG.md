@@ -1315,7 +1315,10 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   identifiers and clocks across segments, validate trade timestamps in
   exchange order and reject overlapping trade ranges. A later receipt
   can fill a gap only from the first subsequent sample.
-- Local Ruff, mypy on 108 source files and 86 focused tests with asyncio
+- Two regression tests cover the difference between sampling one
+  trade repeatedly and observing different trades at equal prices.
+  Hourly coverage now reports distinct input sets and repeats.
+- Local Ruff, mypy on 108 source files and 88 focused tests with asyncio
   debugging and warnings as errors passed. The [worked example](milestones/M5.md#worked-example)
   reproduced 144 rows in independent processes with sockets blocked.
   A separate synthetic hour reopened four segments, a saved registry

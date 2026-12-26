@@ -221,11 +221,13 @@ def test_hourly_counts_separate_inactive_samples_and_missing_inputs(market):
     assert first == {
         "hour_start_ms": START - 3_600_000, "first_sample_ms": START - 3,
         "last_sample_ms": START - 1, "symbol": "BTCUSDT", "key": "last_price", "version": 1,
+        "distinct_input_sets": 0, "repeated_samples": 0,
         "inactive": {"discovered": 1}, "observing": 2, "available": 0, "withheld": {"missing": 2},
     }
     assert second == {
         "hour_start_ms": START, "first_sample_ms": START, "last_sample_ms": START + 1002,
         "symbol": "BTCUSDT", "key": "last_price", "version": 1, "inactive": {"retired": 2},
+        "distinct_input_sets": 2, "repeated_samples": 0,
         "observing": 5, "available": 2, "withheld": {"missing": 3},
     }
     shorter = evaluate(args, times[:4], source="synthetic", registry=reg)
@@ -248,3 +250,23 @@ def test_hourly_counts_reconcile_by_symbol_and_formula():
         assert hour["available"] == sum(r["value"] is not None for r in samples)
         assert hour["withheld"] == Counter(r["reason"] for r in samples if r["reason"])
         assert hour["inactive"] == {}
+
+
+def test_dense_sampling_does_not_create_new_evidence():
+    segments, _ = example()
+    for offsets in (range(1001, 15001, 100), (1001, 8001, 15000)):
+        report = read(segments, *offsets)
+        for hour in report["hourly_coverage"]:
+            assert hour["available"] == len(offsets)
+            assert hour["distinct_input_sets"] == 1
+            assert hour["repeated_samples"] == len(offsets) - 1
+
+
+def test_same_price_with_different_trade_ids_is_a_new_observation(market):
+    for trade in (market[0], market[2], market[3]):
+        trade["data"]["price"] = "100"
+    report = read((chunk(market),), 0, 21, 340, 341, 1000, 1001, 15600, 15601)
+    price = next(h for h in report["hourly_coverage"] if h["key"] == "last_price")
+    assert price["available"] == 6 and price["distinct_input_sets"] == 3
+    assert price["repeated_samples"] == 3
+    assert price["withheld"] == {"missing": 1, "stale": 1}

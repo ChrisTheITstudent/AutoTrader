@@ -41,9 +41,14 @@ was refused.
 is distinct from an inactive definition. The synthetic retirement test
 kept all prior samples and excluded later requests from coverage.
 
-**Next.** Engineering will check repeated source observations and sparse
-sampling before using coverage as evidence of reliability. Keep future
-outcomes separate from earlier observations. The [scope limits](M5.md#remaining-work)
+In the same interval, sampling the last price 140 times and sampling
+it three times both used one trade. The report counted 139 repeats
+and two repeats respectively. A separate test counted three trades
+at the same price as three distinct inputs.
+
+**Next.** Engineering will check how gaps and overlapping inputs affect
+measurements across windows and UTC hours. Keep future outcomes separate
+from earlier observations. The [scope limits](M5.md#remaining-work)
 remain in force. M5 stays open.
 
 ## M4 handover on 26 December
