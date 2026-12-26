@@ -1351,3 +1351,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - The [M4 comparison](milestones/M4_ACCEPTANCE.md#historical-result-and-decision)
   remains failed. No change to AUD 50 simulated capital, controls, data
   collection, execution, provider qualification or learning. M5 stays open.
+
+## 27 December 2026 - M5 sampling, outages and completeness
+
+- [Sprint 3](milestones/SPRINT.md#sprint-3-results) compares one- through
+  five-second schedules on the same synthetic BTC and ETH archives.
+  Verify each receipt, selected window, formula and unavailable reason.
+  Keep missing source IDs separate from received but unused events.
+- The [example](milestones/M5.md#sampling-and-recovery) checks two
+  retained comparison digests. A three-trade window first recovers at
+  second 63 on the one-second schedule and second 65 on the five-second
+  schedule after a 30-second outage. Neither result selects a preferred
+  cadence or implies performance on real markets.
+- An initial assertion expected 120 trades at the two-second baseline.
+  The first trade contributes only to a withheld window. After checking
+  the actual IDs, corrected the expectation and tested all three classes.
+  All 158 focused tests passed with warnings as errors and asyncio
+  debugging. Ruff, mypy on 112 files and Windows-target typing passed.
+  See the integration record for full CI, review and skipped checks.
+- No new dependencies, network collection, runtime services or order
+  paths. The AUD 50 offline simulation and all existing restrictions
+  remain in force. No historical evidence was reclassified.
