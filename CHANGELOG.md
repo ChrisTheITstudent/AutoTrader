@@ -2,6 +2,8 @@
 
 ## M5 influence registry (unreleased)
 
+- Limit [M5 acceptance](docs/milestones/M5_ACCEPTANCE.md) to the synthetic offline registry on owner-approved merge. Retain the outstanding M4 historical failure, AUD 50 simulated capital and all safety restrictions.
+
 - [Compare five sampling intervals](docs/milestones/M5.md#sampling-and-recovery) on identical synthetic streams. Reconcile every input ID and distinguish continued use of an old window from recovery on new observations.
 - [Count shared observations](docs/milestones/M5.md#counting-shared-inputs) across windows, hours and formulas. Version 2 adds five measurements and retains exact version 1 replay.
 - [Record and replay the original nine synthetic market measurements](docs/milestones/M5.md).

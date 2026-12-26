@@ -1372,3 +1372,15 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - No new dependencies, network collection, runtime services or order
   paths. The AUD 50 offline simulation and all existing restrictions
   remain in force. No historical evidence was reclassified.
+
+## 27 December 2026 - M5 acceptance review
+
+- The [decision](milestones/M5_ACCEPTANCE.md) covers the synthetic
+  offline registry only on an explicitly owner-approved merge.
+  The three sprints verified versioned measurements, shared inputs,
+  sampling frequency, outage recovery and evidence completeness.
+  Ten families remain without formulas. There is no activation or
+  profit claim. The M4 historical comparison remains failed.
+- No code, thresholds, provider changes, collection, execution,
+  learning or new permissions are part of this decision. The closing
+  PR records review, CI and the owner decision separately.
