@@ -15,7 +15,7 @@ calculation recovers after an interruption.
 | M5-10. Check recovery | Engineering | [Synthetic checks passed](#sprint-3-results) | Include a run without disruption. For each interruption, identify when new data returns and when enough fresh inputs first support a result. Record any failure to recover. |
 | M5-11. Account for inputs | Engineering | [Synthetic checks passed](#sprint-3-results) | Reconcile the known synthetic event IDs with the received, used and unused sets. Exclude withheld readings from successful use. Repeated samples cannot create new source events. |
 | M5-12. Verify the evidence | Engineering | [Synthetic checks passed](#sprint-3-results) | Reproduce the report using the original schedule, inputs and registry. Refuse altered evidence and retain both earlier replay formats. |
-| M5-13. Review the milestone | Project manager and Chris | Open | Map [M0](../requirements/M0.md#trading-and-learning) to verified capabilities and outstanding limitations. Record skipped checks. Chris retains the [closing decision](../../CONTRIBUTING.md). |
+| M5-13. Review the milestone | Project manager and Chris | [Reviewed for owner decision](M5_ACCEPTANCE.md) | Map [M0](../requirements/M0.md#trading-and-learning) to verified capabilities and outstanding limitations. Record skipped checks. Chris retains the [closing decision](../../CONTRIBUTING.md). |
 
 **Sprint improvement.** In the [earlier exercise](#verified-in-pr-86),
 the first comparison assumed a three-second interval contained the last
@@ -50,9 +50,15 @@ cannot recover. A 90-second outage leaves no returning event.
 also cover targeted interruptions, altered evidence, schedule changes,
 receipt ties and age limits. No Windows runtime or external data was used.
 
-**Review.** The project manager will reconcile this synthetic evidence
-with the M0 requirements before the owner considers a closing revision.
-The M4 historical failure remains unresolved.
+**M5-13 review.** The [acceptance review](M5_ACCEPTANCE.md)
+maps the three sprints to M0. M5 closes only on an owner-approved merge
+of that decision. No work on M6 or change of permissions follows
+automatically. The M4 historical failure remains unresolved.
+
+**Handover.** For future experiments, retain the original schedule,
+compare shared instants and state which source events were actually
+used. Keep the warm-up period and incomplete windows visible. These
+checks caught the first-trade discrepancy in the two-second trial.
 
 ## Verified in PR #86
 
