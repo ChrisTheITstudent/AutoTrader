@@ -1,8 +1,72 @@
 # AutoTrader sprint board
 
-**M5 sprint 2 | Started 26 December 2026, Brisbane | Evidence quality**
+**M5 sprint 3 | Started 27 December 2026, Brisbane | Sampling and recovery**
 
 ## Sprint goal
+
+Measure how sampling frequency changes the evidence available to the
+[offline influence registry](M5.md). Track which source events went missing,
+which arrived and which contributed to a usable measurement. Show when each
+calculation recovers after an interruption.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M5-09. Compare schedules | Engineering | [Synthetic checks passed](#sprint-3-results) | Sample the same invented streams at intervals of one to five seconds. At every common time, compare the value or reason and exact source references. |
+| M5-10. Check recovery | Engineering | [Synthetic checks passed](#sprint-3-results) | Include a run without disruption. For each interruption, identify when new data returns and when enough fresh inputs first support a result. Record any failure to recover. |
+| M5-11. Account for inputs | Engineering | [Synthetic checks passed](#sprint-3-results) | Reconcile the known synthetic event IDs with the received, used and unused sets. Exclude withheld readings from successful use. Repeated samples cannot create new source events. |
+| M5-12. Verify the evidence | Engineering | [Synthetic checks passed](#sprint-3-results) | Reproduce the report using the original schedule, inputs and registry. Refuse altered evidence and retain both earlier replay formats. |
+| M5-13. Review the milestone | Project manager and Chris | Open | Map [M0](../requirements/M0.md#trading-and-learning) to verified capabilities and outstanding limitations. Record skipped checks. Chris retains the [closing decision](../../CONTRIBUTING.md). |
+
+**Sprint improvement.** In the [earlier exercise](#verified-in-pr-86),
+the first comparison assumed a three-second interval contained the last
+three trades. An interruption broke that assumption. Use trade IDs and
+receipt times to check each rolling window, including the first sample
+after the interruption. An older reading can remain valid during a short
+gap. Count recovery from new source events separately.
+
+**Scope.** Synthetic offline work only. Keep AUD 50 simulated capital,
+all risk limits, provider rules and stop conditions. No new data collection,
+spending, activation, signal weights, live trading, real-money execution
+or autonomous learning. The [M4 historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+remains failed. A complete synthetic event list establishes coverage only
+for that particular experiment.
+
+## Sprint 3 results
+
+All 158 focused tests passed. For outage lengths of 0, 5, 14, 15, 16 and
+30 seconds, the [scheduled comparisons](M5.md#sampling-and-recovery)
+covered 46,872 measurements. Each sampled result agreed with its
+one-second counterpart. The tests reconcile absent, used, withheld-only
+and unselected event IDs. One early expectation incorrectly counted
+trade 0 as used in the uninterrupted two-second VWAP. It appears only
+in a withheld window. The regression now checks its identity directly.
+
+With an 87-second outage, exactly three trades return by the last
+sample. With 88 or 89 seconds lost, the three-trade calculation
+cannot recover. A 90-second outage leaves no returning event.
+[Source](../../backend/tests/test_influence_fixture.py),
+[audit](../../backend/tests/test_influence_audit.py) and
+[comparison tests](../../backend/tests/test_influence_sampling.py)
+also cover targeted interruptions, altered evidence, schedule changes,
+receipt ties and age limits. No Windows runtime or external data was used.
+
+**Review.** The project manager will reconcile this synthetic evidence
+with the M0 requirements before the owner considers a closing revision.
+The M4 historical failure remains unresolved.
+
+## Verified in PR #86
+
+[PR #86](https://github.com/ChrisTheITstudent/AutoTrader/pull/86)
+merged on 26 December. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/86#issuecomment-8091249256)
+matches the reviewed files to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/b7b7e9258d287922534e3f14552db4ca203a762b).
+The backend, frontend and Compose jobs passed on the
+[PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51936826997)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51937161762).
+Each run passed 1,601 backend and six frontend tests. CI covered the
+PostgreSQL server test skipped locally. The existing Starlette TestClient
+deprecation warning remained.
+
+### Sprint 2 goal
 
 Show how many source events support a synthetic measurement, even when
 several readings use the same inputs or the run crosses a UTC hour.
@@ -63,9 +127,8 @@ Ruff, type checks and 116 focused tests passed. See the
 results and skipped checks. No Windows run or historical validation.
 These exercises cannot establish predictive value or independence.
 
-**Next for engineering.** Check the same synthetic streams at several
-sampling intervals with controlled outages. Report which observations
-were missed and when results became usable after recovery. Keep M5 open.
+**Handover.** [Sprint 3](#sprint-goal) carries forward the schedule and
+outage comparisons from the supplemental exercise in PR #86.
 
 ## Verified in PR #85
 
@@ -122,7 +185,7 @@ it three times both used one trade. The report counted 139 repeats
 and two repeats respectively. A separate test counted three trades
 at the same price as three distinct inputs.
 
-**Handover.** [Sprint 2](#sprint-goal) carries the overlap check forward.
+**Handover.** [Sprint 2](#sprint-2-goal) carries the overlap check forward.
 Keep future outcomes separate from earlier observations. The
 [scope limits](M5.md#remaining-work) remain in force.
 
