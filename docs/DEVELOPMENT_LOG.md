@@ -1271,3 +1271,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   files. No further observation, change to AUD 50 simulated capital,
   thresholds or provider qualification. Live trading, real-money
   execution and autonomous learning remain disabled.
+
+## 26 December 2026 - M4 server crashes and simulated power loss
+
+- Reuse the 19 synthetic writer interruptions from #82 to test a private
+  PostgreSQL cluster. Require actual disconnection, recovery on the same
+  cluster and reconciliation before replay. Check the final database
+  offline. Never address the application database.
+- [SQLite tests](milestones/M4_ACCEPTANCE.md#simulated-loss-of-power)
+  recovered 108 interrupted writes and 36 complete controls. Check both
+  rollback and write-ahead journals. Keep durable commits intact.
+- Local Ruff and mypy passed. The backend suite passed 1,484 tests with
+  one existing TestClient warning. The server test was skipped locally
+  because PostgreSQL binaries were unavailable. CI requires that test.
+- [Review D1 through D6](milestones/M4_ACCEPTANCE.md). Keep historical
+  evidence and its failure unchanged. No private inputs, collection,
+  activation or changes to capital, thresholds or provider selection.
+  M4 stays open pending the separate owner decision.

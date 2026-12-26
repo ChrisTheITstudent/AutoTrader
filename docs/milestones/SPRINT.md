@@ -23,8 +23,8 @@ autonomous learning, provider changes or new spending are authorised.
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Keep historical validation separate. |
 | 4 | M4-04. Engineering | [Synthetic version 2 replay verified](#verified-in-pr-81). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Preserve the original result. Historical requests and fills remain untested. No new collection is authorised. |
-| 5 | M4-05. Engineering | [Transaction recovery verified](#verified-in-pr-81). [Process recovery passed locally on SQLite](#process-recovery-on-synthetic-inputs). | Check the same 19 exits on disposable PostgreSQL in CI. Compare the committed rows, checkpoints and permanent stops with uninterrupted replay. |
-| 6 | M4-06. Project manager and Chris | [Interim review](#m4-06-evidence-review-in-progress) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+| 5 | M4-05. Engineering | [Writer exits verified on both databases](#process-recovery-on-synthetic-inputs). [SQLite power-loss model passed locally](M4_ACCEPTANCE.md#simulated-loss-of-power). | Verify [server recovery](M4_ACCEPTANCE.md#postgresql-server-crashes) in CI before accepting the result. |
+| 6 | M4-06. Project manager and Chris | [Decision audit](M4_ACCEPTANCE.md) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
 
 ## Verified in PR #81
 
@@ -155,6 +155,8 @@ both tables and the initial checkpoint in one transaction. After a
 failed setup the test found no tables. After a committed setup it
 reopened the initial AUD 50 account.
 
+The [PR #82 integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/82#issuecomment-8078324246)
+confirms that disposable PostgreSQL passed the same 19 writer exits.
 The [local SQLite test](../../backend/tests/test_process_recovery.py)
 recovered after 19 abrupt writer exits. Fresh processes reopened the original
 synthetic inputs with a separately retained digest. Seven segments
@@ -170,8 +172,8 @@ first reservation failed even with their own valid digest.
 
 ## Acceptance still required
 
-- **Current priority.** Check the [process recovery cases](#process-recovery-on-synthetic-inputs)
-  against disposable PostgreSQL. Use synthetic inputs only.
+- **Current priority.** Verify [server interruptions and simulated power loss](M4_ACCEPTANCE.md#recovery-evidence)
+  on synthetic inputs. Retain the failed historical comparison.
 - **Evidence quality.** Label each result by its input source. A test
   that captures and replays synthetic inputs checks the recording path.
   Historical comparison requires matching original decisions and market
@@ -205,8 +207,9 @@ Engineering owns the open tests. Chris retains the milestone decision.
 | D5 | [Version 2](#verified-in-pr-81) retained the AUD 60.68545394 peak while BTC was unpriced. Equity of AUD 49.91422876 then triggered a permanent stop with both holdings intact. | Compare the peak and seal after restart. A later price recovery must not reopen the ledger. |
 | D6 | [Competing stops and lost replies](#verified-in-pr-74) and a [manual stop with a pending ETH reservation](#verified-in-pr-76) passed on both databases. | Check an operator stop during version 2 recovery and verify the exact reservation on reopening. |
 
-These tests cover loss of the writer process. Host power loss remains
-untested. Synthetic inputs cannot supply the missing historical
+The [recovery review](M4_ACCEPTANCE.md#recovery-evidence) separates
+writer exits, database restarts and simulated power loss. Physical
+power loss remains untested. Synthetic inputs cannot supply the missing historical
 confirmations, requests or fills.
 
 A second AI review checked D1 through D6 against the synthetic cases.
