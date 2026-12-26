@@ -40,6 +40,12 @@ def trades():
     )
 
 
+def full_book():
+    book = depth()
+    book["data"].update(asks=[[str(101 + i), str(i + 2)] for i in range(6)], known_ask_levels=6)
+    return book
+
+
 def test_exact_units_signs_precision_and_input_immutability():
     book, tape = (depth(),), trades()
     original = deepcopy((book, tape))
@@ -60,6 +66,84 @@ def test_exact_units_signs_precision_and_input_immutability():
         assert measure("volume_3", tape, 121) == "6"
         assert measure("flow_3", tape, 121) == "0.333333333333"
     assert (book, tape) == original
+
+
+def test_five_levels_and_trade_calculations_isolate_decimal_context():
+    book, tape = (full_book(),), trades()
+    for entry, price in zip(tape, ("7", "10", "2"), strict=True):
+        entry["data"]["price"] = price
+    original = deepcopy((book, tape))
+    for event in book + tape:
+        event_key(event, {"symbol": event["data"]["symbol"], "start_ms": 0, "end_ms": 200})
+    with localcontext() as hostile:
+        hostile.prec = 3
+        hostile.rounding = ROUND_UP
+        hostile.traps[Inexact] = True
+        # Bid size 15, ask size 20. Ignore the sixth level on both sides.
+        assert measure("ask_depth_5", book, 121) == "20"
+        assert measure("depth_imbalance_5", book, 121) == "-0.142857142857"
+        assert measure("trade_delay_ms", tape[-1:], 121) == "5"
+        # (7 + 20 + 6) / 6 and (10 - 2) * 10,000 / 7.
+        assert measure("vwap_3", tape, 121) == "5.5"
+        assert measure("range_bps_3", tape, 121) == "11428.571428571429"
+    assert (book, tape) == original
+
+
+@pytest.mark.parametrize("short,available,total", [
+    ("asks", "bid_depth_5", "15"), ("bids", "ask_depth_5", "20"),
+])
+def test_partial_book_only_blocks_required_sides(short, available, total):
+    book = full_book()
+    # The number of levels known to the source does not supply missing prices or sizes.
+    book["data"][short] = book["data"][short][:4]
+    assert measure(available, (book,), 121) == total
+    for key in ("depth_imbalance_5", "ask_depth_5" if short == "asks" else "bid_depth_5"):
+        with pytest.raises(ValueError, match="^insufficient_depth$"):
+            measure(key, (book,), 121)
+
+
+@pytest.mark.parametrize("tick", [1, 2])
+def test_vwap_at_half_tick_rounds_to_even(tick):
+    tape = trades()
+    # Equal quantity on either side of the midpoint gives 1.5 or 2.5 minimum ticks.
+    for i, entry in enumerate(tape):
+        entry["data"]["price"] = f"0.{tick + (i == 2):018d}"
+    assert measure("vwap_3", tape, 108) == "0.000000000000000002"
+
+
+def test_extreme_prices_and_sizes_keep_output_precision():
+    largest = "999999999999999999999999.999999999999999999"
+    smallest = "0.000000000000000001"
+    tape = trades()
+    for row in tape:
+        row["data"].update(price=largest, quantity=largest)
+    assert measure("vwap_3", tape, 108) == largest
+    assert measure("range_bps_3", tape, 108) == "0"
+    tape[0]["data"].update(price=smallest, quantity=smallest)
+    assert measure("range_bps_3", tape, 108) == str((10**42 - 2) * 10_000)
+    assert measure("vwap_3", tape, 108) == largest
+
+
+@pytest.mark.parametrize("key", ["vwap_3", "range_bps_3"])
+def test_three_trade_calculations_require_contiguous_eligible_window(key):
+    tape = trades()
+    with pytest.raises(ValueError, match="^invalid_window$"):
+        measure(key, tape[:2], 108)
+    with pytest.raises(ValueError, match="^invalid_clock$"):
+        measure(key, tape, 107)
+    tape[-1]["data"]["first_id"] += 1
+    with pytest.raises(ValueError, match="^trade_gap$"):
+        measure(key, tape, 108)
+
+
+def test_trade_delay_uses_original_trade_time_even_for_late_repairs():
+    repair = trades()[1]
+    repair["data"].update(event_ms=None, received_ms=110, origin="rest")
+    repair["available_ms"] = 110
+    with pytest.raises(ValueError, match="^invalid_clock$"):
+        measure("trade_delay_ms", (repair,), 110)
+    assert measure("trade_delay_ms", (repair,), 111) == "9"
+    assert measure("trade_delay_ms", (repair,), 500) == "9"
 
 
 def test_preserve_tiny_prices_and_sizes_and_canonical_zero():

@@ -2,7 +2,7 @@
 
 Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The [M4 risk engine](docs/milestones/M4.md#try-the-offline-example) has been verified with synthetic inputs. The [M4 decision](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) preserves the failed historical comparison. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
 
-The [M5 offline example](docs/milestones/M5.md#worked-example) shows how late or stale inputs affect nine measurements. It uses synthetic data and cannot place orders.
+The [M5 offline example](docs/milestones/M5.md#worked-example) shows how 14 calculations can reuse the same few trades and order books. It uses synthetic data and cannot place orders.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 

@@ -25,7 +25,7 @@ def test_reviewed_definitions_and_units_are_unambiguous():
         "market_regimes", "seasonality", "correlations", "macroeconomics", "news", "sentiment",
         "asset_events", "on_chain", "portfolio", "data_quality",
     }
-    assert len({(d.key, d.version) for d in CATALOGUE}) == len(CATALOGUE) == 9
+    assert len({(d.key, d.version) for d in CATALOGUE}) == len(CATALOGUE) == 14
     assert all(type(d.version) is int and d.version == 1 for d in CATALOGUE)
     assert {d.key: (d.family.value, d.stream, d.count, d.unit) for d in CATALOGUE} == {
         "last_price": ("price", "trade", 1, "USDT"),
@@ -37,6 +37,11 @@ def test_reviewed_definitions_and_units_are_unambiguous():
         "book_imbalance": ("order_book", "depth", 1, "ratio"),
         "bid_depth_5": ("liquidity", "depth", 1, "base_asset"),
         "book_delay_ms": ("data_quality", "depth", 1, "ms"),
+        "ask_depth_5": ("liquidity", "depth", 1, "base_asset"),
+        "depth_imbalance_5": ("order_book", "depth", 1, "ratio"),
+        "trade_delay_ms": ("data_quality", "trade", 1, "ms"),
+        "vwap_3": ("price", "trade", 3, "USDT"),
+        "range_bps_3": ("technicals", "trade", 3, "bps"),
     }
     assert set(DEFAULT.at(1)) == set(CATALOGUE)
     assert {v.stage for v in DEFAULT.at(1).values()} == {"observing"}

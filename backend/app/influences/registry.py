@@ -39,7 +39,7 @@ class Definition:
 
 # The identity covers formula, units, window, source and timing rules. Never
 # silently repoint a released version to a different calculation.
-CATALOGUE: Final = (
+_V1_CATALOGUE: Final = (
     Definition("mid_price", Family.PRICE, "depth", 1, "USDT"),
     Definition("spread_bps", Family.LIQUIDITY, "depth", 1, "bps"),
     Definition("book_imbalance", Family.BOOK, "depth", 1, "ratio"),
@@ -50,6 +50,15 @@ CATALOGUE: Final = (
     Definition("volume_3", Family.VOLUME, "trade", 3, "base_asset"),
     Definition("flow_3", Family.FLOW, "trade", 3, "ratio"),
 )
+CATALOGUE: Final = (
+    *_V1_CATALOGUE,
+    Definition("ask_depth_5", Family.LIQUIDITY, "depth", 1, "base_asset"),
+    Definition("depth_imbalance_5", Family.BOOK, "depth", 1, "ratio"),
+    Definition("trade_delay_ms", Family.QUALITY, "trade", 1, "ms"),
+    Definition("vwap_3", Family.PRICE, "trade", 3, "USDT"),
+    Definition("range_bps_3", Family.TECHNICALS, "trade", 3, "bps"),
+)
+_FORMATS: Final = {f"autotrader.influences.registry.v{n}": n for n in (1, 2)}
 MAX_AGE_MS: Final = 15_000
 SYMBOLS: Final = ("BTCUSDT", "ETHUSDT")
 MAX_TIME: Final = 4_102_444_800_000
@@ -81,9 +90,16 @@ class Registry:
     """An immutable history. Changes take effect at the specified experiment time."""
 
     history: tuple[Change, ...] = ()
+    format_version: int = 2
+
+    @property
+    def catalogue(self) -> tuple[Definition, ...]:
+        return _V1_CATALOGUE if self.format_version == 1 else CATALOGUE
 
     def __post_init__(self) -> None:
-        if type(self.history) is not tuple or len(self.history) > 3 * len(CATALOGUE):
+        if type(self.format_version) is not int or self.format_version not in (1, 2):
+            raise ValueError("unknown influence registry format")
+        if type(self.history) is not tuple or len(self.history) > 3 * len(self.catalogue):
             raise ValueError("invalid influence history")
         last: dict[Definition, Change] = {}
         previous = -1
@@ -91,6 +107,8 @@ class Registry:
             if type(change) is not Change:
                 raise ValueError("invalid influence change")
             spec = definition(change.key, change.version)
+            if spec not in self.catalogue:
+                raise ValueError("influence unavailable in this format")
             prior = last.get(spec)
             if (
                 type(change.at_ms) is not int or not 0 <= change.at_ms <= MAX_TIME
@@ -114,7 +132,7 @@ class Registry:
             last[spec] = change
 
     def append(self, change: Change) -> "Registry":
-        return Registry((*self.history, change))
+        return Registry((*self.history, change), self.format_version)
 
     def at(self, at_ms: int) -> dict[Definition, Change]:
         if type(at_ms) is not int or not 0 <= at_ms <= MAX_TIME:
@@ -125,9 +143,10 @@ class Registry:
 
     def export(self) -> bytes:
         return encode({
-            "format": "autotrader.influences.registry.v1", "source": "synthetic",
+            "format": f"autotrader.influences.registry.v{self.format_version}",
+            "source": "synthetic",
             "symbols": SYMBOLS, "families": tuple(Family), "max_age_ms": MAX_AGE_MS,
-            "cutoff": "strictly_before", "catalogue": [asdict(d) for d in CATALOGUE],
+            "cutoff": "strictly_before", "catalogue": [asdict(d) for d in self.catalogue],
             "history": [asdict(c) for c in self.history],
         })
 
@@ -137,7 +156,8 @@ class Registry:
         check_digest(raw, expected_sha256, 64 * 1024)
         try:
             data = json.loads(raw)
-            registry = cls(tuple(Change(**row) for row in data["history"]))
+            version = _FORMATS[data["format"]]
+            registry = cls(tuple(Change(**row) for row in data["history"]), version)
             if registry.export() != raw:
                 raise ValueError
             return registry
@@ -153,11 +173,17 @@ def check_digest(raw: bytes, expected: str, limit: int) -> None:
         raise ValueError("influence evidence mismatch")
 
 
-# Simulation milliseconds 0 and 1 initialise a fixed, observational baseline.
-DEFAULT: Final = Registry(tuple(
-    Change(item.key, item.version, at_ms, stage, reason)
-    for at_ms, stage, reason in (
-        (0, "discovered", "reviewed_formula"), (1, "observing", "synthetic_trial")
-    )
-    for item in CATALOGUE
-))
+def _baseline(version: int) -> Registry:
+    # Simulation milliseconds 0 and 1 initialise a fixed, observational baseline.
+    catalogue = Registry(format_version=version).catalogue
+    return Registry(tuple(
+        Change(item.key, item.version, at_ms, stage, reason)
+        for at_ms, stage, reason in (
+            (0, "discovered", "reviewed_formula"), (1, "observing", "synthetic_trial")
+        )
+        for item in catalogue
+    ), version)
+
+
+V1: Final = _baseline(1)
+DEFAULT: Final = _baseline(2)

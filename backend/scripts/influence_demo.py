@@ -54,13 +54,26 @@ def main() -> None:
     pin = hashlib.sha256(report).hexdigest()
     # Recreate both archives independently before checking the original report.
     verify(report, pin, *example(), source="synthetic")
-    rows = json.loads(report)["rows"]
+    document = json.loads(report)
+    rows = document["rows"]
     print(json.dumps({
         "scope": "m5_synthetic_offline",
         "verified": True,
+        "format": document["format"],
         "report_sha256": pin,
         "measurements": len(rows),
         "available": sum(r["value"] is not None for r in rows),
+        "source_usage": document["source_usage"],
+        "return_bps_evidence": {
+            entry["symbol"]: entry["evidence"] for entry in document["coverage"]
+            if entry["key"] == "return_bps"
+        },
+        "at_1001_ms": {
+            s: {
+                r["key"]: r["value"] for r in rows
+                if r["symbol"] == s and r["at_ms"] == START + 1001
+            } for s in SYMBOLS
+        },
         "third_trade_received_offset_ms": 1000,
         "last_price_usdt": {
             s: [

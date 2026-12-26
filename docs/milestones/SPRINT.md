@@ -1,8 +1,83 @@
 # AutoTrader sprint board
 
-**M5 sprint 1 | Started 26 December 2026, Brisbane | Offline influence registry**
+**M5 sprint 2 | Started 26 December 2026, Brisbane | Evidence quality**
 
 ## Sprint goal
+
+Show how many source events support a synthetic measurement, even when
+several readings use the same inputs or the run crosses a UTC hour.
+Extend the [influence registry](M5.md) while retaining the ability to
+reproduce the original sprint 1 evidence.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M5-05. Count repeated and overlapping inputs | Engineering | [Overlap tested](#sprint-2-evidence) | Reconcile distinct windows, repeats and shared events per symbol, formula and version across hours. Count events used by multiple formulas per symbol and stream. Exclude inactive and withheld readings. |
+| M5-06. Extend the calculations | Engineering | [Values checked](#sprint-2-evidence) | Check units and hand-computed values for the five additions below. Withhold a value when required inputs are missing, late or stale. |
+| M5-07. Preserve replay | Engineering | [Both formats tested](#sprint-2-evidence) | Reproduce the original version 1 example byte for byte. Check that altered inputs, formulas or evidence cannot verify as the original. |
+| M5-08. Review evidence | Project manager | [Local review recorded](#sprint-2-evidence) | Map results to the sprint goal. Record test coverage, failures, skipped checks and remaining limitations. |
+
+The registry now covers 14 calculations across seven families. The five additions
+measure the quantity on offer at the five best ask levels (`ask_depth_5`),
+the imbalance between the five best levels on each side (`depth_imbalance_5`),
+trade receipt delay (`trade_delay_ms`), volume-weighted price (`vwap_3`)
+and the price range in basis points (`range_bps_3`). The last two use
+the three most recent available trades in exchange order.
+
+**Sprint improvement.** Turn the [sprint 1 overlap experiment](#verified-in-pr-85)
+into a regression test. Check the identities behind each count. Seven
+readings using trades (1, 2, 3) and (2, 3, 4) represent two different
+windows, four trades and two shared trades. Adding the hourly counts
+would count one window twice. Separate windows may still be dependent.
+
+**Scope.** Synthetic offline work only. Retain AUD 50 simulated capital,
+all safety thresholds and provider checks. The [failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+stays unresolved. No collection, new costs, signal weights, activation, live
+trading, real-money execution or autonomous learning. M5 remains open.
+Chris retains milestone closure.
+
+## Sprint 2 evidence
+
+The [overlap tests](../../backend/tests/test_influence_overlap.py)
+reproduce the delayed repair and the hour boundary above. The
+[worked example](M5.md#worked-example) uses six trades and two order
+books for 130 available measurements across 14 formulas. The
+[version checks](../../backend/tests/test_influence_versions.py)
+reproduced the original example, a custom retirement and the largest
+two-symbol version 1 schedule with the original digests.
+
+In a separate one-hour exercise, four temporary archives contained
+50,000 invented BTC and ETH trades. The run crossed a UTC hour and
+ended with a data outage. At 720 times per symbol, the report contained
+7,556 values, 10,094 missing inputs and 2,510 stale readings. No order
+books were supplied. Reopening the four archives, registry and report
+reproduced all 20,160 rows and 56 hourly summaries.
+
+For each symbol, the three-trade volume calculation had 539 usable
+readings and 538 different windows. These used 1,547 trades. Of those,
+49 appeared in multiple windows. One window spanned two hours. A
+separate calculation using the original trade schedule confirmed
+the counts for one-, two- and three-trade calculations.
+
+Ruff, type checks and 116 focused tests passed. See the
+[development log](../DEVELOPMENT_LOG.md) and the PR for full-suite
+results and skipped checks. No Windows run or historical validation.
+These exercises cannot establish predictive value or independence.
+
+**Next for engineering.** Check the same synthetic streams at several
+sampling intervals with controlled outages. Report which observations
+were missed and when results became usable after recovery. Keep M5 open.
+
+## Verified in PR #85
+
+[PR #85](https://github.com/ChrisTheITstudent/AutoTrader/pull/85)
+merged on 26 December. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/85#issuecomment-8083281519)
+matches the reviewed files to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/58dd6b81172a1001f416c339840ad636e04a2d85).
+The backend, frontend and Compose jobs passed on the
+[PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51888359416)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51888759681).
+The local run skipped the PostgreSQL server test. CI covered 19 server crashes.
+
+### Sprint 1 goal
 
 Reproduce a measurement from the synthetic inputs available at a chosen
 time. The [influence registry](M5.md) must identify the calculation,
@@ -14,7 +89,7 @@ change an earlier result.
 | M5-01. Define influences | Engineering | [Synthetic checks passed](M5.md#definitions-and-stages) | Identify each definition by name and version. Check units, required inputs and lifecycle stage. Reject duplicate identities and invalid definitions. |
 | M5-02. Evaluate at a chosen time | Engineering | [Example verified](M5.md#worked-example) | Check the expected result by hand. Withhold values when observations are missing or stale. A delayed observation stays unavailable until receipt, even if the market event occurred earlier. |
 | M5-03. Verify replay | Engineering | [Local replay passed](M5.md#timing-and-evidence) | Reproduce the values, input identities and reasons for unavailable results. Check that changing a version or input cannot pass as the original replay. |
-| M5-04. Review evidence | Project manager and Chris | Open | Match tests to the [M0 requirements](../requirements/M0.md#trading-and-learning). List gaps and skipped checks. Chris retains milestone closure. |
+| M5-04. Review evidence | Project manager | [Sprint review recorded](https://github.com/ChrisTheITstudent/AutoTrader/pull/85#issuecomment-8083281519) | Mapped tests to the [M0 requirements](../requirements/M0.md#trading-and-learning). Identified overlapping inputs across hours as the next evidence gap. |
 
 **Sprint improvement from M4.** For each timing rule, record what is
 available one millisecond before the boundary, at it and one millisecond
@@ -28,7 +103,8 @@ limits. A reproducible result gives no evidence of profitability.
 
 ## M5 synthetic results on 26 December
 
-The BTC and ETH example reproduced 86 values and 58 withheld readings.
+The [version 1 BTC and ETH example](https://github.com/ChrisTheITstudent/AutoTrader/blob/58dd6b81172a1001f416c339840ad636e04a2d85/docs/milestones/M5.md#worked-example)
+reproduced 86 values and 58 withheld readings.
 A separate one-hour test used 50,000 invented trades in four archive
 segments and no books. At 720 sample times per symbol, it returned 5,752
 trade measurements. It withheld all 7,200 book measurements plus eight
@@ -46,10 +122,9 @@ it three times both used one trade. The report counted 139 repeats
 and two repeats respectively. A separate test counted three trades
 at the same price as three distinct inputs.
 
-**Next.** Engineering will check how gaps and overlapping inputs affect
-measurements across windows and UTC hours. Keep future outcomes separate
-from earlier observations. The [scope limits](M5.md#remaining-work)
-remain in force. M5 stays open.
+**Handover.** [Sprint 2](#sprint-goal) carries the overlap check forward.
+Keep future outcomes separate from earlier observations. The
+[scope limits](M5.md#remaining-work) remain in force.
 
 ## M4 handover on 26 December
 

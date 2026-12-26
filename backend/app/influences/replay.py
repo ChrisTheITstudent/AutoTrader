@@ -9,7 +9,6 @@ from typing import Any
 
 from app.influences.metrics import measure
 from app.influences.registry import (
-    CATALOGUE,
     DEFAULT,
     MAX_AGE_MS,
     MAX_TIME,
@@ -18,6 +17,7 @@ from app.influences.registry import (
     Definition,
     Registry,
     check_digest,
+    definition,
     encode,
 )
 from app.market_data import archive
@@ -28,11 +28,12 @@ HOUR_MS = 3_600_000
 MAX_SEGMENTS = 64
 MAX_ROWS = 25_000
 MAX_REPORT = 32 * 1024 * 1024
-_FORMAT = "autotrader.influences.report.v1"
 _ID = {"depth": "update_id", "trade": "trade_id"}
 
 
-def _group(segments: tuple[bytes, ...], times: tuple[int, ...]) -> dict[str, list[bytes]]:
+def _group(
+    segments: tuple[bytes, ...], times: tuple[int, ...], catalogue_size: int,
+) -> dict[str, list[bytes]]:
     if (
         type(segments) is not tuple or not 0 < len(segments) <= MAX_SEGMENTS
         or any(type(s) is not bytes for s in segments)
@@ -40,7 +41,7 @@ def _group(segments: tuple[bytes, ...], times: tuple[int, ...]) -> dict[str, lis
     ):
         raise ValueError("invalid influence archives")
     if (
-        type(times) is not tuple or not 0 < len(times) <= MAX_ROWS // len(CATALOGUE)
+        type(times) is not tuple or not 0 < len(times) <= MAX_ROWS // catalogue_size
         or any(type(t) is not int or not 0 <= t <= MAX_TIME for t in times)
         or any(t >= u for t, u in zip(times, times[1:], strict=False))
     ):
@@ -60,7 +61,7 @@ def _group(segments: tuple[bytes, ...], times: tuple[int, ...]) -> dict[str, lis
             raise ValueError("non-contiguous influence inputs")
         windows[symbol] = first, end
         grouped.setdefault(symbol, []).append(raw)
-    if len(set(windows.values())) != 1 or len(grouped) * len(times) * len(CATALOGUE) > MAX_ROWS:
+    if len(set(windows.values())) != 1 or len(grouped) * len(times) * catalogue_size > MAX_ROWS:
         raise ValueError("incompatible influence windows")
     start, end = next(iter(windows.values()))
     if not start <= times[0] <= times[-1] < end:
@@ -157,6 +158,10 @@ def _sample(
         pass
 
 
+def _inputs(row: Row) -> tuple[str, ...]:
+    return tuple(ref["sha256"] for ref in row["refs"])
+
+
 def _hourly(rows: list[Row]) -> list[Row]:
     """Count requested samples only. Inactive stages are outside observed coverage."""
     hours: dict[tuple[int, str, str, int], Row] = {}
@@ -184,11 +189,66 @@ def _hourly(rows: list[Row]) -> list[Row]:
             hour["available"] += 1
             # Two equal prices can come from different trades. Count evidence,
             # not distinct output values or the number of calls to the sampler.
-            inputs[key].add(tuple(ref["sha256"] for ref in row["refs"]))
+            inputs[key].add(_inputs(row))
     for key, hour in hours.items():
         hour["distinct_input_sets"] = len(inputs[key])
         hour["repeated_samples"] = hour["available"] - len(inputs[key])
     return [hours[key] for key in sorted(hours)]
+
+
+def _evidence(samples: list[Row]) -> tuple[dict[str, int], set[str]]:
+    """Count overlap between distinct windows once, regardless of sampling frequency."""
+    hours: dict[tuple[str, ...], set[int]] = {}
+    available = 0
+    for row in samples:
+        if row["value"] is not None:
+            available += 1
+            hours.setdefault(_inputs(row), set()).add(row["at_ms"] // HOUR_MS)
+
+    # Count membership in windows, not individual readings. This also counts
+    # an earlier window that shares inputs only with a later one.
+    uses = Counter(event for window in hours for event in window)
+    return {
+        "available": available,
+        "distinct_input_sets": len(hours),
+        "repeated_samples": available - len(hours),
+        "distinct_events": len(uses),
+        "shared_events": sum(n > 1 for n in uses.values()),
+        "overlapping_input_sets": sum(any(uses[e] > 1 for e in window) for window in hours),
+        "cross_hour_input_sets": sum(len(buckets) > 1 for buckets in hours.values()),
+    }, set(uses)
+
+
+def _summaries(rows: list[Row], version: int) -> Row:
+    """Whole-run information is never available to an individual measurement."""
+    groups: dict[tuple[str, str, int], list[Row]] = {}
+    for row in rows:
+        key = row["symbol"], row["key"], row["version"]
+        groups.setdefault(key, []).append(row)
+    coverage: list[Row] = []
+    usage: dict[tuple[str, str], Counter[str]] = {}
+    for (symbol, name, revision), samples in sorted(groups.items()):
+        entry: Row = {
+            "symbol": symbol, "key": name, "version": revision,
+            "counts": Counter(r["reason"] or "available" for r in samples),
+        }
+        if version == 2:
+            entry["evidence"], events = _evidence(samples)
+            if events:
+                stream = definition(name, revision).stream
+                # One vote per formula version, even if an event occurs in many windows.
+                usage.setdefault((symbol, stream), Counter()).update(events)
+        coverage.append(entry)
+    result: Row = {"coverage": coverage, "hourly_coverage": _hourly(rows)}
+    if version == 2:
+        result["source_usage"] = [
+            {
+                "symbol": symbol, "stream": stream, "distinct_events": len(counts),
+                "multi_formula_events": sum(n > 1 for n in counts.values()),
+            }
+            for (symbol, stream), counts in sorted(usage.items())
+        ]
+    return result
 
 
 def evaluate(
@@ -198,26 +258,18 @@ def evaluate(
     """Use only explicitly declared synthetic inputs. No permissions or weights are produced."""
     if type(source) is not str or source != "synthetic" or type(registry) is not Registry:
         raise ValueError("expected synthetic influence replay")
-    grouped = _group(segments, times)
+    grouped = _group(segments, times, len(registry.catalogue))
     rows: list[Row] = []
-    coverage: list[Row] = []
     for symbol in sorted(grouped):
-        counts: dict[tuple[str, int], Counter[str]] = {}
-        for row in _sample(symbol, grouped[symbol], times, registry):
-            rows.append(row)
-            key = row["key"], row["version"]
-            counts.setdefault(key, Counter())[row["reason"] or "available"] += 1
-        for (name, version), totals in sorted(counts.items()):
-            coverage.append({
-                "key": name, "version": version, "symbol": symbol, "counts": totals,
-            })
+        rows.extend(_sample(symbol, grouped[symbol], times, registry))
     if not rows:
         raise ValueError("no registered influences at requested times")
     report = encode({
-        "format": _FORMAT, "source": source, "market_source": SOURCE,
+        "format": f"autotrader.influences.report.v{registry.format_version}",
+        "source": source, "market_source": SOURCE,
         "registry": json.loads(registry.export()), "times": times,
         "archives": [hashlib.sha256(s).hexdigest() for s in segments],
-        "coverage": coverage, "hourly_coverage": _hourly(rows), "rows": rows,
+        "rows": rows, **_summaries(rows, registry.format_version),
     })
     if len(report) > MAX_REPORT:
         raise ValueError("influence report too large")
