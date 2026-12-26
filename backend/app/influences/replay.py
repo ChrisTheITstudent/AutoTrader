@@ -24,6 +24,7 @@ from app.market_data import archive
 from app.market_data.models import SOURCE
 
 Row = dict[str, Any]
+HOUR_MS = 3_600_000
 MAX_SEGMENTS = 64
 MAX_ROWS = 25_000
 MAX_REPORT = 32 * 1024 * 1024
@@ -156,6 +157,32 @@ def _sample(
         pass
 
 
+def _hourly(rows: list[Row]) -> list[Row]:
+    """Count requested samples only. Inactive stages are outside observed coverage."""
+    hours: dict[tuple[int, str, str, int], Row] = {}
+    for row in rows:
+        t = row["at_ms"]
+        start = t - t % HOUR_MS
+        key = start, row["symbol"], row["key"], row["version"]
+        if key not in hours:
+            hours[key] = {
+                "hour_start_ms": start, "symbol": row["symbol"], "key": row["key"],
+                "version": row["version"], "first_sample_ms": t, "observing": 0,
+                "available": 0, "withheld": Counter(), "inactive": Counter(),
+            }
+        hour = hours[key]
+        hour["last_sample_ms"] = t
+        if row["stage"] != "observing":
+            hour["inactive"][row["stage"]] += 1
+            continue
+        hour["observing"] += 1
+        if row["value"] is None:
+            hour["withheld"][row["reason"]] += 1
+        else:
+            hour["available"] += 1
+    return [hours[key] for key in sorted(hours)]
+
+
 def evaluate(
     segments: tuple[bytes, ...], times: tuple[int, ...], *, source: str,
     registry: Registry = DEFAULT,
@@ -182,7 +209,7 @@ def evaluate(
         "format": _FORMAT, "source": source, "market_source": SOURCE,
         "registry": json.loads(registry.export()), "times": times,
         "archives": [hashlib.sha256(s).hexdigest() for s in segments],
-        "coverage": coverage, "rows": rows,
+        "coverage": coverage, "hourly_coverage": _hourly(rows), "rows": rows,
     })
     if len(report) > MAX_REPORT:
         raise ValueError("influence report too large")

@@ -203,3 +203,48 @@ def test_future_retirement_cannot_be_substituted_in_original_report():
     )
     with pytest.raises(ValueError, match="replay mismatch"):
         verify(raw, digest(raw), *args, source="synthetic", registry=later)
+
+
+def test_hourly_counts_separate_inactive_samples_and_missing_inputs(market):
+    from app.influences import Registry
+
+    # START is an exact UTC hour. Move the archive boundary back by 100 ms.
+    args = (chunk(market, start=-100),)
+    reg = Registry((
+        Change("last_price", 1, START - 10, "discovered", "reviewed_formula"),
+        Change("last_price", 1, START - 2, "observing", "synthetic_trial"),
+        Change("last_price", 1, START + 1001, "retired", "quality_issue"),
+    ))
+    times = tuple(START + x for x in (-50, -3, -2, -1, 0, 1, 20, 21, 1000, 1001, 1002))
+    report = evaluate(args, times, source="synthetic", registry=reg)
+    first, second = json.loads(report)["hourly_coverage"]
+    assert first == {
+        "hour_start_ms": START - 3_600_000, "first_sample_ms": START - 3,
+        "last_sample_ms": START - 1, "symbol": "BTCUSDT", "key": "last_price", "version": 1,
+        "inactive": {"discovered": 1}, "observing": 2, "available": 0, "withheld": {"missing": 2},
+    }
+    assert second == {
+        "hour_start_ms": START, "first_sample_ms": START, "last_sample_ms": START + 1002,
+        "symbol": "BTCUSDT", "key": "last_price", "version": 1, "inactive": {"retired": 2},
+        "observing": 5, "available": 2, "withheld": {"missing": 3},
+    }
+    shorter = evaluate(args, times[:4], source="synthetic", registry=reg)
+    assert json.loads(shorter)["hourly_coverage"] == [first]
+    edited = json.loads(report)
+    edited["hourly_coverage"][1]["available"] += 1
+    changed = encode(edited)
+    with pytest.raises(ValueError, match="replay mismatch"):
+        verify(changed, digest(changed), args, times, source="synthetic", registry=reg)
+
+
+def test_hourly_counts_reconcile_by_symbol_and_formula():
+    report = json.loads(evaluate(*example(), source="synthetic"))
+    assert len(report["hourly_coverage"]) == 18
+    for hour in report["hourly_coverage"]:
+        samples = [
+            r for r in report["rows"] if (r["symbol"], r["key"]) == (hour["symbol"], hour["key"])
+        ]
+        assert hour["observing"] == len(samples) == 8
+        assert hour["available"] == sum(r["value"] is not None for r in samples)
+        assert hour["withheld"] == Counter(r["reason"] for r in samples if r["reason"])
+        assert hour["inactive"] == {}
