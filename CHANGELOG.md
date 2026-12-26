@@ -3,6 +3,7 @@
 ## M7 trading strategies and benchmarks (unreleased)
 
 - [Compare two fixed rules with three benchmarks](docs/milestones/M7.md) under baseline and increased costs. Preserve earlier decisions, separate hypothetical trades from posted outcomes and block incomplete comparisons.
+- [Limit M7 acceptance](docs/milestones/M7_ACCEPTANCE.md) to synthetic offline comparisons on owner-approved merge. Both rules lost money overall in both cost cases. Preserve AUD 50, the failed M4 historical comparison and all safety controls.
 
 ## M6 backtesting engine (unreleased)
 
