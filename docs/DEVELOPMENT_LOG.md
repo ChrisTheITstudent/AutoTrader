@@ -1288,3 +1288,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   evidence and its failure unchanged. No private inputs, collection,
   activation or changes to capital, thresholds or provider selection.
   M4 stays open pending the separate owner decision.
+
+## 26 December 2026 - M4 offline acceptance review
+
+- [PR #83](milestones/M4_ACCEPTANCE.md#recovery-evidence) passed backend,
+  frontend and Compose checks on the reviewed revision and merged main.
+  The PostgreSQL 18 test confirmed all 19 server recoveries. SQLite
+  recovered all 108 interrupted writes and 36 committed controls.
+- [M4-06](milestones/SPRINT.md#m4-06-evidence-review) maps D1 through D6
+  to the evidence. Only explicit owner approval and merge of the
+  [offline decision](milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator)
+  close this scope. The original historical comparison failed. No
+  historical request or fill is accepted. Existing restrictions remain.
+  M5 has not started.

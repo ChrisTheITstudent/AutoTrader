@@ -1,11 +1,38 @@
 # M4 offline risk review
 
-**Open on 26 December 2026.** This review covers one simulated AUD 50
-account shared by BTCUSDT and ETHUSDT. Chris approved [D1 through D6](M4.md#approved-behaviour)
-and [version 2 evidence](M4.md#approved-offline-evidence-format) for offline
-simulation. All safety thresholds and provider rules remain in force.
-Live trading, real-money execution and autonomous learning stay disabled.
-No further public market data collection is authorised.
+## M4 decision for the offline simulator
+
+**M4 closes for synthetic offline simulation only upon owner-approved
+merge of this decision.** Until then the milestone stays open. The
+[development protocol](../../CONTRIBUTING.md) requires explicit approval
+of the reviewed closing revision. The review and integration record on
+the closing pull request identify that revision and the unchanged base.
+
+The decision covers one simulated AUD 50 account for BTCUSDT and
+ETHUSDT. D1 through D6, existing provider checks, every safety limit
+and the original stop and recovery rules remain in force. The maximum
+exposure is the lowest of AUD 25, available cash after purchase and
+half the lower of verified current and projected equity. The estimated
+loss limit remains 0.5%, daily suspension 2% and the peak-loss stop 10%.
+
+**Historical validation remains outstanding.** Approval defers the need
+for a matched historical run for this narrow closure only. It does not
+pass the failed comparison, replace missing observations or establish
+historical fitness, reliability, profitability or readiness to trade.
+Keep any claim based on historical requests or fills blocked until the
+original decisions, archives, request plan, venue rules and settlement
+records support strict verification. Preserve all failed evidence.
+No new collection, reconstruction of missing inputs or adjustment of
+historical timestamps is authorised.
+
+This decision grants no permission for public data collection, additional
+spending, broker connections, live trading, real-money execution,
+autonomous learning or an automatic restart after a critical stop.
+M5 has not started.
+
+Chris approved [D1 through D6](M4.md#approved-behaviour) and
+[version 2 evidence](M4.md#approved-offline-evidence-format) for offline
+simulation. The following results apply only to that design.
 
 ## Synthetic results through PR #82
 
@@ -33,6 +60,16 @@ recorded vetoes even when the same sample had a conflicting receipt.
 
 ## Recovery evidence
 
+The [PR #83 review](https://github.com/ChrisTheITstudent/AutoTrader/pull/83#pullrequestreview-6511181661)
+covered `4ad9ad063d8937d556c01836b9a4e15a34818b3c` against
+`2ea2b72f87eab27f7438dabb897195b8ec9ad18a`. The [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/0d264fe581802fca48d3ae231e1a9f653debfe45)
+retained the exact reviewed tree. [PR CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51869425325)
+and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51869841620)
+passed all three jobs. Each run passed 1,485 backend tests with one
+existing TestClient warning and six frontend tests. See the
+[integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/83#issuecomment-8080011464)
+for verification of the merged files.
+
 In [the writer tests](M4.md#automated-recovery-tests), SQLite and disposable
 PostgreSQL each recovered from 19 abrupt client exits. The tests compared
 committed rows and checkpoints with uninterrupted replay. The partial
@@ -42,6 +79,11 @@ These results cover writer failure. Two further tests cover failures
 below the client process.
 
 ### PostgreSQL server crashes
+
+PostgreSQL 18 recovered after all 19 immediate shutdowns in CI. The
+checksum scan passed. The separate PostgreSQL 17 Compose run tested
+client exits only. The server test did not run on the local workstation
+because the required binaries were unavailable.
 
 The [server test](../../backend/tests/test_risk_server_crash.py) creates
 its own disposable database cluster. A local Unix socket is its only
@@ -78,8 +120,9 @@ before any pending purchase can settle.
 
 Each mode covers 13 commits through the peak-loss stop, four through
 a partial purchase and a shared conversion quote, and one manual stop.
-The 144 local checks passed. The model preserves previously durable
-bytes. It does not cut physical power, simulate arbitrary device failures
+All 108 interrupted cases and 36 completed controls passed locally and
+in CI. The model preserves previously durable bytes. It does not cut
+physical power, simulate arbitrary device failures
 or prove that a storage controller honours a flush. PostgreSQL server
 interruptions leave the host operating system running.
 
@@ -94,14 +137,15 @@ historical requests and fills remain untested. Keep the original private
 files and failed result. Neither the [M3 summary](M4.md#why-the-earlier-windows-hour-cannot-be-reused)
 nor an invented confirmation sequence can supply the missing evidence.
 
-- **Engineering** owns recovery verification. Record server and simulated
-  power-loss outcomes against the exact revision and identify what each
-  fault could discard. Keep historical validation separate.
+- **Engineering** retains the historical gap. Keep claims about real
+  requests and fills blocked. If original evidence ever becomes available,
+  a separately authorised review must preserve the original failed run
+  and assess any new result independently.
 - **Project manager** tracks the evidence and unresolved criteria on
   the [sprint board](SPRINT.md). In the next sprint, pair every recovery
   claim with the last confirmed transaction and the first transaction
   whose outcome is uncertain.
-- **Chris** retains the decision on any deferral of historical validation
-  and explicit approval of a milestone-closing PR under the
-  [development protocol](../../CONTRIBUTING.md). Synthetic success alone
-  does not change the historical result or close M4.
+- **Chris** controls [milestone closure](#m4-decision-for-the-offline-simulator).
+  This decision defers historical validation only if explicitly approved.
+  Any new collection, broader acceptance or change of controls needs
+  separate authorisation.

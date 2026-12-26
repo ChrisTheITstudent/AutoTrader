@@ -13,7 +13,9 @@ as documented in [PR #71](https://github.com/ChrisTheITstudent/AutoTrader/pull/7
 at `362469b99f73758c27bcc5cca38537f8d80d4863` and
 [merged on main](https://github.com/ChrisTheITstudent/AutoTrader/commit/5a17cf726dd41aaeef4e1683c3a9b273675f2025).
 Chris also approved the [offline evidence format](M4.md#approved-offline-evidence-format)
-from [PR #80](#verified-in-pr-80) on 26 December. M4 remains open.
+from [PR #80](#verified-in-pr-80) on 26 December. The [closing decision](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator)
+takes effect only on owner-approved merge. It covers synthetic offline
+simulation. M4-04 retains its failed historical result.
 No further public data collection, live or real-money execution,
 autonomous learning, provider changes or new spending are authorised.
 
@@ -23,8 +25,18 @@ autonomous learning, provider changes or new spending are authorised.
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Keep historical validation separate. |
 | 4 | M4-04. Engineering | [Synthetic version 2 replay verified](#verified-in-pr-81). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Preserve the original result. Historical requests and fills remain untested. No new collection is authorised. |
-| 5 | M4-05. Engineering | [Writer exits verified on both databases](#process-recovery-on-synthetic-inputs). [SQLite power-loss model passed locally](M4_ACCEPTANCE.md#simulated-loss-of-power). | Verify [server recovery](M4_ACCEPTANCE.md#postgresql-server-crashes) in CI before accepting the result. |
-| 6 | M4-06. Project manager and Chris | [Decision audit](M4_ACCEPTANCE.md) | Compare results with each approved decision. Record failed or untested cases, evidence and next action before requesting separate milestone approval. |
+| 5 | M4-05. Engineering | [Recovery verified](M4_ACCEPTANCE.md#recovery-evidence) | Recovered after client exits, server interruptions and simulated write loss. Physical power failure remains untested. |
+| 6 | M4-06. Project manager and Chris | [Evidence review complete](M4_ACCEPTANCE.md) | Explicit owner approval is required to merge the offline decision and defer the historical criterion. |
+
+## Verified in PR #83
+
+The [PR and main checks](M4_ACCEPTANCE.md#recovery-evidence) verified
+19 PostgreSQL 18 server crashes and 144 SQLite recovery cases.
+The test read each recovered checkpoint before replay. No uncommitted
+purchase became a holding and no committed fee posted twice. In the
+operator-stop case, row four retained the ETH reservation. When the
+fifth row was uncertain, recovery confirmed the stop before allowing
+any further work. The BTC holding remained intact.
 
 ## Verified in PR #81
 
@@ -170,47 +182,16 @@ first reservation failed even with their own valid digest.
 | Operator stop | 3 | The seal preserved the BTC holding and pending ETH reservation. The ETH purchase never executed. |
 | Partial purchase | 2 | BTC and ETH shared one conversion quote. Each fill posted once. Cash finished at AUD 31.96398200. |
 
-## Acceptance still required
+## M4-06 evidence review
 
-- **Current priority.** Verify [server interruptions and simulated power loss](M4_ACCEPTANCE.md#recovery-evidence)
-  on synthetic inputs. Retain the failed historical comparison.
-- **Evidence quality.** Label each result by its input source. A test
-  that captures and replays synthetic inputs checks the recording path.
-  Historical comparison requires matching original decisions and market
-  records. Neither test establishes current provider reliability. Keep
-  raw evidence private and record any gaps.
-- **Accounting.** Check BTC and ETH together, fees and shared liquidity,
-  the full reservation before any partial fill, cancellation races and
-  the worst stressed exit. A missing valuation blocks new purchases.
-- **Recovery.** Carry the full event sequence through interruption and
-  replay on SQLite and disposable PostgreSQL. Compare every decision,
-  fee, reservation, balance and stop. Verify daily suspension and the
-  peak across restarts.
-  Missing midnight evidence cannot grant a fresh budget. A permanent
-  stop must preserve holdings and reject further writes.
-- **Integration.** Retain the M3 isolation evidence above. Check that
-  each recorded loss of permission stays visible even where the same
-  sample also has a receipt or venue discrepancy. The [development log](../DEVELOPMENT_LOG.md)
-  records the checks completed in each increment.
-
-## M4-06 evidence review in progress
-
-This is an interim review of [D1 through D6](M4.md#approved-behaviour).
-Engineering owns the open tests. Chris retains the milestone decision.
-
-| Decision | Synthetic evidence | Recovery criterion |
-|---|---|---|
-| D1 | [Version 2](../../backend/tests/test_publications.py) rejects a missing request sample before opening the ledger. | [Rebuild committed entries](../../backend/tests/test_publication_integrity.py) on restart. Refuse changed evidence or a modified reservation even if the checkpoint agrees. |
-| D2 | [Shared exposure](../../backend/tests/test_risk_pricing.py) covers both positions. [Cancellation](../../backend/tests/test_risk_saved_costs.py) takes effect one millisecond before the fill. At the fill instant it is too late. | [Check shared liquidity](../../backend/tests/test_publication_cost_recovery.py) after rollback and a lost reply. Another confirmation of the same trade must not replenish the quote. |
-| D3 | [Pricing checks](../../backend/tests/test_risk_pricing.py) cover adverse moves and fee rounding. One uneconomic partial exit blocks the entire purchase. | Retain the AUD 9.16830915 reservation for 0.061 BTC after rollback. If 0.06 fills, charge once for that amount and cancel the remaining 0.001. |
-| D4 | [Midnight recovery](../../backend/tests/test_risk_boundaries_sql.py) covered a verified boundary. Version 2 kept the daily suspension across Brisbane midnight when only point samples existed. | Preserve the suspension across a process exit without granting a fresh budget. |
-| D5 | [Version 2](#verified-in-pr-81) retained the AUD 60.68545394 peak while BTC was unpriced. Equity of AUD 49.91422876 then triggered a permanent stop with both holdings intact. | Compare the peak and seal after restart. A later price recovery must not reopen the ledger. |
-| D6 | [Competing stops and lost replies](#verified-in-pr-74) and a [manual stop with a pending ETH reservation](#verified-in-pr-76) passed on both databases. | Check an operator stop during version 2 recovery and verify the exact reservation on reopening. |
-
-The [recovery review](M4_ACCEPTANCE.md#recovery-evidence) separates
-writer exits, database restarts and simulated power loss. Physical
-power loss remains untested. Synthetic inputs cannot supply the missing historical
-confirmations, requests or fills.
+The [decision table](M4_ACCEPTANCE.md#synthetic-results-through-pr-82)
+links every approved requirement to tests and expected outcomes.
+[PR #82](#process-recovery-on-synthetic-inputs) verified process exits.
+[PR #83](#verified-in-pr-83) added storage and server failures. All
+synthetic acceptance cases passed. The historical comparison still
+failed. Engineering owns the [unresolved evidence](M4_ACCEPTANCE.md#historical-result-and-decision).
+The original private files stay unchanged and collection remains off.
+M5 has not started.
 
 A second AI review checked D1 through D6 against the synthetic cases.
 It identified a missing test for a cancellation one millisecond after
