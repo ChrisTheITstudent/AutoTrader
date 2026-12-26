@@ -230,8 +230,8 @@ def _partial(db, start, saved, reference):
     assert read_ledger(db) == reference
 
 
-def compare_process_recovery(root, database=None):
-    """Compare independent processes to uninterrupted SQLite, also in Compose CI."""
+def exercise_recovery(root, writer):
+    """Apply the same 19 fault boundaries to a writer or the database server."""
     raw, _, segments = record()
     whole = _save(root / "whole", raw, segments, ORDERS, OPTIONS)
     baseline, (_, rows) = _reference(whole)
@@ -249,6 +249,16 @@ def compare_process_recovery(root, database=None):
     assert last["status"] == "filled" and last["prior_fx_consumption_usdt"] == "6.00600000"
     assert filled["state"]["account"]["cash_aud"] == "31.96398200"
 
+    with writer("drawdown", saved) as (db, start):
+        _drawdown(db, start, saved, reference, (raw, segments, whole))
+    with writer("manual", saved) as (db, start):
+        _manual(db, start, saved, reference)
+    with writer("shared", shared) as (db, start):
+        _partial(db, start, shared, partial_ledger)
+
+
+def compare_process_recovery(root, database=None):
+    """Compare independent processes to uninterrupted SQLite, also in Compose CI."""
     @contextmanager
     def writer(name, inputs):
         folder = root / name
@@ -260,11 +270,6 @@ def compare_process_recovery(root, database=None):
         finally:
             db.dispose()
 
-    with writer("drawdown", saved) as (db, start):
-        _drawdown(db, start, saved, reference, (raw, segments, whole))
-    with writer("manual", saved) as (db, start):
-        _manual(db, start, saved, reference)
-    with writer("shared", shared) as (db, start):
-        _partial(db, start, shared, partial_ledger)
+    exercise_recovery(root, writer)
     name = "postgresql" if database is not None else "sqlite"
     print(name, "process exits, split evidence, partial fill and permanent stops verified")

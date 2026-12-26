@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- [Test PostgreSQL server crashes and simulated SQLite power loss](docs/milestones/M4_ACCEPTANCE.md#recovery-evidence) with synthetic inputs. Check each saved transaction before replay.
 - Commit SQLite risk tables and the first checkpoint together. [Test recovery after 19 abrupt writer exits](docs/milestones/M4.md#automated-recovery-tests) with synthetic evidence, including partial fills, suspension and permanent stops.
 - [Verify the exact AUD confirmations](docs/milestones/M4.md#approved-offline-evidence-format) available to each new synthetic decision. Reject missing quote times and changed inputs before writing to the ledger. Preserve earlier formats and the failed Windows result.
 - Record the [Windows review findings](docs/milestones/M4.md#review-the-saved-windows-evidence). Test repeated AUD receipts and quote timing with invented data while preserving the original archives and strict checks.
