@@ -1,5 +1,9 @@
 # Changelog
 
+## M7 trading strategies and benchmarks (unreleased)
+
+- [Compare two fixed rules with three benchmarks](docs/milestones/M7.md) under baseline and increased costs. Preserve earlier decisions, separate hypothetical trades from posted outcomes and block incomplete comparisons.
+
 ## M6 backtesting engine (unreleased)
 
 - [Replay fixed test requests](docs/milestones/M6.md) with earlier synthetic measurements, independent risk decisions and verified AUD balances. Compare three independent accounts under baseline and higher costs.
