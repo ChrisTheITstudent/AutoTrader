@@ -1384,3 +1384,23 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - No code, thresholds, provider changes, collection, execution,
   learning or new permissions are part of this decision. The closing
   PR records review, CI and the owner decision separately.
+
+## 27 December 2026 - M6 synthetic backtesting
+
+- Built an [offline replay](milestones/M6.md) with fixed requests,
+  M5 receipt cutoffs, M4 v2 evidence and independent ledger verification.
+  Tested three matched accounts across three synthetic days under two
+  cost schedules. Eleven fault cases include a midnight with insufficient
+  evidence. No risk, qualification or trading control changed.
+- A review found that ambient decimal precision could change helper
+  calculations. Fixed precision and protected against altered inputs.
+  A partial fill represented as 0.06 matched 0.060 numerically. Corrected
+  the test while preserving exact byte checks for the whole report.
+  Both pinned experiments reproduced. All 49 focused tests passed with
+  warnings as errors. Native and Windows-target type checks passed.
+  The PR records suite results, review, CI and skipped checks.
+- Only synthetic, sampled performance is measured. No evidence supports
+  strategy selection or profitability. No Windows execution, public data
+  collection, new packages, spending, broker access, live orders or
+  learning. M4 historical failure and AUD 50 simulated capital retained.
+  M6 closure remains a separate owner decision.

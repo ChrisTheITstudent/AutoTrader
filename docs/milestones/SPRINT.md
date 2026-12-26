@@ -1,8 +1,71 @@
 # AutoTrader sprint board
 
-**M5 sprint 3 | Started 27 December 2026, Brisbane | Sampling and recovery**
+**M6 sprint 1 | Started 27 December 2026, Brisbane | Backtesting engine**
 
 ## Sprint goal
+
+Replay a fixed synthetic experiment in time order. Show what the simulator
+knew at each decision, what the [M4 controls](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator)
+permitted and how the account changed after costs. A change to a future
+event must leave every earlier decision unchanged.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M6-01. Fix the experiment | Engineering | Synthetic checks passed | Identify the synthetic streams, decision schedule, test requests and cost assumptions before replay. |
+| M6-02. Check availability | Engineering | Synthetic checks passed | Trace [M5 observations](M5.md#timing-and-evidence) to earlier receipts. Test ties, late inputs, gaps and changes to future data. Explain withheld results. |
+| M6-03. Check simulated fills | Engineering | Synthetic checks passed | Apply existing provider and risk checks at request and settlement. Distinguish requests, refusals and simulated fills. Exercise latency and constrained liquidity. |
+| M6-04. Reconcile the account | Engineering | Synthetic checks passed | Hand-check cash, holdings and conservative net AUD equity after fees, spread, slippage and FX. Flag unavailable exits. Report returns, losses and drawdown with coverage. |
+| M6-05. Compare like periods | Engineering | Synthetic checks passed | Compare with cash and a feasible passive purchase on the same synthetic periods. Repeat under higher costs. State what the sample cannot establish. |
+| M6-06. Test later windows | Engineering | Synthetic checks passed | Separate warm-up from scoring. Walk forward through chronological holdouts without tuning on future observations. Keep separate experiments and outcomes distinguishable. |
+| M6-07. Reproduce the evidence | Engineering | Synthetic checks passed | Replay from the fixed inputs and compare the complete report. Detect altered or incomplete evidence, including missing decisions. |
+| M6-08. Review the milestone | Project manager and Chris | Open | Map verified results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
+
+**Sprint improvement.** In [M5 sprint 3](#sprint-3-results), a trade
+appeared in a window that never produced a usable reading. Trace the
+inputs behind each decision and keep missing observations visible,
+including periods with no fills. Totals alone can hide a skipped decision.
+
+**Scope.** Chris authorised M6 for offline synthetic data only. Retain
+AUD 50 simulated starting capital, all provider rules, safety thresholds
+and stop and recovery conditions. Preserve the original evidence and the
+[failed historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision).
+No new collection, broker access, spending, signal activation, live trading,
+real-money execution or autonomous learning. Fixed requests test the engine.
+They cannot establish strategy profitability or justify loosening a limit.
+
+## M6 sprint 1 results
+
+The [experiment](M6.md) generated three synthetic days and replayed
+each with baseline and elevated costs for three independent accounts.
+The [two later days](M6.md#matched-comparisons) recorded one loss at
+baseline and two under stress. The [eleven separate fault cases](M6.md#reproducing-the-record)
+include withheld returns, suspended or blocked purchases and terminal
+stops. The missing midnight qualification correctly blocks new exposure.
+The engine can measure only sampled marks.
+
+The 49 focused tests passed. Engineering owns PR review, integration
+and recording full-suite results. Chris retains the milestone decision.
+For the next sprint, check the permitted lifetime of each input before
+designing a comparison period. A provider observation can expire even
+when a price remains fresh.
+
+## Verified in PR #88
+
+Chris approved [PR #88](https://github.com/ChrisTheITstudent/AutoTrader/pull/88)
+at `ab151403b27df8c88344e8cf8eee19eb033d2b3b`. Its merge on 27 December
+closed [M5](M5_ACCEPTANCE.md#decision-for-the-synthetic-offline-registry)
+for the synthetic offline registry only. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/88#issuecomment-8103901546)
+matches the reviewed files to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/e6f545bb1be34c1cc6f432bec609df0bca7ef0b5).
+Backend, frontend and Compose passed on the
+[PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52009954901)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52012053605).
+Each run passed 1,643 backend and six frontend tests, including recovery
+from 19 simulated PostgreSQL server crashes. The existing Starlette
+TestClient deprecation warning remained.
+
+### Sprint 3 goal
+
+**M5 sprint 3 | Started 27 December 2026, Brisbane | Sampling and recovery**
 
 Measure how sampling frequency changes the evidence available to the
 [offline influence registry](M5.md). Track which source events went missing,
@@ -133,7 +196,7 @@ Ruff, type checks and 116 focused tests passed. See the
 results and skipped checks. No Windows run or historical validation.
 These exercises cannot establish predictive value or independence.
 
-**Handover.** [Sprint 3](#sprint-goal) carries forward the schedule and
+**Handover.** [Sprint 3](#sprint-3-goal) carries forward the schedule and
 outage comparisons from the supplemental exercise in PR #86.
 
 ## Verified in PR #85
@@ -387,7 +450,7 @@ links every approved requirement to tests and expected outcomes.
 synthetic acceptance cases passed. The historical comparison still
 failed. Engineering owns the [unresolved evidence](M4_ACCEPTANCE.md#historical-result-and-decision).
 The original private files stay unchanged and collection remains off.
-The [M5 sprint](#sprint-goal) cannot supply missing historical observations.
+The [M5 sprint](#sprint-3-goal) cannot supply missing historical observations.
 
 A second AI review checked D1 through D6 against the synthetic cases.
 It identified a missing test for a cancellation one millisecond after
