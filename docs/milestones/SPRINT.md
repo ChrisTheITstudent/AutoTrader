@@ -18,7 +18,7 @@ event must leave every earlier decision unchanged.
 | M6-05. Compare like periods | Engineering | Synthetic checks passed | Compare with cash and a feasible passive purchase on the same synthetic periods. Repeat under higher costs. State what the sample cannot establish. |
 | M6-06. Test later windows | Engineering | Synthetic checks passed | Separate warm-up from scoring. Walk forward through chronological holdouts without tuning on future observations. Keep separate experiments and outcomes distinguishable. |
 | M6-07. Reproduce the evidence | Engineering | Synthetic checks passed | Replay from the fixed inputs and compare the complete report. Detect altered or incomplete evidence, including missing decisions. |
-| M6-08. Review the milestone | Project manager and Chris | Open | Map verified results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
+| M6-08. Review the milestone | Project manager and Chris | [Reviewed for owner decision](M6_ACCEPTANCE.md) | Map verified results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
 
 **Sprint improvement.** In [M5 sprint 3](#sprint-3-results), a trade
 appeared in a window that never produced a usable reading. Trace the
@@ -43,9 +43,13 @@ include withheld returns, suspended or blocked purchases and terminal
 stops. The missing midnight qualification correctly blocks new exposure.
 The engine can measure only sampled marks.
 
-The 49 focused tests passed. Engineering owns PR review, integration
-and recording full-suite results. Chris retains the milestone decision.
-For the next sprint, check the permitted lifetime of each input before
+The 49 focused tests passed. [PR #89](https://github.com/ChrisTheITstudent/AutoTrader/pull/89)
+merged with the reviewed tree. The [M6-08 review](M6_ACCEPTANCE.md)
+records verified results, skipped checks and limits against M0.
+Chris retains the decision. M6 closes only on an explicitly approved
+merge of the closing revision. M7 remains unstarted.
+
+**Handover.** For the next sprint, check the permitted lifetime of each input before
 designing a comparison period. A provider observation can expire even
 when a price remains fresh.
 
