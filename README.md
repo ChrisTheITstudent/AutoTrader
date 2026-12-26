@@ -5,7 +5,7 @@ Private, personal-use research platform. The [M3 acceptance review](docs/milesto
 The [M5 acceptance review](docs/milestones/M5_ACCEPTANCE.md) covers synthetic offline observations only. The [M5 offline example](docs/milestones/M5.md#worked-example) shows how 14 calculations can reuse the same few trades and order books. It uses synthetic data and cannot place orders.
 The [sampling comparison](docs/milestones/M5.md#sampling-and-recovery) shows when each calculation recovers from a synthetic outage and how many trades it misses at different sampling intervals.
 
-The [M6 backtest](docs/milestones/M6.md) compares fixed synthetic requests with holding cash and a simulated BTC purchase. It shows how fees and execution delays change the result and when the evidence is insufficient.
+The [M6 acceptance review](docs/milestones/M6_ACCEPTANCE.md) limits the decision to synthetic offline simulation. The [M6 backtest](docs/milestones/M6.md) compares fixed synthetic requests with holding cash and a simulated BTC purchase. It shows how fees and execution delays change the result and when the evidence is insufficient.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 

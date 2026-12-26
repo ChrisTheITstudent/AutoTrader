@@ -1404,3 +1404,15 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   collection, new packages, spending, broker access, live orders or
   learning. M4 historical failure and AUD 50 simulated capital retained.
   M6 closure remains a separate owner decision.
+
+## 27 December 2026 - M6 acceptance review
+
+- [M6-08](milestones/M6_ACCEPTANCE.md) maps the synthetic engine to
+  M0. The [implementation](https://github.com/ChrisTheITstudent/AutoTrader/pull/89)
+  passed review and PR CI. The merged tree matched the tested revision.
+  Independent calculations matched all 18 scenario results. The
+  unverified midnight rollover still blocks new exposure.
+- Closing documentation only. M6 closes on explicit owner approval
+  and merge. All provider and risk rules, AUD 50 simulated capital,
+  the original historical evidence and the failed comparison remain
+  unchanged. No trading, new data collection or learning permission.

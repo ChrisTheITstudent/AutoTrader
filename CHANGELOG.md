@@ -1,5 +1,10 @@
 # Changelog
 
+## M6 backtesting engine (unreleased)
+
+- [Replay fixed test requests](docs/milestones/M6.md) with earlier synthetic measurements, independent risk decisions and verified AUD balances. Compare three independent accounts under baseline and higher costs.
+- [Limit M6 acceptance](docs/milestones/M6_ACCEPTANCE.md) to synthetic offline backtesting on owner-approved merge. Preserve AUD 50, all safety controls and the failed historical comparison.
+
 ## M5 influence registry (unreleased)
 
 - Limit [M5 acceptance](docs/milestones/M5_ACCEPTANCE.md) to the synthetic offline registry on owner-approved merge. Retain the outstanding M4 historical failure, AUD 50 simulated capital and all safety restrictions.
