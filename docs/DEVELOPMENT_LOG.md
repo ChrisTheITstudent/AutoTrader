@@ -1416,3 +1416,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   and merge. All provider and risk rules, AUD 50 simulated capital,
   the original historical evidence and the failed comparison remain
   unchanged. No trading, new data collection or learning permission.
+
+## 27 December 2026 - M7 synthetic strategy comparison
+
+- Tested [momentum and mean reversion](milestones/M7.md) against cash
+  and separate buy-and-hold accounts for BTC and ETH. Used four
+  predeclared synthetic days with practice excluded from scoring.
+  Both rules had profit factors below 1 under both cost schedules.
+  No selection, training, tuning, activation or live claim.
+- Checked all 40 daily results and 32 isolated hypothetical trades
+  with separate calculations. Preserved M4 decisions, M5 receipt
+  cutoffs, M6 accounting, AUD 50 and all restrictions. No changes
+  to risk code, provider policy, dependencies, configuration or
+  historical evidence. No collection or Windows runtime testing.
+- Split later outcomes from entry records, guarded nested input
+  integrity and tested same-instant stops. Verified the report under
+  altered decimal settings. Ruff and native and Windows-target typing
+  passed. See the PR for the complete suite, skipped checks and review.
+  M7 closure requires a separate owner decision.

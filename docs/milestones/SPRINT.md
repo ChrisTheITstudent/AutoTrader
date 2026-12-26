@@ -1,8 +1,79 @@
 # AutoTrader sprint board
 
-**M6 sprint 1 | Started 27 December 2026, Brisbane | Backtesting engine**
+**M7 sprint 1 | Started 27 December 2026, Brisbane | Trading strategies and benchmarks**
 
 ## Sprint goal
+
+Compare two fixed trading rules with holding cash and making a feasible
+passive purchase on the same invented markets. Show what each rule
+could see, why it proposed or declined a trade and how much the
+simulated account actually gained or lost after costs.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M7-01. Define the rules | Engineering | Synthetic checks passed | Fix the two rules, decision times, entry and exit conditions, sizing and synthetic inputs before scoring. Keep M6 diagnostic requests separate. |
+| M7-02. Check timing | Engineering | Synthetic checks passed | Trace [M5 inputs](M5.md#timing-and-evidence) to earlier receipts. Test tied, stale and missing data, recovery and changes to future prices. |
+| M7-03. Estimate costs | Engineering | Synthetic checks passed | Explain the expected move and cost assumptions for both sides of the trade. Abstain when evidence is inadequate or costs consume the estimated edge. Test the boundary. |
+| M7-04. Check simulated execution | Engineering | Synthetic checks passed | Pass requests through [M4](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator). Distinguish requests, refusals and fills. Check exits against the actual holding and preserve stops. |
+| M7-05. Compare like periods | Engineering | Synthetic checks passed | Separate practice from later test days. Compare each rule with cash and a feasible passive purchase under baseline and increased costs. Withhold unsupported comparisons. |
+| M7-06. Account for outcomes | Engineering | Synthetic checks passed | Reconcile net AUD equity, remaining inventory, costs, daily returns, loss days and observed drawdown. Keep hypothetical alternatives separate from posted results. |
+| M7-07. Verify evidence | Engineering | Synthetic checks passed | Rebuild the report, detect altered or missing evidence and check calculations independently. Explain sampling gaps, shared inputs and uncertainty. |
+| M7-08. Review the milestone | Project manager and Chris | Open | Map results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
+
+**Sprint improvement.** In [M6](#m6-sprint-1-results), an earlier provider
+check could not establish validity at midnight. Check the lifetime of
+each input before comparing a period. Keep independent test days
+separate. A new account must never stand in for recovery from a stop.
+
+**Scope.** Chris authorised synthetic offline M7 work only. Keep AUD 50
+simulated starting capital, every safety threshold, provider rule and
+stop condition. Preserve the original evidence and [failed M4 historical
+comparison](M4_ACCEPTANCE.md#historical-result-and-decision). No additional
+data collection, broker access, spending, strategy activation, live or
+real-money trading, autonomous learning or optimisation. No rule may
+use a profit target to size a trade. Synthetic results cannot establish
+profitability or live eligibility.
+
+## M7 sprint 1 results
+
+The [comparison](M7.md#net-results-in-aud) covers 40 simulated accounts
+and [32 separate alternatives](M7.md#evidence-and-limits). Independent
+arithmetic confirmed net equity, daily returns, observed drawdowns
+and hypothetical outcomes. No rule consistently beat cash or the
+passive references. Profit factors were below 1 in both cost cases.
+Larger fees and latency changed simulated fills and decisions.
+
+Review found that an entry log included its later outcome. The original
+choice was unaffected. The [runner](../../backend/app/strategies/simulation.py)
+now records entry and exit reviews separately, checks for changes to
+nested inputs and honours an emergency stop tied with an exit request.
+The [fault tests](../../backend/tests/test_strategy_faults.py) include
+loss and exposure refusals, failed fills, uncertainty, suspension and
+permanent stops. No limit changed. Engineering owns integration evidence.
+Chris retains the milestone decision.
+
+**Handover.** For any later evaluation, store the decision before attaching
+an outcome. Test the complete earlier record after changing a later event.
+Treat unobserved outcomes and unfilled exits as unavailable.
+
+## Verified in PR #90
+
+Chris approved [PR #90](https://github.com/ChrisTheITstudent/AutoTrader/pull/90)
+at `512499776e798cb94c77af4b39ad6c4fdddb9433`. Its merge on 27 December
+closed [M6](M6_ACCEPTANCE.md#decision-for-synthetic-offline-backtesting)
+for synthetic offline backtesting only. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/90#issuecomment-8104663686)
+matches the reviewed tree to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/4d904474960a1e7cb2c4677d096a9c21ee99ee56).
+The [PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52014735750)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52016656032)
+checks each passed 1,692 backend and six frontend tests, including
+19 PostgreSQL server crash cases, plus Compose recovery checks.
+The existing Starlette TestClient deprecation warning remained.
+Both synthetic reports reproduced. No Windows runtime or historical
+retest was performed.
+
+### M6 sprint 1 goal
+
+**M6 sprint 1 | Started 27 December 2026, Brisbane | Backtesting engine**
 
 Replay a fixed synthetic experiment in time order. Show what the simulator
 knew at each decision, what the [M4 controls](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator)
@@ -46,8 +117,8 @@ The engine can measure only sampled marks.
 The 49 focused tests passed. [PR #89](https://github.com/ChrisTheITstudent/AutoTrader/pull/89)
 merged with the reviewed tree. The [M6-08 review](M6_ACCEPTANCE.md)
 records verified results, skipped checks and limits against M0.
-Chris retains the decision. M6 closes only on an explicitly approved
-merge of the closing revision. M7 remains unstarted.
+Chris approved the [closing revision](#verified-in-pr-90) for
+synthetic offline backtesting only. M7 required a separate instruction.
 
 **Handover.** For the next sprint, check the permitted lifetime of each input before
 designing a comparison period. A provider observation can expire even
