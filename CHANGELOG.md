@@ -2,6 +2,7 @@
 
 ## M4 independent risk management (unreleased)
 
+- Limit [M4 acceptance](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) to the synthetic offline simulator on owner-approved merge. Historical comparison remains failed. No expansion of permissions.
 - [Test PostgreSQL server crashes and simulated SQLite power loss](docs/milestones/M4_ACCEPTANCE.md#recovery-evidence) with synthetic inputs. Check each saved transaction before replay.
 - Commit SQLite risk tables and the first checkpoint together. [Test recovery after 19 abrupt writer exits](docs/milestones/M4.md#automated-recovery-tests) with synthetic evidence, including partial fills, suspension and permanent stops.
 - [Verify the exact AUD confirmations](docs/milestones/M4.md#approved-offline-evidence-format) available to each new synthetic decision. Reject missing quote times and changed inputs before writing to the ledger. Preserve earlier formats and the failed Windows result.
