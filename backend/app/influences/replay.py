@@ -1,0 +1,199 @@
+"""Offline measurements only. Complete-run provenance is separate from per-time rows."""
+
+import hashlib
+import json
+from collections import Counter
+from collections.abc import Iterator
+from itertools import pairwise
+from typing import Any
+
+from app.influences.metrics import measure
+from app.influences.registry import (
+    CATALOGUE,
+    DEFAULT,
+    MAX_AGE_MS,
+    MAX_TIME,
+    SYMBOLS,
+    Change,
+    Definition,
+    Registry,
+    check_digest,
+    encode,
+)
+from app.market_data import archive
+from app.market_data.models import SOURCE
+
+Row = dict[str, Any]
+MAX_SEGMENTS = 64
+MAX_ROWS = 25_000
+MAX_REPORT = 32 * 1024 * 1024
+_FORMAT = "autotrader.influences.report.v1"
+_ID = {"depth": "update_id", "trade": "trade_id"}
+
+
+def _group(segments: tuple[bytes, ...], times: tuple[int, ...]) -> dict[str, list[bytes]]:
+    if (
+        type(segments) is not tuple or not 0 < len(segments) <= MAX_SEGMENTS
+        or any(type(s) is not bytes for s in segments)
+        or sum(map(len, segments)) > archive.MAX_BYTES
+    ):
+        raise ValueError("invalid influence archives")
+    if (
+        type(times) is not tuple or not 0 < len(times) <= MAX_ROWS // len(CATALOGUE)
+        or any(type(t) is not int or not 0 <= t <= MAX_TIME for t in times)
+        or any(t >= u for t, u in zip(times, times[1:], strict=False))
+    ):
+        raise ValueError("invalid influence schedule")
+    grouped: dict[str, list[bytes]] = {}
+    windows: dict[str, tuple[int, int]] = {}
+    count = 0
+    for raw in segments:
+        meta = archive.inspect(raw)
+        symbol = meta["symbol"]
+        start, end = meta["start_ms"], meta["end_ms"]
+        count += meta["events"]
+        if symbol not in SYMBOLS or count > archive.MAX_EVENTS:
+            raise ValueError("unsupported influence input")
+        first, expected = windows.get(symbol, (start, start))
+        if start != expected:
+            raise ValueError("non-contiguous influence inputs")
+        windows[symbol] = first, end
+        grouped.setdefault(symbol, []).append(raw)
+    if len(set(windows.values())) != 1 or len(grouped) * len(times) * len(CATALOGUE) > MAX_ROWS:
+        raise ValueError("incompatible influence windows")
+    start, end = next(iter(windows.values()))
+    if not start <= times[0] <= times[-1] < end:
+        raise ValueError("sample outside archive")
+    return grouped
+
+
+def _events(chunks: list[bytes]) -> Iterator[Row]:
+    # _group validated every complete immutable segment before the first calculation.
+    last_book: tuple[int, int] | None = None
+    trades: list[tuple[int, int, int, int]] = []
+    for raw in chunks:
+        for line in raw.splitlines()[1:-1]:
+            event = json.loads(line)
+            kind = event["kind"]
+            if kind not in _ID:
+                continue
+            row = event["data"]
+            if kind == "depth":
+                book = row["update_id"], row["event_ms"]
+                if last_book and (book[0] <= last_book[0] or book[1] < last_book[1]):
+                    raise ValueError("regressing depth sequence")
+                last_book = book
+            else:
+                trades.append((row["trade_id"], row["trade_ms"], row["first_id"], row["last_id"]))
+            yield event
+
+    # IDs can arrive out of order. Check consistency in exchange order, without
+    # making the sorted future visible to any measurement. Gaps are handled per window.
+    for left, right in pairwise(sorted(trades)):
+        if left[0] == right[0] or left[1] > right[1] or left[3] >= right[2]:
+            raise ValueError("conflicting trade sequence")
+
+
+def _reference(event: Row) -> Row:
+    data, kind = event["data"], event["kind"]
+    return {
+        "source": data["source"], "kind": kind, "id": data[_ID[kind]],
+        "event_ms": data["trade_ms" if kind == "trade" else "event_ms"],
+        "available_ms": event["available_ms"],
+        "sha256": hashlib.sha256(archive.line(event)).hexdigest(),
+    }
+
+
+def _row(spec: Definition, state: Change, symbol: str, at_ms: int, window: list[Row]) -> Row:
+    events = tuple(window[-spec.count:]) if state.stage == "observing" else ()
+    refs = [_reference(e) for e in events]
+    reason: str | None = None
+    value: str | None = None
+    if state.stage != "observing":
+        reason = state.stage
+    elif not events:
+        reason = "missing"
+    elif any(at_ms - r["event_ms"] > MAX_AGE_MS for r in refs):
+        reason = "stale"
+    elif len(events) != spec.count:
+        reason = "insufficient_history"
+    else:
+        try:
+            value = measure(spec.key, events, at_ms, version=spec.version)
+        except ValueError as exc:
+            if str(exc) not in ("invalid_clock", "trade_gap", "insufficient_depth", "invalid_data"):
+                raise
+            reason = str(exc)
+    return {
+        "symbol": symbol, "at_ms": at_ms, "key": spec.key, "version": spec.version,
+        "stage": state.stage, "unit": spec.unit, "value": value, "reason": reason, "refs": refs,
+    }
+
+
+def _sample(
+    symbol: str, chunks: list[bytes], times: tuple[int, ...], registry: Registry,
+) -> Iterator[Row]:
+    events = _events(chunks)
+    pending = next(events, None)
+    windows: dict[str, list[Row]] = {"depth": [], "trade": []}
+    for at_ms in times:
+        # Without within-millisecond publication order, even equality is too early.
+        while pending is not None and pending["available_ms"] < at_ms:
+            kind = pending["kind"]
+            window = windows[kind]
+            if kind == "depth":
+                window[:] = [pending]
+            else:
+                # A late repair can complete a gap but cannot replace a newer price.
+                window.append(pending)
+                window.sort(key=lambda e: e["data"]["trade_id"])
+                del window[:-3]
+            pending = next(events, None)
+        for spec, state in registry.at(at_ms).items():
+            yield _row(spec, state, symbol, at_ms, windows[spec.stream])
+    # Also audit the unobserved suffix and run the final cross-segment checks.
+    for _ in events:
+        pass
+
+
+def evaluate(
+    segments: tuple[bytes, ...], times: tuple[int, ...], *, source: str,
+    registry: Registry = DEFAULT,
+) -> bytes:
+    """Use only explicitly declared synthetic inputs. No permissions or weights are produced."""
+    if type(source) is not str or source != "synthetic" or type(registry) is not Registry:
+        raise ValueError("expected synthetic influence replay")
+    grouped = _group(segments, times)
+    rows: list[Row] = []
+    coverage: list[Row] = []
+    for symbol in sorted(grouped):
+        counts: dict[tuple[str, int], Counter[str]] = {}
+        for row in _sample(symbol, grouped[symbol], times, registry):
+            rows.append(row)
+            key = row["key"], row["version"]
+            counts.setdefault(key, Counter())[row["reason"] or "available"] += 1
+        for (name, version), totals in sorted(counts.items()):
+            coverage.append({
+                "key": name, "version": version, "symbol": symbol, "counts": totals,
+            })
+    if not rows:
+        raise ValueError("no registered influences at requested times")
+    report = encode({
+        "format": _FORMAT, "source": source, "market_source": SOURCE,
+        "registry": json.loads(registry.export()), "times": times,
+        "archives": [hashlib.sha256(s).hexdigest() for s in segments],
+        "coverage": coverage, "rows": rows,
+    })
+    if len(report) > MAX_REPORT:
+        raise ValueError("influence report too large")
+    return report
+
+
+def verify(
+    report: bytes, expected_sha256: str, segments: tuple[bytes, ...], times: tuple[int, ...],
+    *, source: str, registry: Registry = DEFAULT,
+) -> None:
+    """Rebuild from the original inputs and compare every byte with the pinned report."""
+    check_digest(report, expected_sha256, MAX_REPORT)
+    if evaluate(segments, times, source=source, registry=registry) != report:
+        raise ValueError("influence replay mismatch")
