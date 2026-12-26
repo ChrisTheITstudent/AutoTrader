@@ -2,7 +2,8 @@
 
 ## M5 influence registry (unreleased)
 
-- [Record and replay nine synthetic market measurements](docs/milestones/M5.md).
+- [Count shared observations](docs/milestones/M5.md#counting-shared-inputs) across windows, hours and formulas. Version 2 adds five measurements and retains exact version 1 replay.
+- [Record and replay the original nine synthetic market measurements](docs/milestones/M5.md).
   Trace each value to the exact observations available at the sample time.
   Preserve the reasons for withheld values and the history of retired definitions.
 

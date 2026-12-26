@@ -1328,3 +1328,26 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   full backend including server recovery, frontend and Compose. No
   Windows run, public collection, strategy, learning or trading. M5 stays
   open for evidence review. No profitability or reliability claim.
+
+## 26 December 2026 - M5 evidence quality and shared inputs
+
+- [Sprint 2](milestones/SPRINT.md#sprint-2-evidence) adds five
+  calculations and reports [overlapping observations](milestones/M5.md#counting-shared-inputs).
+  Hourly counts remain local to the hour. Whole-run totals use the source
+  events behind available readings, even when formulas reuse trades.
+- Nine new calculation cases failed before implementation and passed
+  afterwards. The late-repair exercise from
+  [PR #85](https://github.com/ChrisTheITstudent/AutoTrader/pull/85#issuecomment-8083281519)
+  is now a permanent regression test. A shared trade counts once even
+  when it appears in three different windows.
+- Retain [version 1 replay](milestones/M5.md#replaying-earlier-evidence)
+  with the original definitions, limits and report bytes. All 80 additional
+  synthetic comparisons against the previous implementation matched.
+  The new 14-formula report uses version 2. The row cap still applies.
+- Local Ruff, mypy on 108 source files, Windows-target typing on five
+  files and 116 focused tests with asyncio debugging and warnings as
+  errors passed. No Windows runtime was used. See the PR for full tests,
+  the PostgreSQL server check and post-merge verification.
+- The [M4 comparison](milestones/M4_ACCEPTANCE.md#historical-result-and-decision)
+  remains failed. No change to AUD 50 simulated capital, controls, data
+  collection, execution, provider qualification or learning. M5 stays open.
