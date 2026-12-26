@@ -1301,3 +1301,27 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   close this scope. The original historical comparison failed. No
   historical request or fill is accepted. Existing restrictions remain.
   M5 has not started.
+
+## 26 December 2026 - M5 offline influence registry
+
+- [M4 closed for synthetic offline simulation](milestones/SPRINT.md#m4-handover-on-26-december).
+  The historical comparison remains failed. The owner started M5 without
+  expanding permissions or changing AUD 50 simulated capital or risk limits.
+- [Register nine reviewed measurements](milestones/M5.md) across seven of
+  the 17 planned families. Track discovery, observation and retirement.
+  Store the selected source identities, times, units and versions.
+  Report coverage by UTC hour separately from individual observations.
+- Review found four reproducible archive ordering failures. Check depth
+  identifiers and clocks across segments, validate trade timestamps in
+  exchange order and reject overlapping trade ranges. A later receipt
+  can fill a gap only from the first subsequent sample.
+- Local Ruff, mypy on 108 source files and 86 focused tests with asyncio
+  debugging and warnings as errors passed. The [worked example](milestones/M5.md#worked-example)
+  reproduced 144 rows in independent processes with sockets blocked.
+  A separate synthetic hour reopened four segments, a saved registry
+  and a report. All 12,960 rows matched. See the
+  [sprint results](milestones/SPRINT.md#m5-synthetic-results-on-26-december).
+- PostgreSQL server binaries were unavailable locally. CI checks the
+  full backend including server recovery, frontend and Compose. No
+  Windows run, public collection, strategy, learning or trading. M5 stays
+  open for evidence review. No profitability or reliability claim.
