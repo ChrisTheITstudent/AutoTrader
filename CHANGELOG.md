@@ -1,5 +1,11 @@
 # Changelog
 
+## M5 influence registry (unreleased)
+
+- [Record and replay nine synthetic market measurements](docs/milestones/M5.md).
+  Trace each value to the exact observations available at the sample time.
+  Preserve the reasons for withheld values and the history of retired definitions.
+
 ## M4 independent risk management (unreleased)
 
 - Limit [M4 acceptance](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) to the synthetic offline simulator on owner-approved merge. Historical comparison remains failed. No expansion of permissions.

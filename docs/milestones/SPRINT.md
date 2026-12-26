@@ -1,32 +1,84 @@
 # AutoTrader sprint board
 
-**M4 sprint 1 | 26 to 31 December 2026, Brisbane | Verify evidence behind offline decisions**
+**M5 sprint 1 | Started 26 December 2026, Brisbane | Offline influence registry**
 
 ## Sprint goal
 
-Demonstrate that an independent offline check can refuse unsafe
-simulated exposure and reproduce its decision after a restart. Use one
-AUD 50 portfolio. Preserve all safety limits and provider qualifications.
+Reproduce a measurement from the synthetic inputs available at a chosen
+time. The [influence registry](M5.md) must identify the calculation,
+its version and the observations it used. A later arrival must never
+change an earlier result.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M5-01. Define influences | Engineering | [Synthetic checks passed](M5.md#definitions-and-stages) | Identify each definition by name and version. Check units, required inputs and lifecycle stage. Reject duplicate identities and invalid definitions. |
+| M5-02. Evaluate at a chosen time | Engineering | [Example verified](M5.md#worked-example) | Check the expected result by hand. Withhold values when observations are missing or stale. A delayed observation stays unavailable until receipt, even if the market event occurred earlier. |
+| M5-03. Verify replay | Engineering | [Local replay passed](M5.md#timing-and-evidence) | Reproduce the values, input identities and reasons for unavailable results. Check that changing a version or input cannot pass as the original replay. |
+| M5-04. Review evidence | Project manager and Chris | Open | Match tests to the [M0 requirements](../requirements/M0.md#trading-and-learning). List gaps and skipped checks. Chris retains milestone closure. |
+
+**Sprint improvement from M4.** For each timing rule, record what is
+available one millisecond before the boundary, at it and one millisecond
+after. For recovery tests, name the last confirmed result and the first
+uncertain one before comparing replay.
+
+**Scope.** Use invented data only. No new feeds, weights, trading signals,
+execution, activation or autonomous learning. The registry cannot alter
+the AUD 50 simulated portfolio, provider checks or independent risk
+limits. A reproducible result gives no evidence of profitability.
+
+## M5 synthetic results on 26 December
+
+The BTC and ETH example reproduced 86 values and 58 withheld readings.
+A separate one-hour test used 50,000 invented trades in four archive
+segments and no books. At 720 sample times per symbol, it returned 5,752
+trade measurements. It withheld all 7,200 book measurements plus eight
+trade measurements at the initial sample. Reopening the original files
+and registry reproduced all 12,960 rows. A schedule above the row limit
+was refused.
+
+[Hourly summaries](M5.md#reading-hourly-coverage) also reproduced the
+18 symbol and formula combinations. Withholding a value while observing
+is distinct from an inactive definition. The synthetic retirement test
+kept all prior samples and excluded later requests from coverage.
+
+In the same interval, sampling the last price 140 times and sampling
+it three times both used one trade. The report counted 139 repeats
+and two repeats respectively. A separate test counted three trades
+at the same price as three distinct inputs.
+
+**Next.** Engineering will check how gaps and overlapping inputs affect
+measurements across windows and UTC hours. Keep future outcomes separate
+from earlier observations. The [scope limits](M5.md#remaining-work)
+remain in force. M5 stays open.
+
+## M4 handover on 26 December
+
+Chris approved [PR #84](https://github.com/ChrisTheITstudent/AutoTrader/pull/84)
+at `72e26a8a3a3da395c4ef33df517e3421bacc2526` and deferred historical
+validation. M4 closed for [synthetic offline simulation only](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator).
+The [merged commit](https://github.com/ChrisTheITstudent/AutoTrader/commit/11d464f7ccd1fe205433cb70f09f6ce35e49f97c)
+matched the [reviewed tree](https://github.com/ChrisTheITstudent/AutoTrader/pull/84#issuecomment-8081914924).
+Backend, frontend and Compose passed on [the PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51870226062)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/51880574242).
 
 On 26 December Chris approved D1 through D6 for offline simulation only,
 as documented in [PR #71](https://github.com/ChrisTheITstudent/AutoTrader/pull/71)
 at `362469b99f73758c27bcc5cca38537f8d80d4863` and
 [merged on main](https://github.com/ChrisTheITstudent/AutoTrader/commit/5a17cf726dd41aaeef4e1683c3a9b273675f2025).
 Chris also approved the [offline evidence format](M4.md#approved-offline-evidence-format)
-from [PR #80](#verified-in-pr-80) on 26 December. The [closing decision](M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator)
-takes effect only on owner-approved merge. It covers synthetic offline
-simulation. M4-04 retains its failed historical result.
+from [PR #80](#verified-in-pr-80) on 26 December. M4-04 retains its
+[failed historical result](M4_ACCEPTANCE.md#historical-result-and-decision).
 No further public data collection, live or real-money execution,
 autonomous learning, provider changes or new spending are authorised.
 
-| Priority | Work and owner | State | Evidence to finish |
+| Priority | Work and owner | State | Evidence and remaining limits |
 |---|---|---|---|
 | 1 | M4-01. Engineering | Done | [Baseline](M4.md#existing-evidence-and-remaining-work) maps settlement, valuation and recovery. Five new cases cover exposure, fees and remaining cash. |
 | 2 | M4-02. Project manager and Chris | Approved | [D1 through D6 as reviewed](https://github.com/ChrisTheITstudent/AutoTrader/blob/362469b99f73758c27bcc5cca38537f8d80d4863/docs/milestones/M4.md). No amendments or deferrals. |
 | 3 | M4-03. Engineering | Synthetic checks passed in #72 | [Pricing](../../backend/tests/test_risk_pricing.py) and [limit tests](../../backend/tests/test_risk_limits.py) exercise stressed exits, shared exposure, daily suspension and peak loss. Keep historical validation separate. |
 | 4 | M4-04. Engineering | [Synthetic version 2 replay verified](#verified-in-pr-81). [Historical comparison failed](M4.md#review-the-saved-windows-evidence). | Preserve the original result. Historical requests and fills remain untested. No new collection is authorised. |
 | 5 | M4-05. Engineering | [Recovery verified](M4_ACCEPTANCE.md#recovery-evidence) | Recovered after client exits, server interruptions and simulated write loss. Physical power failure remains untested. |
-| 6 | M4-06. Project manager and Chris | [Evidence review complete](M4_ACCEPTANCE.md) | Explicit owner approval is required to merge the offline decision and defer the historical criterion. |
+| 6 | M4-06. Project manager and Chris | [Offline scope accepted](M4_ACCEPTANCE.md) | [PR #84](#m4-handover-on-26-december) closed the synthetic scope. The historical result remains failed. |
 
 ## Verified in PR #83
 
@@ -191,7 +243,7 @@ links every approved requirement to tests and expected outcomes.
 synthetic acceptance cases passed. The historical comparison still
 failed. Engineering owns the [unresolved evidence](M4_ACCEPTANCE.md#historical-result-and-decision).
 The original private files stay unchanged and collection remains off.
-M5 has not started.
+The [M5 sprint](#sprint-goal) cannot supply missing historical observations.
 
 A second AI review checked D1 through D6 against the synthetic cases.
 It identified a missing test for a cancellation one millisecond after
@@ -214,9 +266,9 @@ owner rerun or strategy qualification is needed for this handover.
 - **Improvement.** For each limit, pair a refusal with a recovery
   condition and name the supporting evidence. Report single-source
   dependence separately from missing prices even on successful runs.
-- **Next action.** Engineering supplies replay and fault evidence.
-  The project manager tracks unresolved cases against D1 through D6.
-  M4 closure requires separate approval.
+- **Outcome.** Engineering supplied replay and fault evidence.
+  Chris approved the [M4 offline decision](#m4-handover-on-26-december)
+  with historical validation deferred.
 
 ## Sprint checkpoint on 25 December
 

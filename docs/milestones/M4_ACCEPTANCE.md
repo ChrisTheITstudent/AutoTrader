@@ -28,7 +28,7 @@ historical timestamps is authorised.
 This decision grants no permission for public data collection, additional
 spending, broker connections, live trading, real-money execution,
 autonomous learning or an automatic restart after a critical stop.
-M5 has not started.
+At M4 closure, M5 had not started. See the [current sprint](SPRINT.md#sprint-goal).
 
 Chris approved [D1 through D6](M4.md#approved-behaviour) and
 [version 2 evidence](M4.md#approved-offline-evidence-format) for offline
