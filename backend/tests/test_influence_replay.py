@@ -57,8 +57,8 @@ def test_measurement_audit_has_exact_provenance_and_only_prior_data():
             assert row["symbol"] == e["data"]["symbol"]
             assert ref["source"] == e["data"]["source"]
             assert ref["id"] == e["data"].get("trade_id", e["data"].get("update_id"))
-    assert counts == {"available": 86, "missing": 18, "insufficient_history": 8, "stale": 32}
-    assert len(report["coverage"]) == 18
+    assert counts == {"available": 130, "missing": 28, "insufficient_history": 16, "stale": 50}
+    assert len(report["coverage"]) == 28
     totals = Counter()
     for item in report["coverage"]:
         matching = [
@@ -113,7 +113,7 @@ def test_late_repair_restores_sequence_without_displacing_latest_price(market):
 def test_no_trade_flow_when_underlying_trades_are_missing(market):
     market[-1]["data"].update(first_id=4, last_id=4)
     report = read((chunk(market),), 1001)
-    for key in ("return_bps", "volume_3", "flow_3"):
+    for key in ("return_bps", "volume_3", "flow_3", "vwap_3", "range_bps_3"):
         assert lookup(report, key)[0]["reason"] == "trade_gap"
     assert lookup(report, "last_price")[0]["value"] == "101"
 
@@ -241,7 +241,7 @@ def test_hourly_counts_separate_inactive_samples_and_missing_inputs(market):
 
 def test_hourly_counts_reconcile_by_symbol_and_formula():
     report = json.loads(evaluate(*example(), source="synthetic"))
-    assert len(report["hourly_coverage"]) == 18
+    assert len(report["hourly_coverage"]) == 28
     for hour in report["hourly_coverage"]:
         samples = [
             r for r in report["rows"] if (r["symbol"], r["key"]) == (hour["symbol"], hour["key"])

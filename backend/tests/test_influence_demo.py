@@ -17,7 +17,7 @@ def test_delayed_trade_and_age_boundaries():
     segments, times = example()
     rows = json.loads(evaluate(segments, times, source="synthetic"))["rows"]
     results = {(r["symbol"], r["at_ms"] - START, r["key"]): r for r in rows}
-    assert len(rows) == len(results) == 144
+    assert len(rows) == len(results) == 224
     for symbol, midpoint, final in (("BTCUSDT", "100", "101"), ("ETHUSDT", "200", "199")):
         for offset in (999, 1000):
             assert results[symbol, offset, "last_price"]["value"] == midpoint
@@ -41,6 +41,9 @@ def test_delayed_trade_and_age_boundaries():
         "book_imbalance": ("0.5", "-0.5"), "bid_depth_5": ("7", "5"),
         "book_delay_ms": ("50", "50"), "return_bps": ("100", "-50"),
         "volume_3": ("4", "4"), "flow_3": ("0.5", "-0.5"),
+        "ask_depth_5": ("5", "7"), "depth_imbalance_5": ("0.166666666667", "-0.166666666667"),
+        "trade_delay_ms": ("400", "400"), "vwap_3": ("99.75", "200.25"),
+        "range_bps_3": ("202.020202020202", "99.502487562189"),
     }.items():
         assert tuple(results[s, 1001, key]["value"] for s in SYMBOLS) == values
 
@@ -68,7 +71,17 @@ assert not {"app.main", "app.risk", "app.paper"}.intersection(sys.modules)
     assert first == run()
     output = json.loads(first)
     assert output["scope"] == "m5_synthetic_offline" and output["verified"] is True
-    assert output["measurements"] == 144 and output["available"] == 86
+    assert output["format"] == "autotrader.influences.report.v2"
+    assert output["measurements"] == 224 and output["available"] == 130
+    assert output["at_1001_ms"]["BTCUSDT"]["vwap_3"] == "99.75"
+    assert output["at_1001_ms"]["ETHUSDT"]["trade_delay_ms"] == "400"
+    assert sum(r["distinct_events"] for r in output["source_usage"]) == 8
+    for symbol in SYMBOLS:
+        assert output["return_bps_evidence"][symbol] == {
+            "available": 6, "distinct_input_sets": 2, "repeated_samples": 4,
+            "distinct_events": 3, "shared_events": 1, "overlapping_input_sets": 2,
+            "cross_hour_input_sets": 0,
+        }
     assert output["third_trade_received_offset_ms"] == 1000
     assert output["report_sha256"] == hashlib.sha256(
         evaluate(*example(), source="synthetic")
