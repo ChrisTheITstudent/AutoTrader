@@ -1741,3 +1741,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   unchanged. The [evidence proposal](milestones/M13_BOUNDARY.md#decision-reserved-for-chris)
   needs owner review. No forward trial, real data, autonomous learning,
   activation, real funds or qualifying credit. Keep AUD 50 per account.
+
+## 28 December 2026 - M13 synthetic midnight evidence prototype
+
+- Chris approved [the isolated study and tests](milestones/M13_BOUNDARY.md#decision-reserved-for-chris).
+  [Sprint 3](milestones/SPRINT.md#sprint-3-goal) retains the #110
+  refusal cases as controls. No existing runtime or safety code changed.
+- Compared eight pinned synthetic opening journals through two day
+  boundaries. The shorter M4 controls matched the last valuation
+  and withheld returns. The [illustrative results](milestones/M13_PROTOTYPE.md#results)
+  include both gains and losses on open positions. Realised profit
+  and all qualification credit remain zero.
+- Review found that an invalid later row could conceal a prior stop
+  or suspension. Validate in order and retain verified earlier results.
+  Check lost replies, rollback, damaged prefixes and changed evidence.
+- Linux Python 3.12 passed 94 focused tests, including the 16 original
+  cases. Ruff and strict type checks passed including the Windows type
+  target. Five separate process runs emitted identical reports. No
+  Windows runtime, physical power loss or real-source continuity claim.
+- Keep AUD 50 per account and every gate. Integration needs separate
+  review. No collection, learning service, operational paper account,
+  live execution or real funds. M13 remains open.

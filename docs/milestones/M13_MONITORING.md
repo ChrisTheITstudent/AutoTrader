@@ -146,6 +146,12 @@ ranking that spans the gap. Retain verified fills, fees and open lots.
 Do not silently switch to a new account, release a suspension or infer
 a daily opening balance from a later price.
 
+The [isolated midnight study](M13_PROTOTYPE.md) retains the last
+verified close separately from full-period performance. A future
+monitor must show the covered interval and distinguish an open lot's
+estimated exit value from realised cash. The study has no dashboard
+feed, qualification authority or access to a running account.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the
