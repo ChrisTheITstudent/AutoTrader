@@ -1,8 +1,54 @@
 # AutoTrader sprint board
 
-**M9 sprint 1 | Started 27 December 2026, Brisbane | Autonomous optimisation**
+**M10 sprint 1 | Started 27 December 2026, Brisbane | Customisable dashboard**
 
 ## Sprint goal
+
+Let Chris compare independent AUD 50 simulations, understand performance
+after costs and practise the later qualification review without changing
+any account, learning state or safety setting.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M10-01. Reproduce accounts | Engineering | Synthetic checks passed | Rebuild the M7 and M9 fixtures. Reject mismatched clocks, reports and altered files. |
+| M10-02. Compare runs | Engineering | Synthetic checks passed | Compare six separate journals on a shared replay cursor. Keep the Learning study separate. No pooling or reselection. |
+| M10-03. Customise | Engineering | Browser checks passed | Add, remove, resize, reorder, configure and reset per-tab layouts. Validate local storage and mobile behaviour. |
+| M10-04. Explain accounting | Engineering | Synthetic checks passed | Show realised and open values, fills, abstentions, benchmarks, exposure, costs, drawdown, incomplete periods and local exports. |
+| M10-05. Explain qualification | Engineering | Synthetic checks passed | Zero credits in every account. Demonstrate a separate illustrative M13 timeline that excludes duplicates, other versions and orders. |
+| M10-06. Preserve isolation | Engineering | Browser checks passed | No background account calls. Separate the local API and profit lab. Suppress stale diagnostics after failure and timeout. |
+| M10-07. Refresh guides | Engineering | Updated | Verify [owner guidance](../USER_GUIDE.md), screenshots and [technical checks](M10.md). Record future guide review in the development protocol. Windows first-use remains unverified. |
+| M10-08. Review | Project manager and Chris | Pending | Map the results and limitations to M0. Explicit owner approval of the reviewed closing commit is required. |
+
+**Sprint improvement.** Following [M9](#m9-sprint-1-results), show
+the cost change on identical choices before a separately fitted case.
+Keep the M7 account comparison separate from M9 hypothetical quotes.
+
+**Scope.** Synthetic offline display only. No new observations, service
+activation, account connections, autonomous learning, ongoing optimisation,
+spending, live trading or real funds. No risk, provider or execution changes.
+Preserve the original evidence, [failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+and earlier losses. The learning and forward clocks remain stopped.
+
+## M10 sprint 1 results
+
+The browser exercise covered account switching, playback, keyboard
+controls, layout persistence, independent records, AUD exports,
+qualification examples, profit reports, timeouts and API recovery.
+The local synthetic suite verifies the projections against the original
+experiments. See [reproduction](M10.md#reproduction-and-checks).
+
+## Verified in PR #96
+
+Chris approved [PR #96](https://github.com/ChrisTheITstudent/AutoTrader/pull/96)
+at `60a64a7e08fe4721ed2c15d3c2d7fba5ef6b25b0`. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/96#issuecomment-8117163729)
+verifies [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/f8580f9f1de9fe5adac7595409194d3d1dc41d9a).
+[PR CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52085993482)
+and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52088797922)
+passed 1,892 backend tests including 19 PostgreSQL crash cases, six
+frontend tests and Compose recovery. M9 closed on 27 December for
+synthetic offline optimisation only. No promotion or qualification credit.
+
+### M9 sprint 1 goal
 
 Automate one bounded comparison on invented data. Decide whether
 six alternatives improve on the earlier success rate. Preserve

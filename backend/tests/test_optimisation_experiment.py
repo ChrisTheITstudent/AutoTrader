@@ -181,3 +181,14 @@ def test_reject_altered_report_and_recover(report, monkeypatch):
     bad = encode({**report, "credited_trades": 500})
     with pytest.raises(ValueError, match="reproduction failed"):
         verify(bad, sha(bad))
+
+
+def test_dashboard_study_matches_reviewed_search(report):
+    from pathlib import Path
+
+    from scripts.dashboard_research import summary as project
+
+    expected = Path(__file__).resolve().parents[2] / "frontend/src/study.json"
+    assert json.dumps(project(encode(report)), indent=2) + "\n" == expected.read_text("ascii")
+    with pytest.raises(ValueError, match="unexpected M9 study"):
+        project(encode({**report, "credited_trades": 500}))
