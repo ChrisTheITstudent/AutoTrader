@@ -9,6 +9,8 @@ The [M6 acceptance review](docs/milestones/M6_ACCEPTANCE.md) limits the decision
 
 The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean reversion against cash and passive BTC and ETH holdings. Both rules lost more than they gained on the test trades. The [M7 acceptance review](docs/milestones/M7_ACCEPTANCE.md) covers synthetic comparisons only. Neither rule qualifies for activation.
 
+The [M8 machine learning study](docs/milestones/M8.md) tests forecasts on invented prices and checks how they respond when a pattern reverses. The simpler success-rate forecast had lower error than the challenger. The study cannot place orders or deploy a model.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)

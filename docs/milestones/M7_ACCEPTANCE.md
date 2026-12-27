@@ -36,7 +36,7 @@ for deployment or adjusted to a profit target.
 
 ## Evidence against M0
 
-The [sprint board](SPRINT.md#sprint-goal) maps the work to the
+The [sprint board](SPRINT.md#m7-sprint-1-goal) maps the work to the
 [trading requirements](../requirements/M0.md#trading-and-learning)
 and [performance measures](../requirements/M0.md#owner-profitability-preference---23-december-2026).
 

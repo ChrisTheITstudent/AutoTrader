@@ -1447,3 +1447,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   and merge. Retain AUD 50 simulated capital, all existing controls,
   the original historical evidence and failed M4 comparison. No
   activation, learning, new collection or permission to start M8.
+
+## 27 December 2026 - M8 offline machine learning
+
+- [M8](milestones/M8.md) fits an incremental logistic model in a fixed,
+  explicitly invoked experiment. Two cost cases use the same 192
+  synthetic examples. The initial generator repeated earlier examples.
+  Discarded those results and verified disjoint inputs across blocks.
+- Recomputed every feature and hypothetical outcome independently.
+  Eight outcomes matched M7 replays through M4. The challenger lost to
+  the earlier success rate on probability error in both final tests.
+  Flagged both blocks with the reversed relationship and
+  reproduced its forecasts after restoring the original checkpoint.
+- All 74 focused tests passed with warnings as errors. See the PR
+  for suite results and skipped checks. Retain AUD 50 simulated
+  capital, existing limits and historical failure. No training service,
+  model activation, new data, live execution, spending or learning
+  between runs. M8 closure remains a separate owner decision.
