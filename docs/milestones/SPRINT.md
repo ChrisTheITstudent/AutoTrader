@@ -17,7 +17,7 @@ a no-change result and freeze the choice before the last two periods.
 | M9-05. Reserve final data | Engineering | Synthetic checks passed | Recover the locked fits. Prove a later outcome cannot change forecasts, selection or the next fit. |
 | M9-06. Check economic sensitivity | Engineering | Synthetic checks passed | Separate diagnostic quote results from forecast accuracy. Repeat the same choices under increased fees and delays. |
 | M9-07. Verify evidence | Engineering | Synthetic checks passed | Independently recompute losses and decisions. Reproduce the report. Confirm no execution, activation or qualifying credit. |
-| M9-08. Review the milestone | Project manager and Chris | Pending | Map results and limitations to [M0](../requirements/M0.md#trading-and-learning). Explicit approval of the reviewed closing revision is required. |
+| M9-08. Review the milestone | Project manager and Chris | [Reviewed for owner decision](M9_ACCEPTANCE.md) | Evidence and limitations mapped to [M0](../requirements/M0.md#trading-and-learning). Only Chris can approve the reviewed closing revision. |
 
 **Sprint improvement.** Following [M8](#m8-sprint-1-results), verify
 distinct input pairs against earlier data and count examples in
@@ -40,6 +40,16 @@ two-input comparison gained AUD 0.22459435 at baseline and lost
 AUD 0.25172405 on the same choices at higher costs and delays.
 No account changed. All 55 focused checks passed, including three
 existing label checks. No candidate qualified for deployment.
+
+[PR #95](https://github.com/ChrisTheITstudent/AutoTrader/pull/95)
+merged with the reviewed tree. The [acceptance review](M9_ACCEPTANCE.md)
+records the evidence and restrictions. Chris retains the decision.
+Only the approved merge closes M9. M10 implementation remains pending.
+
+**Handover.** Compare costs twice when choices can differ. Show
+the result on the same choices first, then show the separately
+fitted case. Identify the account, version, period and evidence type
+on every future dashboard tab. Keep synthetic progress at zero.
 
 ## Verified in PR #94
 

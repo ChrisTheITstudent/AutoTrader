@@ -4,6 +4,7 @@
 
 - [Compare six alternatives](docs/milestones/M9.md) with a reference in a single explicitly invoked synthetic offline run. Preserve all validation losses, restore the locked decision and report hypothetical outcomes separately. Retain the reference. No promotion or continuous service.
 - Record the approved [simulation account dashboard and 30 learning days](docs/requirements/M0.md#simulation-accounts-and-qualification) before separate qualification. No changes to execution, risk controls, capital or permitted data.
+- [Limit M9 acceptance](docs/milestones/M9_ACCEPTANCE.md) to synthetic offline optimisation on owner-approved merge. No candidate qualified. Keep all restrictions, AUD 50 and zero qualification credit.
 
 ## M8 machine learning engine (unreleased)
 
