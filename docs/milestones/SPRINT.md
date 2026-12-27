@@ -1,5 +1,30 @@
 # AutoTrader sprint board
 
+**M13 sprint 2 | 28 December 2026, Brisbane | Day boundary and restart evidence**
+
+## Sprint 2 goal
+
+Verify an interrupted account across Brisbane midnight before considering
+a longer simulation. The previous tracker exercise used independent
+windows. This sprint keeps one account and its original journal across
+the boundary. Preserve all M4 decisions and withhold unsupported returns.
+
+| Work | Owner | State | Evidence |
+|---|---|---|---|
+| M13-07. Recovery | Engineering | Tested locally | [16 cases](M13_BOUNDARY.md#reproduce-the-interruption-tests), each with two lost replies and a rollback. Match every prefix, balance, peak and final journal. |
+| M13-08. Cross-day readiness | Engineering | Blocked for forward use | The previous recorded decision expires before the boundary. All cases withhold returns. New purchases cannot proceed on unsupported evidence. |
+| M13-09. Guidance | Project manager | Updated | Explain why the display can advance while performance remains unavailable. No change to a screen or safety policy. |
+| M13-10. Evidence design | Chris | Decision pending | [Isolated synthetic proposal](M13_BOUNDARY.md#decision-reserved-for-chris). No operational changes or activation. |
+
+The [tracker PR](https://github.com/ChrisTheITstudent/AutoTrader/pull/109)
+merged at [a269704](https://github.com/ChrisTheITstudent/AutoTrader/commit/a26970478bce24dc2186c26746ac6b6d62681ecb).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52163991778)
+passed with 2,102 backend and 74 frontend tests. See the
+[main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52164693539)
+and PR handover for the integration result. The local publisher completed
+132 checkpoints over 262.141 seconds. Publication intervals were 2,000
+to 2,005 ms in that one Linux rehearsal. No uptime claim or credit.
+
 **M13 sprint 1 | Started 28 December 2026, Brisbane | Extended autonomous paper trading**
 
 ## Sprint goal

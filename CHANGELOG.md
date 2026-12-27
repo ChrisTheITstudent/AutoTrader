@@ -6,6 +6,7 @@
 - [Preview the replay or start the local publisher](docs/milestones/M13.md). Verify saved progress against the reviewed M7 history and read it through the protected local service.
 - Rehearse the 30 learning days, subsequent 60 paper days and 500 legitimate simulated trades. Check outages, duplicates, incomplete sales and conflicting evidence. Every synthetic example earns zero credit.
 - Keep M13 open and the [forward trial](docs/milestones/M13_MONITORING.md) unstarted. Retain AUD 50 per simulated account, all safety thresholds and restrictions. No collection, autonomous learning, trading service or real funds.
+- Check [midnight continuity](docs/milestones/M13_BOUNDARY.md) in 16 synthetic cases under two cost profiles. Retain blocked purchases, open lots, suspensions, sealed stops and unavailable cross-day returns after interrupted writes.
 
 ## M12.3 continuous model evaluation and adaptive intelligence (unreleased)
 

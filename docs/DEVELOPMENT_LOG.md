@@ -1723,3 +1723,21 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   remain outstanding. No learning or paper clock has started. Retain
   AUD 50 per independent simulated account and all safety thresholds.
   No collection, autonomous learning, trading service or real funds.
+
+## 28 December 2026 - M13 midnight evidence
+
+- [Sprint 2](milestones/SPRINT.md#sprint-2-goal) follows the tracker
+  with a continuing-account rehearsal. The reviewed publisher also
+  completed all 132 observations in a separate native Linux run.
+- [Eight cases under two cost profiles](milestones/M13_BOUNDARY.md)
+  verify recovery of the exact journal across Brisbane midnight. Each
+  replays a lost reply before midnight, a rolled-back write and a lost
+  reply after the boundary commit. Check pending purchases and sales,
+  partial fills, uncertainty, fees, drawdown peak and durable stops.
+- A partial fill reported 0.06 BTC and the matching sale reported
+  0.060 BTC. Compare quantities as exact decimals while retaining the
+  byte-for-byte journal comparison within each case.
+- Every case withheld the cross-day return. M4 and M6 safeguards remain
+  unchanged. The [evidence proposal](milestones/M13_BOUNDARY.md#decision-reserved-for-chris)
+  needs owner review. No forward trial, real data, autonomous learning,
+  activation, real funds or qualifying credit. Keep AUD 50 per account.

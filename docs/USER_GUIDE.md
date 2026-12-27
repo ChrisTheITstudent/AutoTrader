@@ -267,6 +267,19 @@ The exercises do not add to the tracker balances or your record.
 .\.venv\Scripts\python.exe -B -m scripts.qualification_demo
 ~~~
 
+### Why a new day can show no result
+
+At Brisbane midnight a continuing simulation would need proof of the
+account value and safety state at the change of day. A fresh price on
+screen alone cannot supply that proof. In the [midnight exercise](milestones/M13_BOUNDARY.md),
+the simulator refuses new purchases. A verified sale may still reduce an
+open holding. An emergency stop keeps the account stopped.
+
+A completed replay can still have no valid daily profit figure. Treat
+an unavailable result as unknown. Never enter zero, reset a limit or
+start a new account to fill the gap. The three Tracker windows each
+begin with AUD 50. They cannot form a single three-day track record.
+
 ## How I would use this in M13
 
 **Today you can practise the workflow.** A forward trial requires separate
