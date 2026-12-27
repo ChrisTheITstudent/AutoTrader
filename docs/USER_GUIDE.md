@@ -2,55 +2,65 @@
 
 **AutoTrader AI · M13 synthetic account tracker · 28 December 2026**
 
-Try the [midnight comparison](#compare-the-two-midnight-results) for a two-day accounting example.
-Try the [synthetic tracker](#follow-the-synthetic-tracker) to watch six accounts change.
-Start with [your first comparison](#check-the-screen) if the dashboard
-is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
-Try [Competition](#compare-competing-models) to follow a changing selection alongside a fixed primary.
-Try [ML lab](#compare-machine-learning-accounts) to compare predicted and realised outcomes across 16 independent accounts.
-Try [Exit lab](#compare-exits) to see why a rule requests a sale and what it earns after costs.
-Use [Compare markets](#compare-markets) to explore the six market categories.
-The [M12 review](milestones/M12_ACCEPTANCE.md#what-the-49-rows-mean)
-shows which examples had a price, hit a limit or lacked usable evidence.
-The [dashboard review](milestones/M10_ACCEPTANCE.md) and the
-[M11 acceptance review](milestones/M11_ACCEPTANCE.md) explain the tests and limits.
-You can review the screenshots without running any commands.
+**Start with [Accounts > Tracker > Preview](#follow-the-synthetic-tracker).**
+Watch six accounts use the same invented market history. Each account
+starts with **AUD 50** in simulated funds. AUD means Australian dollars.
+The dashboard cannot accept deposits, make withdrawals or place orders.
+No learning period or paper trial has started.
 
-A dashboard is a page that brings information together. This one lets you
-check the practice settings, try a weekly calculation and open a saved
-example. AUD means Australian dollars. Paper means pretend money. The $50
-is a starting figure. You cannot deposit, withdraw or place orders here.
+If the dashboard is open, [check the screen](#check-the-screen) first.
+You can also use the screenshots without running any commands. They show
+the actual dashboard with offline examples. Your browser's file buttons
+may differ. The Windows setup still needs a first check on the owner's PC.
 
-The pictures show the real dashboard using offline examples. Your browser
-may use different file buttons. The Windows setup steps still need a
-first-use check on the owner's computer.
+| To do this | Use this section |
+|---|---|
+| Compare balances and inspect trades | [Follow the synthetic tracker](#follow-the-synthetic-tracker) |
+| See why a daily result can be unavailable | [Compare the two midnight results](#compare-the-two-midnight-results) |
+| Practise the learning and qualification checks | [How I would use this in M13](#how-i-would-use-this-in-m13) |
+| Compare a changing selection with a fixed strategy | [Competition](#compare-competing-models) |
+| Compare forecasts with results for 16 independent accounts | [ML lab](#compare-machine-learning-accounts) |
+| Check why a rule requests a sale and what it earns after costs | [Exit lab](#compare-exits) |
+| Explore six market categories | [Compare markets](#compare-markets) |
+
+You can also check practice settings, try a weekly calculation and open
+a saved example. The [M12 review](milestones/M12_ACCEPTANCE.md#what-the-49-rows-mean)
+identifies missing prices, limits and gaps in the evidence. The
+[dashboard review](milestones/M10_ACCEPTANCE.md) and
+[M11 acceptance review](milestones/M11_ACCEPTANCE.md) explain the tests
+and their limits.
 
 ## Open a separate practice copy
 
-For **Accounts** and **Profit lab** alone, you can skip the backend
-in step 4. Go straight from step 3 to step 5. **Local system** and the optional **Follow local** exercise
-require the backend. Preview works without it. These steps use the reviewed project on main.
+Use a fresh copy of the reviewed **main** branch. Keep previous test
+folders and results intact. **Leave market data collection off.**
 
-PowerShell lets you give Windows written instructions. To open it
-in a folder, click the folder path at the top of File Explorer, type
-**powershell** and press Enter. Use an ordinary window without administrator
-rights. Run one line at a time. Wait for the prompt (the line ending
-in >) before the next line. Stop on an error.
+| What you want to try | Setup steps |
+|---|---|
+| **Accounts**, **Preview** or **Profit lab** | Steps 1 to 3, then 5 and 6. Skip step 4. |
+| **Local system** or **Follow local** | Steps 1 to 6. Keep both PowerShell windows open. |
+| Only the counting or midnight exercise | Steps 1 to 3, then the first two commands in step 4. No server or dashboard is required. |
 
-1. Leave previous test folders and results alone. Use the Windows PC
-   with Node.js 22.15 installed to run the dashboard. Only step 4
-   needs Python 3.12. Setup needs internet access to download
-   supporting software. Keep all market data collection off.
+To open PowerShell in a folder, click the folder path in File Explorer.
+Type **powershell** and press Enter. Use a standard window without
+administrator rights. Run one line at a time. Wait for the prompt
+(the line ending in `>`) before you enter the next command.
+**Stop if a command fails.**
+
+1. For the dashboard, check that the PC has Node.js 22.15.
+   For step 4, check that it has Python 3.12. Setup uses the internet to download
+   the project and its supporting software.
 2. Sign in to [the private project on GitHub](https://github.com/ChrisTheITstudent/AutoTrader).
-   GitHub stores the project. On the **main** branch (the reviewed copy),
-   select **Code**, then **Download ZIP**. A ZIP packs files into one.
-3. Press the Windows key and E together to open File Explorer. Open
-   **Downloads**, right-click the new ZIP, choose **Extract All**, then
-   **Extract** into a fresh folder. Open the unpacked folders until you
-   see **backend**, **frontend** and **docs** together.
-4. **Optional, for Local system and Follow local.** Open **backend** and open
-   PowerShell there. Use a private terminal without recording,
-   redirection or screen sharing. Run the following lines.
+   Select **main**, then **Code > Download ZIP**.
+3. Press **Windows + E** to open File Explorer. Open **Downloads**.
+   Right-click the new ZIP file. Select **Extract All**, then **Extract**
+   into a fresh folder. Open the extracted folders until you see
+   **backend**, **frontend** and **docs** together.
+4. **Optional Python setup.** Open PowerShell in **backend**.
+   Keep this window private. Do not record or redirect its output.
+   Do not share your screen.
+   Run the first two commands to prepare Python. Run the third command
+   only for **Local system** or **Follow local**.
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -58,12 +68,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m app.local
 ~~~
 
-The first two lines prepare the tools. The last starts private
-diagnostics on this computer. It creates a separate practice database
-named `practice-m11.db`. It displays a temporary 43-character access
-code. Keep this window open and private. Do not send the code here or
-put it in a web address, screenshot, file or message. It is valid
-for up to one hour. You never need an exchange password.
+The third command starts the local service. It creates a separate
+practice database named `practice-m11.db`. The service displays a
+43-character access code. The code expires within one hour.
+
+**Keep the code private.** Do not put it in a web address, screenshot,
+file or message. Never enter an exchange password.
 
 5. If you opened **backend**, go back one folder in File Explorer.
    Open **frontend**, the part you see. Open PowerShell in this folder
@@ -79,8 +89,9 @@ npm.cmd run dev
    If the address is in use, stop this attempt. Do not stop an
    unfamiliar program or open network access.
 
-Next time in this same copy, run just the last line in each window in the
-same folders. Leave all market settings at their defaults.
+To reopen the dashboard in the same copy, run `npm.cmd run dev` in
+**frontend**. If you need the local service, run the third command
+from step 4 in **backend**. Keep the default market settings.
 
 ## Check the screen
 
@@ -187,160 +198,186 @@ when you open this tab.
 
 ## Follow the synthetic tracker
 
-Choose **Accounts > Tracker**. You can watch all six account balances
-change while inspecting one account in detail. Each starts with its own
-AUD 50. Learning has a separate study without a trading ledger. Nothing
-on this screen can start a trial, change a strategy or issue an order.
+Select **Accounts > Tracker**. The top row shows the latest balance
+for each of the six accounts. Select one account to see its details.
+Each account starts with its own AUD 50. **Learning** shows a separate
+study. It has no trading history.
+
+Use **Preview** to control playback in your browser. Use **Follow local**
+to watch a separate program replay the same saved history. Neither
+option can start a trial, change a strategy or issue an order.
 
 ### Try Preview first
 
-1. Leave **Preview** selected and choose **Continuation**. Press **Play**.
-   Set the interval to 2, 0.6 or 0.2 seconds. The interval changes how
-   quickly the example moves. It has no effect on prices or profit.
-2. Choose **Primary** and compare it with **Challenger**. Switch among
-   **Equity**, **Net P&L** and **Drawdown**. Equity estimates what you
-   would have after selling open holdings and paying costs. Drawdown
-   measures the fall from the highest observed equity so far.
-3. Click a chart point or use the inspection slider and arrow keys.
-   The details below follow your selection. The top row continues to
-   show the most recent observation. Select **Follow latest** to catch up.
-   Chart points are equally spaced. Read the AEST times to see the
-   actual interval in the example.
-4. At the end of Continuation, check Primary's two closed trades and
-   net gain of AUD 0.1171. Compare BTC hold. Its larger estimated gain
-   includes a position that is still open. Request diamonds appear
-   only once the linked buy or sell has a confirmed fill. Check the
-   fill table for prices, quantities, fees and realised results.
+1. Select **Preview**, then **Continuation**. Select **Uninterrupted**.
+   Set the interval to 2, 0.6 or 0.2 seconds. Select **Play**.
+   This interval changes only the playback speed.
+2. Select **Primary**. Set **Compare with** to **Challenger**.
+3. Select **Equity** to see the estimated balance after selling all
+   holdings and paying costs. Select **Net P&L** to see the change
+   from AUD 50. Select **Drawdown** to see the fall from the highest
+   account value observed so far.
+4. Click a chart point. You can also use the inspection slider and
+   arrow keys. The details below the chart show that earlier point.
+   The top row continues to update. Select **Follow latest** to return.
+5. Read the Brisbane times (AEST) below the chart. The points have
+   equal spacing. The time between observations can vary.
+6. At the end of **Continuation**, check the two closed trades for
+   **Primary**. The net gain is AUD 0.1171. Compare this with **BTC hold**.
+   Its estimated gain is larger, but the account still holds the BTC.
+7. Check the fill table for prices, quantities, fees and realised results.
+   A diamond marks the time of a request. It appears only after the
+   simulator confirms a fill for that request.
 
 ![Net results for Primary and Challenger in the first synthetic window.](images/tracker.webp)
 
-5. Select **Market gap** and pause at observation 7. Open quantities
-   and posted fills remain visible. The lines break at observations
-   7 and 8 because current values are unavailable. Select **Emergency
-   stop** for a separate exercise. Playback halts at observation 17.
-   Restarting a preview cannot clear a real emergency stop.
+8. Select **Market gap**. Move the top slider to observation 7.
+   Check the holdings and confirmed fills. They remain visible even
+   when the account value is unavailable. Move to observation 9.
+   The chart has a gap at observations 7 and 8 because prices are
+   unavailable.
+9. Select **Emergency stop**, then **Play**. The replay stops at
+   observation 17. Restarting a preview cannot clear a real emergency stop.
 
 ![The missing market mark hides valuations while Primary still holds 0.060 BTC.](images/tracker-gap.webp)
 
 ### Follow a separate local replay
 
-This optional exercise uses the native Windows setup above. It lets you
-close and reopen the browser while a separate program advances through
-saved observations. No exchange or market data service is involved.
+The **publisher** is a program on your PC. It sends saved observations
+to the tracker. It continues if you close the browser. It does not
+connect to an exchange or a market data service.
 
-1. Complete setup steps 4 and 5 and keep both windows open. Open one
-   more PowerShell window in the same **backend** folder. Run this line.
+1. Complete [setup steps 1 to 6](#open-a-separate-practice-copy).
+   Keep the **Local system** and **frontend** windows open.
+2. Open a third PowerShell window in **backend**. Use it for the
+   publisher only. Run this command.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -B -m scripts.practice_tracker
 ~~~
 
-2. Choose **Accounts > Tracker > Follow local**. Enter the temporary code
-   from the private Local system terminal into **Tracker access code**.
-   Select **Unlock tracker**. Never share the code. Each update covers all
-   six accounts. Each of the three independent windows starts again at
-   AUD 50. The publisher takes at least 4 minutes 22 seconds to display
-   132 observations. The publication clock on your computer is separate
-   from the simulated AEST clock.
-3. Switch account, compare charts and inspect history. Closing the
-   dashboard leaves the publisher alone. Leaving Accounts, hiding the
-   browser tab or selecting **Lock tracker** removes dashboard access.
-   Unlock again to see the latest verified observation. The code expires
-   within an hour. Restarting Local system issues a different code.
-4. To practise recovery, press Ctrl+C **in the publisher window only**.
-   After six seconds without a publication the displayed figures become
-   unavailable. Repeat the same command to verify and resume. A pause
-   longer than six seconds is listed against the first resumed record.
-   A completed run is labelled **Completed history**. Append `--new`
-   to the command only after completion to keep that run and begin a
-   new one. Lock and unlock again to follow the new run.
-5. If an update fails, check the publisher and Local system separately.
-   Keep the original `tracker-m13.db` and its companion files. Do not
-   edit, delete or replace them to force a restart. Use Preview in a
-   clean copy if you only want to examine the example. See [recovery
-   limits](milestones/M13.md#recovery-and-failure-modes).
+3. Select **Accounts > Tracker > Follow local**.
+4. Get the temporary code from the private **Local system** window.
+   Enter it in **Tracker access code**. Select **Unlock tracker**.
+   Never share the code. A restart of **Local system** changes it.
+5. Check for **Following**. Each update covers all six accounts.
+   The three windows each start at AUD 50 per account. The publisher
+   takes at least 4 minutes 22 seconds to show 132 observations.
+   **Published** uses your PC clock. The chart uses simulated AEST.
+6. Change accounts or inspect an earlier trade. If you leave **Accounts**,
+   hide the browser tab or select **Lock tracker**, the tracker locks.
+   Repeat step 4 to see the latest verified observation.
+7. To practise recovery, press **Ctrl+C** in the **publisher window only**
+   before the replay ends. Wait six seconds. Look for **Stale publisher**.
+   The tracker hides the old balances.
+8. Run the command from step 2 again. The publisher checks its records
+   and resumes. A pause longer than six seconds appears against the
+   first record after the pause.
+9. Wait for **Completed history**. To retain this run and start another,
+   add `--new` to the command from step 2. Use this option only after
+   completion. Lock the tracker, then unlock it for the new run.
 
-For a separate counting exercise, run the following in **backend** after
-step 4 of setup. It prints [five examples](milestones/M13.md#counting-exercise).
-The exercises do not add to the tracker balances or your record.
+**If an update fails**, check the publisher and **Local system** separately.
+Keep `tracker-m13.db` and its companion files. Do not edit, delete or
+replace them to force a restart. See [recovery limits](milestones/M13.md#recovery-and-failure-modes).
+Use **Preview** in a clean copy to inspect the saved example.
+
+**Practise counting days and trades.** This separate exercise needs only
+the first two commands in setup step 4. Open PowerShell in **backend**.
+Run this command.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -B -m scripts.qualification_demo
 ~~~
 
+Compare the [five examples](milestones/M13.md#counting-exercise).
+Day 90 shows 480 trades. Day 95 shows 500 with complete records,
+493 after an outage and 499 with an unconfirmed sale. The damaged
+example rejects all counts. None changes your balances or earns credit.
+
 ### Why a new day can show no result
 
-At Brisbane midnight a continuing simulation would need proof of the
-account value and safety state at the change of day. A fresh price on
-screen alone cannot supply that proof. In the [midnight exercise](milestones/M13_BOUNDARY.md),
-the simulator refuses new purchases. A verified sale may still reduce an
-open holding. An emergency stop keeps the account stopped.
+A continuing account needs a verified closing balance at Brisbane
+midnight. The simulator must also verify which safety controls were
+active. A new price cannot establish what happened during a gap.
 
-A completed replay can still have no valid daily profit figure. Treat
-an unavailable result as unknown. Never enter zero, reset a limit or
-start a new account to fill the gap. The three Tracker windows each
-begin with AUD 50. They cannot form a single three-day track record.
+In the [midnight exercise](milestones/M13_BOUNDARY.md), the simulator
+blocks new purchases. It can still verify a sale that reduces an open
+holding. An emergency stop keeps the account stopped.
+
+**Treat an unavailable result as unknown.** A replay can finish without
+a valid daily profit figure. Never enter zero to fill the gap. Do not
+reset a limit or open another account. The three Tracker windows each
+start at AUD 50. Do not join them into one three-day history.
 
 ### Compare the two midnight results
 
-The optional [midnight study](milestones/M13_PROTOTYPE.md) compares
-two ways of recording a simulated account. It is separate from the
-dashboard. After setup step 4, open PowerShell in **backend** and run
-the following command. The study needs no running server or access code.
+The [midnight study](milestones/M13_PROTOTYPE.md) shows why two
+records can agree on the balance but give different answers about
+profit. It uses invented data. It runs separately from the dashboard.
+
+Complete the first two commands in setup step 4. Open PowerShell
+in **backend**. Run this command. You do not need a server or access code.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -B -m scripts.midnight_demo
 ~~~
 
-1. Find the first entry under **cases**. It starts with AUD 50 and
-   holds 0.060 simulated BTC. **point_control** shows the earlier
-   recorder's result. Its last value was AUD 50.04687459. It could
-   not verify the change of day, so **return_pct** is empty (`null`).
-2. Look under **shadow** for the separate study. The invented source
-   supplies a complete history through two midnights. The first
-   close matches the earlier value. The second is AUD 49.80807890.
-   The estimated two-day loss is AUD 0.19192110. No sale took place.
-3. Compare the higher-cost case and the ETH cases. A partial purchase
-   cancels its unfilled portion. Only the filled units remain in the
-   account. A positive estimate on an open holding is still subject
-   to change.
-4. Check **refusals**. Missing evidence, a suspension or a stop
-   prevents a return. An earlier verified close can remain visible.
-   Never fill in an unavailable result with zero.
-5. Check **qualification_credit** is false. The study changes no
-   balances, clocks, limits or settings in your application.
+1. Find the first entry under `cases`. This example starts with
+   AUD 50. The account buys and holds 0.060 simulated BTC.
+2. Compare the two records in that entry.
+
+| Record | What to check | What it means |
+|---|---|---|
+| `point_control` | `previous_mark` is AUD 50.04687459. `return_pct` is `null`. | The existing recorder verified individual prices. It could not verify the change of day. The return is unknown. |
+| `shadow` | The first close is AUD 50.04687459. The second is AUD 49.80807890. | The separate prototype verified the invented history through two midnights. The estimated two-day loss is AUD 0.19192110. |
+
+3. Check `realised_aud`. It is zero because the account still holds
+   the BTC. The estimated loss includes the cost of selling the BTC.
+4. Compare the higher-cost example and the ETH examples. In a partial
+   purchase, the account requests 0.061 units. It receives 0.060 units.
+   The simulator cancels the remaining 0.001. An estimated gain can
+   change while the position stays open.
+5. Check `refusals`. A missing record, a suspension or a stop prevents
+   the calculation of a return. An earlier verified close can remain
+   visible. Never replace an unavailable result with zero.
+6. Check that `qualification_credit` is `false`.
+7. If a value differs from the example for the same case, stop.
+8. Keep the original report for review.
+
+The study leaves account balances, clocks, limits and settings in
+your application unchanged.
 
 ## How I would use this in M13
 
-**Today you can practise the workflow.** A forward trial requires separate
-authorisation for forward observation and learning. Its purpose is to
-test a frozen strategy against real-time market conditions using
-simulated money. Orders and fills would still be simulations. This
-dashboard currently reads invented records only. Leaving it open
-earns no days, trades or performance evidence.
+**You can practise these steps now.** Select **Accounts**, then
+**Explore the M13 timeline**. You can also select **M13 guide** at
+the bottom of **Accounts**. The example uses invented records.
+Leaving it open earns no days, trades or performance evidence.
 
-1. **Learn first.** After separate authorisation, check that the
-   designated learning run has the right account, version and
-   evidence source. Review coverage, outages and risk events.
-   Require at least 30 accepted learning days. A running computer
-   alone does not establish evidence. Coverage and outage rules
-   must be defined before starting.
-2. **Freeze a candidate.** Identify the primary strategy and version
-   before seeing its forward results. Keep its settings fixed.
-   Start its paper record from zero qualifying days and trades,
-   with AUD 50 simulated. Leave experiments on separate tabs.
-   A materially changed candidate needs fresh forward evidence.
-3. **Check the same window regularly.** Compare Primary with Cash,
-   BTC hold, ETH hold, Challenger and Stress. Review realised profit,
-   unsold positions, drawdown, costs, rejections, missed opportunities,
-   stops and missing data. Keep losing versions. If a record cannot
-   be reconciled after a restart, preserve the evidence and leave
-   trading blocked. Never top up, combine runs or force trades.
-4. **Review both counters.** The frozen version needs at least 60
-   further paper days **and** 500 legitimate simulated trades.
-   Learning and qualification cannot overlap. Use **Explore the M13
-   timeline** or the **M13 guide** at the foot of Accounts. These
-   example days have no effect on real counters.
+A future paper trial would test a fixed strategy in real-time market
+conditions. The funds, orders and fills would all be simulated.
+Observation and learning need separate approval before they can start.
+
+1. **Check learning first.** Define the coverage and outage rules
+   before the run. After approval, check the account, version and data
+   source. Review missing data, outages and risk events. Require at
+   least **30 accepted learning days**. Computer uptime alone is insufficient.
+2. **Freeze one strategy.** Choose the primary strategy and version
+   before you see its trial results. Keep its settings fixed. Start
+   the paper record with AUD 50, zero qualifying days and zero trades.
+   Keep experiments on separate tabs. A material change to the strategy
+   requires a new trial record.
+3. **Compare the same period.** Check **Primary** against **Cash**,
+   **BTC hold**, **ETH hold**, **Challenger** and **Stress** regularly.
+   Review realised profit, unsold positions, drawdown and costs.
+   Check rejected orders, missed opportunities, stops and data gaps.
+4. **Keep the evidence.** Retain losing versions. If the records
+   disagree after a restart, keep trading blocked. Do not add funds,
+   combine runs or force trades.
+5. **Check both requirements.** The frozen version needs at least
+   **60 further paper days** and **500 legitimate simulated trades**.
+   Learning and qualification cannot overlap.
 
 ![The M13 illustration at day 90 has 30 learning days, 60 paper days and 480 trades.](images/timeline.webp)
 
@@ -354,47 +391,51 @@ The example excludes a duplicate, a pending order, another account's
 trade and a different version. These counts are illustrative. There
 is no deadline for reaching 500. Your actual timeline could be longer.
 
-**Before any live decision**, require positive net performance after
-costs and profit factor of at least 1.3. Profit factor divides total
-gains by the magnitude of total losses. If there are no losses,
-the ratio is undefined. Check performance in different market conditions,
-including higher costs and unseen periods. Review drawdown, recovery,
+**Before any live decision**, require a net profit after costs and a
+profit factor of at least 1.3. To calculate profit factor, divide
+total gains by the absolute value of total losses. If there are no
+losses, the ratio is undefined.
+
+Check performance in different market conditions. Include higher costs
+and periods the strategy has never seen. Review drawdown, recovery,
 security, audit evidence and the [full requirements](requirements/M0.md#provisional-live-gate).
-An explicit owner decision is always required. Ninety days is the
-earliest possible review. It is never a promise of live trading or profit.
+The earliest possible review is after 90 days. Profit is never guaranteed.
+Live trading always requires explicit owner approval.
 
 ### Compare challengers in a future trial
 
-Track the primary and approved challengers side by side. Compare
-the same verified time window, costs, model versions, missing
-outcomes and open holdings. Check the [Competition example](#compare-competing-models)
-for the difference between selecting a proposal and changing the
-primary. A new challenger must build its own forward record.
+Compare the primary strategy and approved challengers over the same
+verified period. Check costs, model versions, missing outcomes and
+open holdings. The [Competition example](#compare-competing-models)
+shows how a rule selects a proposal. That selection cannot replace
+the primary strategy. A new challenger needs its own trial record.
 A ranking cannot authorise a change.
 
 ### What will update in M13
 
-Chris should be able to open one overview and see every account's
-latest equity, profits, trades and stops. Each tab will need its own
-updating chart, with an AUD 50 starting line and markers for buys,
-sells and stops. Choose matching accounts to compare the same period.
-Inspect a trade to see its price, costs and result. Check when the
-data was last verified. A gap means observations were missing.
-Learning should chart progress and forecast error separately.
-On a future account with an approved exit rule, select the sale marker
-to compare the rule's reason and earlier estimate with each fill.
-Look for any unsold quantity after an interruption. The
-[Exit lab walkthrough](#compare-exits) lets you practise this now
-on a fixed example. It starts no account or qualifying period.
+Today, use **Accounts > Tracker** to practise with synthetic records.
+**Follow local** keeps the replay running when you close the browser.
+The replay ends after 132 observations. No forward service is running.
 
-Try **Accounts > Tracker** to practise these steps on synthetic records.
-Use **Follow local** to continue a finite replay even when the browser closes.
-The [M13 monitoring plan](milestones/M13_MONITORING.md) describes
-future automatic updates, recovery and chart controls. No forward
-service is running. In a future trial the chart must distinguish
-scheduled closures from missed observations. The [M12 example](#compare-markets)
-shows why each currency needs its own timestamp. Its estimates must
-never enter a performance chart as profits or individual trades.
+The [M13 monitoring plan](milestones/M13_MONITORING.md) describes the
+future overview, automatic updates, recovery and chart controls.
+The overview must show each account's equity, profit, trades and stops.
+Each trading tab needs an updating chart with an AUD 50 starting line
+and markers for buys, sells and stops. **Learning** needs separate
+charts for progress and forecast error.
+
+In an approved trial, check the time of the last verified update.
+Compare accounts over the same period. Inspect a trade to see its price,
+costs and result. The chart must distinguish a scheduled market closure
+from missing observations. The [M12 example](#compare-markets) shows
+why each currency needs its own timestamp. Never record those estimates
+as profits or trades.
+
+For an approved exit rule, select a sale marker. Compare the rule's
+reason and earlier estimate with each fill. After an interruption,
+check the unsold quantity. The [Exit lab walkthrough](#compare-exits)
+uses a fixed example for this exercise. It starts no account or
+qualifying period.
 
 ## Check the local services
 

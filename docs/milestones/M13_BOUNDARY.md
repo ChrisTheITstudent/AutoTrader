@@ -28,11 +28,19 @@ Check the separate performance status and reasons.
 ## Reproduce the interruption tests
 
 Use a separate checkout with the [locked backend dependencies](../USER_GUIDE.md#open-a-separate-practice-copy).
-From the backend directory run the following.
 
-```powershell
-.\.venv\Scripts\python.exe -B -m pytest -q tests/test_m13_midnight.py
-```
+1. Open PowerShell in the backend directory.
+2. Run the interruption tests.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m pytest -q tests/test_m13_midnight.py
+   ```
+
+3. Check that all 16 tests pass.
+4. If a test fails, keep the failure report for review.
+
+A pass confirms that the application withheld an unsupported return.
+It does not establish a valid return across midnight.
 
 The [test](../../backend/tests/test_m13_midnight.py) uses the existing
 synthetic BTC and ETH archive builder, AUD conversion, published M4
@@ -70,9 +78,15 @@ durability, Windows reliability or provider continuity.
 
 **All 16 cases withhold cross-day performance. All earn zero credit.**
 The [original M4 historical failure](M4_ACCEPTANCE.md#historical-result-and-decision)
-remains unchanged. Do not replace the original archives, assign an
-assumed validity period, reset a daily limit, restart a stopped
-account or add balances from separate runs.
+remains unchanged.
+
+**Warning.** A missing valuation can hide a loss.
+
+- Keep the original archives.
+- Do not assume a validity period for a price.
+- Do not reset a daily limit.
+- Do not restart a stopped account.
+- Do not add balances from separate runs.
 
 ## Decision reserved for Chris
 
