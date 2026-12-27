@@ -166,6 +166,13 @@ changes only the inspection point. The two-day result always refers
 to the full example. Missing values break the line. A future trial
 still needs independently verified records for each ongoing account.
 
+The [Orders view](M13_ORDERS.md) keeps the close at record 9 separate
+from the same-time update at record 10. In the higher-cost examples
+the answer can arrive at record 11. The selected record and the
+result for the entire window have separate displays. The dashboard
+must retain unresolved quantities and distinguish available cash
+from confirmed cash. The examples are local and read-only.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the

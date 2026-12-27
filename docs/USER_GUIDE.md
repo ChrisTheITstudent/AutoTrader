@@ -17,6 +17,8 @@ may differ. The Windows setup still needs a first check on the owner's PC.
 |---|---|
 | Compare balances and inspect trades | [Follow the synthetic tracker](#follow-the-synthetic-tracker) |
 | Inspect the daily close on a chart | [Profit lab > Midnight](#inspect-the-midnight-chart) |
+| Follow a pending purchase or sale | [Midnight > Orders](#follow-an-order-across-midnight) |
+| Compare tighter trailing exits | [How much profit could a trailing exit give back?](#how-much-profit-could-a-trailing-exit-give-back) |
 | See why a daily result can be unavailable | [Compare the two midnight results](#compare-the-two-midnight-results) |
 | Practise the learning and qualification checks | [How I would use this in M13](#how-i-would-use-this-in-m13) |
 | Compare a changing selection with a fixed strategy | [Competition](#compare-competing-models) |
@@ -358,22 +360,23 @@ local publisher or market feed is required.
 
 1. Open **Profit lab**.
 2. Select **Midnight**.
-3. Under **Example**, select **BTC · Full fill · Baseline**.
-4. Select **14 · Day 1 close**.
+3. Select **Fixed position**.
+4. Under **Example**, select **BTC · Full fill · Baseline**.
+5. Select **14 · Day 1 close**.
 
 The account value is AUD 50.04687459. The yellow diamond shows the
 value at Brisbane midnight, before the first price update of day two.
 
 ![The first closing value and the two-day result for a synthetic Bitcoin holding.](images/midnight.webp)
 
-5. Select **15 · New-day price**.
+6. Select **15 · New-day price**.
 
 The time stays the same. The value drops to AUD 49.77759396. That
 change belongs to day two. Look at **Daily balances**. The opening
 value for day two still matches the close for day one.
 
-6. Select **21 · Day 2 close**.
-7. Compare **Two-day change** with **Realised profit**.
+7. Select **21 · Day 2 close**.
+8. Compare **Two-day change** with **Realised profit**.
 
 The estimated value fell by AUD 0.19192110 across the two days.
 The account still holds 0.060 BTC. No sale occurred, so realised
@@ -399,6 +402,74 @@ record or an emergency stop. Changing examples cannot change
 **If the evidence check fails, stop the exercise.** Keep the original
 files. Use a separate copy of the reviewed revision. Do not change
 the verification value to make a file load.
+
+### Follow an order across midnight
+
+Use the dashboard to see what happens when midnight falls between
+a request and the reply. All 32 examples use saved synthetic records.
+Each account starts with AUD 50. You need no access code or market feed.
+
+1. Open **Profit lab**.
+2. Select **Midnight**.
+3. Select **Orders**.
+4. Under **Order example**, select **Purchase**.
+5. Set **Asset** to **BTC**.
+6. Set **Costs** to **Baseline**.
+7. Select **9 · Midnight close**.
+
+The account has AUD 50 in cash. It has reserved AUD 9.01981261 for
+the purchase. The available cash is AUD 40.98018739. The purchase
+has not yet filled. The result on the right covers the whole example.
+
+![Purchase at midnight with reserved and available cash shown separately.](images/midnight-orders.webp)
+
+8. Select **10 · First update**.
+
+The time stays at midnight. The purchase now fills. The account holds
+0.060 BTC. The reservation is zero. There is no realised profit.
+
+9. Set **Costs** to **Higher costs**.
+10. Select **10 · First update**.
+11. Move the slider one record to the right.
+
+The higher delay leaves the order pending at record 10. Record 11
+confirms the fill. Use the arrow keys to inspect each event.
+
+| Try this example | What to look for |
+|---|---|
+| Sale | At baseline, the value rises by AUD 0.00897602 after midnight. The full purchase and sale still lose AUD 0.03390960 after costs. |
+| Partial fill | Of 0.061 requested, 0.060 fills and 0.001 is cancelled. |
+| Cancellation | The confirmed cancellation releases all reserved cash. |
+| Unknown order | Select **10 · First update**. No fill or cancellation is confirmed. The reservation remains. Current equity and the return are unavailable. |
+| Emergency stop, Drawdown stop or Daily suspension | The account retains the unresolved order. The six-second result is withheld. |
+
+![An unknown order retains the purchase reservation and withholds the result.](images/midnight-unknown.webp)
+
+**Warning.** A missing reply can hide a fill.
+
+1. If an order is unresolved, keep the original evidence.
+2. Do not treat the order as cancelled.
+3. Do not count an unresolved order as a trade.
+4. If verification fails, stop the exercise.
+
+[How the order checks work](milestones/M13_ORDERS.md). The examples
+cover six seconds. They cannot add a learning day, a paper day or a
+qualifying trade. No control in this view places an order.
+
+### How much profit could a trailing exit give back?
+
+The experimental rule starts after the estimated gain reaches five
+Australian cents. It allows a fall of two cents or 30% of the highest
+gain, whichever is larger. If the best gain was 20 cents, the rule
+requests a sale at the first review at or below 14 cents. A later
+fill can return less.
+
+Open **Profit lab > Exit lab**. Compare **Trailing** with **Hold** on
+**Rise and fade**, then **False reversal**. The sale protected a gain
+in the first example and missed a recovery in the second. Tightening
+the rule to 20% left the original requests unchanged. The [extra
+pullback tests](milestones/M13_TRAILING.md) show when an earlier
+sale helps and when it costs more. No rule has been activated.
 
 ### Check the integrated midnight results
 

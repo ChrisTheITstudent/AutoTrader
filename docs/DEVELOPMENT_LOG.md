@@ -1830,3 +1830,46 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   mobile device or Windows runtime check. No new endpoint, permission,
   collection, autonomous learning, operational trading or qualification.
   All independent starting balances remain AUD 50.
+
+## 28 December 2026 - M13 orders across midnight
+
+- Chris approved separate synthetic order evidence and reconciliation.
+  The [order guide](milestones/M13_ORDERS.md) covers 32 cases. All 16
+  complete results reconcile both sides of the close. The other 16
+  withhold both windows. The previous integration report is byte-identical.
+- The first review found that a missing reply could obscure a separately
+  scheduled emergency. The reader now applies that emergency even if
+  the close or same-time reply is missing or late. Four tests cover
+  those combinations and a lost acknowledgement after commit.
+- Linux passed 66 focused order tests. A separate SQLite exercise removed
+  each individual non-header record from every path. All 448 omissions
+  withheld the result. All 336 forced process exits reproduced the
+  reference state and report after recovery or verification of the seal.
+  The interruption points were before insertion, before commit and after
+  commit at each reachable record from 8 through 11.
+- The [trailing review](milestones/M13_TRAILING.md) tested five distances
+  with the same activation gain and two cost profiles. Seven focused
+  tests checked the existing rule and the matched prefixes. No rule
+  changed. No new operational data or qualification credit.
+- The Linux serial run passed 2,317 tests before the seven sensitivity
+  checks were added. The PostgreSQL server test skipped locally because
+  the binaries were absent. One existing Starlette warning remains.
+- Repeated CI timeouts occurred in the full backend run. The ten-minute
+  ceiling stays in place. The [CI check](../backend/tests/ci_suite.py)
+  runs two pytest processes on the same host. It compares all collected
+  test identifiers with the combined passes. Failure, omission, skipping
+  or duplication fails the check. No extra host, dependencies, permissions
+  or longer time allowance. The local run completed in 4 minutes 42
+  seconds. It correctly rejected 2,324 passes out of 2,325 collected
+  because the PostgreSQL test could not run. CI must pass all 2,325.
+- Frontend tests passed (84), as did the production build, Ruff and
+  Linux and Windows type checks. Linux Chromium checked every record
+  in both viewers at five widths from 320 to 1,440 pixels. The browser
+  refused each altered file. An early automation selector also matched
+  the result heading. The exact field label resolved that ambiguity.
+  Added two screenshots and refreshed both fixed-position examples.
+  No physical power-loss, Windows runtime or mobile-device claim.
+- M13 remains open. Preserve the failed historical comparison, AUD 50
+  per independent account, every safety control and zero credit. No
+  provider changes, collection, autonomous learning, operational paper
+  trading, broker access, live trading or real-money execution.

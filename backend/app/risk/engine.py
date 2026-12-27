@@ -68,6 +68,8 @@ class _Replay:
         self.sold: dict[str, int] = {}
         self.seen: set[str] = set()
         self.pending: Reservation | None = None
+        # The isolated midnight order study requires an explicit terminal reply.
+        self.hold_unconfirmed = False
         self.previous: Market | None = None
         self.qualified_until: int | None = None
 
@@ -285,7 +287,14 @@ class _Replay:
         )
         if order:
             log["request"] = asdict(order)
-        if self.limits.stopped:
+        if self.hold_unconfirmed and (self.limits.stopped or self.limits.suspended):
+            if self.pending:
+                self.pending = replace(self.pending, invalidated=True)
+                log["outcome"] = dict(order_id=self.pending.order.order_id,
+                                      status="unresolved", reasons=["safety_hold"])
+            if order:
+                log["decision"] = dict(status="rejected", reasons=["safety_hold"])
+        elif self.limits.stopped:
             log["aborted"] = self.pending.order.order_id if self.pending else None
             self.pending = None
         else:

@@ -1,0 +1,43 @@
+.order-lab .ml-tools { gap:10px; margin-bottom:16px }
+.order-lab .ml-tools .actions { align-items:end; min-width:0; max-width:100%; flex-wrap:wrap }
+.order-lab .ml-tools label,.order-lab .ml-tools select { min-width:0; max-width:100% }
+.order-lab .card-head { margin-bottom:10px }
+.order-lab h3 { font-size:15px; margin:16px 0 9px }
+.order-inspector .mono,.order-lab dt { color:var(--sub) }
+.order-readout { display:flex; flex-wrap:wrap; align-items:center; gap:4px 15px; font-size:13px }
+.order-readout strong { font-size:clamp(18px,4.2cqw,26px); letter-spacing:-.03em; font-weight:600 }
+.order-readout strong:not(.down) { color:var(--brand) }
+.order-readout span:last-child { margin-left:auto }
+.order-readout b { font-size:16px; font-weight:550; margin-left:5px }
+.order-inspector input[type=range] { display:block; width:100%; cursor:pointer; height:38px; margin:5px 0 }
+.order-jumps { display:flex; flex-wrap:wrap; gap:6px }
+.order-jumps button { flex:1 1 auto; padding:4px 9px; font-size:12px; min-height:35px }
+.order-jumps button[aria-pressed=true] { border-color:var(--brand); color:var(--brand); background:#143338 }
+.order-lab dd { overflow-wrap:anywhere }
+.order-detail dl,.order-windows {
+  display:grid; margin:0; gap:12px; padding:12px;
+  background:var(--surface); border-radius:8px; grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.order-detail dt,.order-windows dt { font-size:12px }
+.order-detail dd,.order-windows dd { text-align:left; font-weight:550; margin-top:2px }
+.order-detail .order-balances {
+  padding:16px 0 0; background:transparent; grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.order-result .hero strong { font-size:clamp(24px,9cqw,34px) }
+.order-windows { margin-top:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.order-lab .facts { margin-top:0 }
+.order-lab .facts>div { padding-block:7px }
+.order-warning { background:#352e24; color:#f5dcb9; border-radius:8px; padding:10px 12px; font-size:13px }
+.order-warning strong { color:var(--forecast) }
+
+@container (max-width:520px) {
+  .order-detail dl { grid-template-columns:repeat(2,minmax(0,1fr)); font-size:13px }
+  .order-readout span:last-child { margin-left:0 }
+  .order-jumps button { flex-basis:calc(50% - 6px); min-height:41px }
+}
+@container (max-width:300px) {
+  .order-windows,.order-detail .order-balances { grid-template-columns:minmax(0,1fr); gap:6px }
+  .order-windows>div,.order-balances>div {
+    display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:2px 8px
+  }
+}
