@@ -1,5 +1,11 @@
 # Changelog
 
+## M12 multi-market expansion (unreleased)
+
+- [Compare seven synthetic instruments](docs/USER_GUIDE.md#compare-markets) across six categories in Profit lab. Inspect conversion, market hours, lot sizes, fees, stressed exits and limits against an unchanged AUD 50.
+- [Rebuild the comparison offline](docs/milestones/M12.md#reproduce-the-dashboard). Separate session closures, missing evidence and limit breaches. No new providers, orders, balances or qualification credit.
+- Refresh the guides, screenshots and [M13 tracker and chart requirements](docs/milestones/M13_MONITORING.md) for missing conversion rates and closed sessions.
+
 ## M11 reliability and security (unreleased)
 
 - [Protect local diagnostics](docs/milestones/M11.md) with a temporary code. Hide stale results on disconnect, timeout, invalid data and failed audit. Retain offline Accounts and Profit lab.

@@ -1566,3 +1566,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   limited to synthetic offline reliability and security. Retain all
   safety controls, AUD 50 simulated capital per scenario, prior losses,
   the failed M4 comparison and zero credit. No later milestone starts.
+
+## 27 December 2026 - M12 synthetic multi-market comparison
+
+- Verified the [M11 merge and CI](https://github.com/ChrisTheITstudent/AutoTrader/pull/100#issuecomment-8119248737)
+  before opening the [M12 sprint](milestones/SPRINT.md#sprint-goal).
+- Added the [catalogue and comparison](milestones/M12.md), seven
+  scheduled observations, same-ticker venue isolation, distinct USD
+  and USDT rates, whole and fractional quantities and decimal costs.
+  Kept M2 provider checks and M4 execution scope unchanged.
+- Tested late receipts, session boundaries, restarts, thin depth,
+  minimums, interrupted reads and exact limits. The 49 rows have
+  19 ordinary cost estimates, 6 estimates exceeding limits, 9 gaps
+  and 15 closures. No orders, earnings, learning or credit.
+- Verified the [owner workflow](USER_GUIDE.md#compare-markets)
+  in Chromium on Linux including failed file verification and a
+  private service restart. Updated the screens and [M13 plan](milestones/M13_MONITORING.md).
+  Windows first use and all real-world market access remain unverified.

@@ -1,9 +1,10 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M11 local reliability and security · 27 December 2026**
+**AutoTrader AI · M12 synthetic market comparison · 27 December 2026**
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
+Use [Compare markets](#compare-markets) to explore the six market categories.
 The [dashboard review](milestones/M10_ACCEPTANCE.md) and the
 [M11 acceptance review](milestones/M11_ACCEPTANCE.md) explain the tests and limits.
 You can review the screenshots without running any commands.
@@ -244,7 +245,10 @@ Today, choose **Accounts**, **Primary**, **Opening** and **Replay**
 to see a saved example move. Browser replay stops at the end.
 The [M13 monitoring plan](milestones/M13_MONITORING.md) describes
 future automatic updates, recovery and chart controls. No forward
-service is running.
+service is running. In a future trial the chart must distinguish
+scheduled closures from missed observations. The [M12 example](#compare-markets)
+shows why each currency needs its own timestamp. Its estimates must
+never enter a performance chart as profits or individual trades.
 
 ## Check the local services
 
@@ -277,9 +281,67 @@ backend](#stop-safely) immediately to revoke it. Restart it with the
 last command in step 4 to get a new code. A restart preserves the
 practice audit records. It never resets an account or safety stop.
 
+## Compare markets
+
+Open **Profit lab** and choose **Compare markets**. This works without
+a backend or an access code. Each row asks what one example quantity
+would cost against the same untouched AUD 50. Nothing is bought or
+sold. Prices, times, fees and trading hours are invented.
+
+1. Choose **Opening** in the time selector. Choose **ETF**, an
+   exchange-traded fund. **Entry outlay** is $10.01. An immediate
+   sale would return $9.97002 after costs. The difference is
+   **$0.03998**, about four cents. Fees are included. A price must
+   move enough to cover those costs before the example can break even.
+2. Choose **ASX share**. The $30.03 purchase would leave $19.97.
+   That makes $19.97 the effective exposure cap, the largest amount
+   the exposure check allows for that example. It also
+   estimates a loss of $0.36969 if the buyer's price falls. Both
+   limits are exceeded even though $30.03 is less than $50.
+3. The blue bar shows **Stressed loss**. The yellow mark is the
+   initial $0.25 loss limit. The scale changes with the selection of
+   time. Use the numbers to compare different times. A short bar
+   alone cannot approve a trade.
+
+![The ASX example exceeds the cash-based exposure cap and initial loss allowance.](images/markets.webp)
+
+4. Choose **Interruption**. Prices disappear. Select **ETF** to see
+   why the stressed sale would be below the example minimum. Choose
+   **Recovery** to see a fresh estimate. Unavailable never means $0.
+5. Select **US share**, then **Later session**. The US and Australian
+   examples both use ARC, but have different venues, currencies and
+   quantities. The US example uses a tenth of a share. The Australian
+   example requires a whole share.
+6. Choose **FX delay**. FX means foreign exchange. The conversion
+   from US dollars (USD) to AUD arrived too late, so the US share,
+   foreign exchange and commodity rows lose their prices. Crypto A
+   uses a separate digital asset (USDT). Its conversion remains
+   available. Select **Weekend** to see the two crypto examples
+   while the other five instruments are closed.
+
+![A delayed USD conversion hides dependent prices while both crypto estimates remain visible.](images/market-gap.webp)
+
+**Priced only** means the costs could be calculated. **Limit reached**
+explains which restriction the example would breach. **Session closed**
+means the invented market is outside its hours. **Data gap** means
+a price, size or conversion cannot support the calculation. Choose the
+row for the reason. On a narrow screen, details appear below it.
+
+The **bid** is what a buyer offers and the **ask** is what a seller
+wants. The test reduces each relevant bid by 1%, including the
+conversion bid when needed. A bigger loss is possible. See the
+[worked method and limits](milestones/M12.md#aud-arithmetic). The
+rows use different quantities. They cannot rank real markets or
+predict profits.
+
+Switch to **Calculator** to return to your weekly example. If the
+comparison cannot be verified, use a fresh trusted checkout. Do not
+edit the figures. This page has no effect on Accounts, Learning or
+the [future M13 tracker](#how-i-would-use-this-in-m13).
+
 ## Try a weekly calculation
 
-1. Choose **Profit lab**, then **Week**.
+1. Choose **Profit lab**, then **Calculator** and **Week**.
 2. In **Gross profit or loss ($)** enter **7.00**. Gross means before costs.
 3. In **All trading costs ($)** enter **2.50**. Count each cost once.
 4. Read **Potential**. The net amount left after costs is **$4.50**.
@@ -324,7 +386,7 @@ file. Reports stay in this browser tab.
 If you ran step 4, unlock **Local system** again. Use **Visible widgets**
 to select these sections.
 
-- **markets** shows plans. A market is where buyers and sellers meet.
+- **markets** lists planned connections. A market is where buyers and sellers meet. Use [Compare markets](#compare-markets) to explore invented examples.
 - **audit** lists events the app recorded. UTC is a shared clock.
   Add 10 hours for Brisbane, moving to the next day if necessary.
 - **feed** shows price information. Choose **Show history** under ETHUSDT.
@@ -387,6 +449,7 @@ out of screenshots and messages.
 | [M9 optimisation](milestones/M9.md) | All six alternatives failed to improve on the simple forecast. No model was activated. |
 | [M10 dashboard](milestones/M10_ACCEPTANCE.md) | Compare six accounts at the same instant, customise each tab and practise M13. Synthetic records leave all three progress counters at zero. |
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
+| [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under
 standard assumptions and lost about 25 cents when costs and delays

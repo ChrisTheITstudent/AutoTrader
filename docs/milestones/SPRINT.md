@@ -1,8 +1,42 @@
 # AutoTrader sprint board
 
-**M11 sprint 1 | Started 27 December 2026, Brisbane | Reliability and security**
+**M12 sprint 1 | Started 27 December 2026, Brisbane | Multi-market expansion**
 
 ## Sprint goal
+
+Explain the costs and limits of one test quantity in each requested
+market using synthetic inputs only. Keep AUD 50 shared across assets,
+without adding balances. Preserve the M4 boundary, all stops, earlier
+evidence and the [M13 chart requirements](M13_MONITORING.md). No new
+execution, learning, market collection, broker access or spending.
+
+| Work | Owner | State | Evidence required |
+|---|---|---|---|
+| M12-01. Catalogue | Engineering | Implemented | [Seven instruments](M12.md#instruments-and-evidence), six categories, distinct venues and quote units. |
+| M12-02. Evidence | Engineering | Local checks passed | Reject malformed, duplicate and reordered records. Suppress gaps and late conversion, then use only fresh evidence. Test immediate replay after interruption. |
+| M12-03. Cost | Engineering | Local checks passed | Check [lot sizes, fees, conversion depth, stressed minimums and limit boundaries](M12.md#aud-arithmetic). Require no orders or qualification. |
+| M12-04. Dashboard | Engineering | Browser checks passed | Verify [Profit lab](../USER_GUIDE.md#compare-markets), switching tools, altered examples and narrow displays. Check diagnostics after immediate restart. |
+| M12-05. Handover | Project manager | Updated | Review owner and technical guides, changed screenshots, M13 gap rules, remaining limits and earlier losses. |
+| M12-06. Acceptance | Chris and engineering | Pending | Review implementation and checks, verify main and request approval of the separate closing revision. |
+
+## Verified in PR #100
+
+Chris approved [M11](M11_ACCEPTANCE.md) at
+`b9e04c1422ea8709dcab8dba8bc397120ad1c254`. The
+[handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/100#issuecomment-8119248737)
+records [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/2b738a7d8cfa23e11496c90ddab9bf207c34d46e).
+[PR CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52100458127)
+and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52101086336)
+passed all three jobs with 1,961 backend and 39 frontend tests.
+M11 closed for synthetic offline reliability and security only.
+M12 repeats immediate restart and interrupted read checks. The private
+diagnostics exercise uses a separate temporary store.
+
+## M11 sprint 1
+
+**Started 27 December 2026, Brisbane | Reliability and security**
+
+### M11 sprint goal
 
 Verify local diagnostics, detect altered lifecycle records and recover
 stopped simulations from synthetic backups. Keep the six AUD 50 accounts

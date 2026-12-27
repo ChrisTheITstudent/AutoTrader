@@ -30,11 +30,7 @@ function App() {
     </div></header>
     <main className="shell">
       <div hidden={page!=='dashboard'}><Dashboard/></div>
-      <div hidden={page!=='lab'}>
-        <h1>Profit lab</h1>
-        <p>Standalone calculator. Your inputs and reports stay in this tab and never affect the simulation accounts or their progress.</p>
-        <Profit/>
-      </div>
+      <div hidden={page!=='lab'}><Profit/></div>
       {page==='system' && <System/>}
     </main>
   </>;

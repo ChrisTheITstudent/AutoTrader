@@ -1,3 +1,4 @@
+import { check, freeze } from './bundle';
 import raw from './ledger.json?raw';
 import studyRaw from './study.json?raw';
 import { study } from './research';
@@ -21,19 +22,6 @@ export const rules: Record<Account, string> = {
 
 const ledgerPin = 'cb116fdd8d130db6c895111c91faf70969ea1d0aa488238aee66f50af7fe8018';
 const studyPin = '76e2b13ae4ad74a30e33b7471d4242e0685480775514dbedf357b669b9cc8e54';
-
-async function check(bytes: string, pin: string) {
-  const input = new TextEncoder().encode(bytes.replaceAll('\r\n', '\n'));
-  const digest = await crypto.subtle.digest('SHA-256', input);
-  if (Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('') !== pin)
-    throw Error('Unexpected evidence');
-}
-
-function freeze(value: unknown): void {
-  if (!value || typeof value !== 'object') return;
-  Object.values(value).forEach(freeze);
-  Object.freeze(value);
-}
 
 // Trust only the reviewed local bundle. No browser-imported account or progress records.
 export async function evidence(accountsText = raw, researchText = studyRaw): Promise<Evidence> {
