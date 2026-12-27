@@ -537,6 +537,11 @@ do not carry over.
    study. Select **Stress** and **End**. Consensus skipped all
    entries under higher costs. The zero result means no exposure.
 
+Compare the [complete results](milestones/M12_3_ACCEPTANCE.md#financial-comparison).
+Applying higher costs to the same Consensus choices would have
+turned its small gain into a loss. Selecting again at those costs
+led to holding cash. The difference matters when comparing new models.
+
 ### Read the ranking
 
 - **Mean net** averages episodes including cash decisions and

@@ -19,7 +19,21 @@ learning, execution service, real money or qualification credit.
 | M12.3-03. Selection | Engineering | Implemented and tested | Verify that later outcomes cannot affect earlier choices. Show why a rule was chosen, when performance and forecasts deteriorated and how often confidence estimates were right. |
 | M12.3-04. Accounts | Engineering | Implemented and tested | Verify realised results separately from open marks. Preserve missed sales, abstentions and losses. Never pool balances, versions, episodes or credit. |
 | M12.3-05. Dashboard and guides | Project manager and engineering | Implemented and tested | Check [Competition](../USER_GUIDE.md#compare-competing-models) against the [study](M12_3.md). Inspect early replay points, narrow layouts, keyboard access and refusal of changed evidence. Refresh screenshots and the M13 handover. |
-| M12.3-06. Acceptance | Chris and engineering | Pending | Review the evidence, failures and limitations. Verify implementation on main. Require Chris's approval of the exact closing revision, unchanged base and successful checks before closure. |
+| M12.3-06. Acceptance | Chris and engineering | [Reviewed for owner decision](M12_3_ACCEPTANCE.md) | Review the evidence, failures and limitations. Verify implementation on main. Require Chris's approval of the exact closing revision, unchanged base and successful checks before closure. |
+
+## M12.3 sprint 1 results
+
+[Implementation PR #107](https://github.com/ChrisTheITstudent/AutoTrader/pull/107)
+delivered the synthetic comparison. The [acceptance review](M12_3_ACCEPTANCE.md)
+covers the adverse results and checkpoint limits. No model qualified.
+Chris retains closure. Engineering will verify the reviewed merge and
+record the main result on the closing PR. Preserve the earlier failed
+evidence and zero qualifying progress.
+
+For the next authorised trial, report how many windows had sufficient
+evidence to trigger a warning. Compare the same decisions under
+higher costs separately from changing decisions. Preserve the
+[M13 monitoring plan](M13_MONITORING.md). M13 has not started.
 
 ## Verified in PR #106
 

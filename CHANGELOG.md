@@ -5,6 +5,7 @@
 - [Compare a fixed primary, challengers, benchmarks and an adaptive selector](docs/milestones/M12_3.md). Replay 36 new paired synthetic episodes under two cost profiles. Verify every outcome and recovery checkpoint.
 - [Inspect the chart and rankings](docs/USER_GUIDE.md#compare-competing-models) as results arrive. Separate open positions, completed sales, forecast errors and loss alerts. Update ten screenshots and the guides.
 - Keep AUD 50 per simulation, original failures, zero credit and all restrictions. No data collection, autonomous learning, model promotion or execution.
+- [Limit M12.3 acceptance](docs/milestones/M12_3_ACCEPTANCE.md) to the synthetic offline competition on owner-approved merge. Report cost sensitivity and the effect of omitting one observation.
 
 ## M12.2 advanced machine learning and profitability (unreleased)
 

@@ -1682,3 +1682,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   [M13 requirements](milestones/M13_MONITORING.md). Windows first
   use remains unverified. No new permission, service, data collection,
   autonomous learning, model promotion or progress credit.
+
+## 28 December 2026 - M12.3 acceptance review
+
+- Reviewed [the synthetic implementation](https://github.com/ChrisTheITstudent/AutoTrader/pull/107)
+  and the [financial comparison](milestones/M12_3_ACCEPTANCE.md#financial-comparison).
+  Checked all 18 table rows against the replay. The three Consensus
+  wins were concentrated in the first four episodes. Removing any
+  one of those gains reversed the sign of the baseline mean.
+- Verified isolated tests after local proxy-related setup failures,
+  the independent risk replays, separate cost comparisons and the
+  [guide](USER_GUIDE.md#compare-competing-models). Keep earlier
+  failures, checks and limitations visible. No model qualified.
+- Closure requires owner approval of the reviewed documentation,
+  unchanged revisions and successful checks. Retain AUD 50 per
+  independent simulation and all controls. M13 remains unstarted.
