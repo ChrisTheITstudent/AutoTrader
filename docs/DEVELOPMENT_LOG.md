@@ -1583,3 +1583,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   in Chromium on Linux including failed file verification and a
   private service restart. Updated the screens and [M13 plan](milestones/M13_MONITORING.md).
   Windows first use and all real-world market access remain unverified.
+
+## 27 December 2026 - M12 acceptance review
+
+- Verified the reviewed [PR #101](https://github.com/ChrisTheITstudent/AutoTrader/pull/101)
+  and the matching merge on main. PR CI passed 2,003 backend tests,
+  43 frontend tests, build, dependency audits and Compose checks.
+- Rechecked the [user guide](USER_GUIDE.md#compare-markets) and
+  [technical guide](milestones/M12.md) against the reviewed screens,
+  the comparison file and the [M13 monitoring plan](milestones/M13_MONITORING.md).
+  The [review](milestones/M12_ACCEPTANCE.md) records results and limits.
+- Chris retains the closing decision. Retain AUD 50 simulated capital,
+  safety thresholds, original evidence, restrictions and zero credit.
+  No later milestone or real-world service starts.
