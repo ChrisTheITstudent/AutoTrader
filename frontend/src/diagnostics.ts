@@ -86,7 +86,7 @@ export function parseDiagnostics(value: unknown, symbol: Instrument, now = Date.
   // on any mismatch, instead of displaying defaults for missing fields.
   const expected: Diagnostics = {
     status: {
-      milestone: 'M12.3', mode: 'paper', live_execution_enabled: false, paper_execution_enabled: false,
+      milestone: 'M13', mode: 'paper', live_execution_enabled: false, paper_execution_enabled: false,
       starting_capital_aud: '50.00', capital_is_configured_not_funded: true,
       markets: ['crypto','us_equities','asx','etf','forex','commodities'],
       market_data_connected: false, learning_enabled: false,
@@ -168,7 +168,7 @@ export function validCode(code: string) {
   return code.length === 43 && /^[A-Za-z0-9_-]+$/.test(code);
 }
 
-async function decode(response: Response): Promise<unknown> {
+export async function decode(response: Response): Promise<unknown> {
   check(response.status === 200 && !response.redirected &&
     response.headers.get('content-type')?.split(';')[0]?.trim() === 'application/json');
   const reader = response.body?.getReader();

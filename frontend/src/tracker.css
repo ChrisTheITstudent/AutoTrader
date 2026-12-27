@@ -1,0 +1,8 @@
+.track-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px }
+.track-tools input[type=range] { flex:1; min-width:96px }
+.track-tools input[type=password] { background:var(--bg); min-height:38px; border-radius:6px; padding:0 10px;
+  border:1px solid #57728d; width:min(100%,400px); box-sizing:border-box }
+.track-tools span { color:var(--sub) }
+.track-tools strong { font-variant-numeric:tabular-nums }
+.track-credit { padding-block:12px; border-bottom:1px solid var(--edge); font-size:13px }
+.tracker-lock { margin-top:20px }

@@ -1,5 +1,12 @@
 # Changelog
 
+## M13 synthetic tracker and qualification rehearsal (unreleased)
+
+- [Follow six independent synthetic accounts](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Compare equity, net profit and drawdown. Inspect confirmed fills, holdings, gaps and stop drills.
+- [Preview the replay or start the local publisher](docs/milestones/M13.md). Verify saved progress against the reviewed M7 history and read it through the protected local service.
+- Rehearse the 30 learning days, subsequent 60 paper days and 500 legitimate simulated trades. Check outages, duplicates, incomplete sales and conflicting evidence. Every synthetic example earns zero credit.
+- Keep M13 open and the [forward trial](docs/milestones/M13_MONITORING.md) unstarted. Retain AUD 50 per simulated account, all safety thresholds and restrictions. No collection, autonomous learning, trading service or real funds.
+
 ## M12.3 continuous model evaluation and adaptive intelligence (unreleased)
 
 - [Compare a fixed primary, challengers, benchmarks and an adaptive selector](docs/milestones/M12_3.md). Replay 36 new paired synthetic episodes under two cost profiles. Verify every outcome and recovery checkpoint.

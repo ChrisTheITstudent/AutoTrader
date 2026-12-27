@@ -1,8 +1,50 @@
 # AutoTrader sprint board
 
-**M12.3 sprint 1 | Started 28 December 2026, Brisbane | Continuous model evaluation and adaptive intelligence**
+**M13 sprint 1 | Started 28 December 2026, Brisbane | Extended autonomous paper trading**
 
 ## Sprint goal
+
+Practise [tracking independent accounts](M13.md) as verified synthetic
+records arrive. Demonstrate what the dashboard can still establish
+after an interruption. Keep the [full monitoring requirements](M13_MONITORING.md)
+open for a separately authorised forward trial. No trial has started.
+
+Each simulated account starts with AUD 50. Preserve [all controls and
+the failed historical validation](M4_ACCEPTANCE.md). No collection,
+autonomous learning, trading service, live execution or real funds.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-01. Evidence | Engineering | Implemented and locally tested | Publish successive points from the reviewed M7 records to a verified local journal, independently of the browser. Check recovery without advancing through missing evidence or repeating a fill. |
+| M13-02. Read access | Engineering | Implemented and locally tested | Restrict reads to the existing M11 boundary. Test expiry, restart, unavailable evidence and invalid replies. Keep the offline preview usable. |
+| M13-03. Tracking | Engineering | Implemented and locally tested | Compare six independent accounts at one verified time. Inspect history, costs, open positions and realised results. Show freshness, outages and a return to the latest point. |
+| M13-04. Timing and qualification | Engineering | Implemented and locally tested | Exercise sampling, interrupted coverage, version separation and duplicate records with synthetic data. Award zero learning days, paper days and trades. |
+| M13-05. Guides and review | Project manager and engineering | In review | Check the [owner workflow](../USER_GUIDE.md#follow-the-synthetic-tracker), screenshots, faults, recovery and each applicable guide. Record tests and remaining gaps before merge. |
+| M13-06. Forward trial | Chris | Unstarted | Requires separate authority to start. Qualification requires verified evidence and [all existing gates](../requirements/M0.md#simulation-accounts-and-qualification). Synthetic work cannot close M13. |
+
+Local [evidence and limits](M13.md#evidence-and-remaining-work) include
+the recovery drill, access revocation and separate qualification counts.
+Carry the observed timing and evidence gaps into the next review.
+Engineering should continue rehearsing reconciliation with synthetic
+records. Never infer trial authority from the availability of a tracker.
+
+## Verified in PR #108
+
+Chris approved [M12.3](M12_3_ACCEPTANCE.md) at
+`e2cb72b1feabec9e5c9f90ae5fe7387b1fa22cb0` for synthetic offline
+evaluation only. The [PR #108 integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/108#issuecomment-8129084979)
+confirms the merge to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/cd6abd191c537f0eec0ce12da8b94d606aea5c5f).
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52122800185)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52162196570)
+passed. No additional permissions were granted.
+
+Carry [warning coverage](M12_3.md#deterioration-and-recovery) into
+the monitoring plan. Adaptive lost money in both cost profiles and
+had too few forecast sales to assess deterioration. No model qualified.
+
+**M12.3 sprint 1 | Started 28 December 2026, Brisbane | Continuous model evaluation and adaptive intelligence**
+
+## M12.3 goal
 
 Compare a fixed primary with versioned challengers as each new
 synthetic episode ends. Determine whether an adaptive rule improves
@@ -26,14 +68,13 @@ learning, execution service, real money or qualification credit.
 [Implementation PR #107](https://github.com/ChrisTheITstudent/AutoTrader/pull/107)
 delivered the synthetic comparison. The [acceptance review](M12_3_ACCEPTANCE.md)
 covers the adverse results and checkpoint limits. No model qualified.
-Chris retains closure. Engineering will verify the reviewed merge and
-record the main result on the closing PR. Preserve the earlier failed
-evidence and zero qualifying progress.
+See the [closing verification](#verified-in-pr-108). Preserve the
+earlier failed evidence and zero qualifying progress.
 
 For the next authorised trial, report how many windows had sufficient
 evidence to trigger a warning. Compare the same decisions under
 higher costs separately from changing decisions. Preserve the
-[M13 monitoring plan](M13_MONITORING.md). M13 has not started.
+[M13 monitoring plan](M13_MONITORING.md).
 
 ## Verified in PR #106
 

@@ -1697,3 +1697,29 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Closure requires owner approval of the reviewed documentation,
   unchanged revisions and successful checks. Retain AUD 50 per
   independent simulation and all controls. M13 remains unstarted.
+
+## 28 December 2026 - M13 synthetic tracking and qualification rehearsal
+
+- Verified [M12.3 integration](milestones/SPRINT.md#verified-in-pr-108).
+  Recounted the [forecast warning comparisons](milestones/M12_3.md#deterioration-and-recovery).
+  Adaptive had too few completed forecast sales to assess deterioration
+  in either profile. Preserve the losses and failed M4 validation.
+- Started [M13 engineering](milestones/M13.md) using the pinned M7
+  ledger. The optional [publisher](../backend/scripts/practice_tracker.py)
+  records 132 checkpoints over three independent windows. Each
+  checkpoint covers six accounts. The protected local reader verifies
+  the current run before returning its latest observation.
+- Added the [Accounts tracker](USER_GUIDE.md#follow-the-synthetic-tracker)
+  with an offline preview, account comparisons and interactive charts
+  for equity, net profit and drawdown. Keep missing prices, confirmed
+  fills, open holdings and stop drills distinct.
+- Checked the separate [qualification rehearsal](../backend/app/qualification.py).
+  After 30 example learning days, day 90 had 60 paper days and 480
+  completed trades. Day 95 reached 65 and 500. A missing hour reduced
+  the example to 64 days and 493 trades. An unresolved final sale
+  left 499. Conflicting evidence invalidated the counts. All five
+  examples earned zero credit. The counting rules remain illustrative.
+- M13 remains open. The [forward trial requirements](milestones/M13_MONITORING.md)
+  remain outstanding. No learning or paper clock has started. Retain
+  AUD 50 per independent simulated account and all safety thresholds.
+  No collection, autonomous learning, trading service or real funds.

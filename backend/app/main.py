@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import sqlite3
 import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import tracker
 from app.access import LocalReads, ReadAccess
 from app.audit import checkpoint
 from app.config import Settings
@@ -173,7 +175,7 @@ def create_app(settings: Settings | None = None, *, access: ReadAccess | None = 
 
     def status_snapshot() -> dict[str, Any]:
         return {
-            "milestone": "M12.3",
+            "milestone": "M13",
             "mode": config.mode,
             "live_execution_enabled": False,
             "paper_execution_enabled": False,
@@ -187,6 +189,21 @@ def create_app(settings: Settings | None = None, *, access: ReadAccess | None = 
     @app.get("/api/status")
     async def status() -> dict[str, Any]:
         return status_snapshot()
+
+    @app.get("/api/practice-tracker")
+    def practice_tracker() -> dict[str, Any]:
+        """An authenticated, read-only projection of the local synthetic drill."""
+        try:
+            require_practice(config)
+            if tasks or not config.database_url.startswith("sqlite:"):
+                raise ValueError
+            frame = tracker.snapshot()
+        except (ValueError, OSError, sqlite3.Error):
+            raise HTTPException(status_code=503, detail="Practice tracker unavailable") from None
+        remaining = guard.remaining()
+        if not remaining:
+            raise HTTPException(status_code=401, detail="Local access required")
+        return dict(**frame, checked=time.time_ns() // 1_000_000, expires=remaining)
 
     @app.get("/api/diagnostics")
     def diagnostics(symbol: Literal["BTCUSDT", "ETHUSDT"]) -> dict[str, Any]:
