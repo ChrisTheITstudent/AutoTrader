@@ -5,6 +5,8 @@
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
 Use [Compare markets](#compare-markets) to explore the six market categories.
+The [M12 review](milestones/M12_ACCEPTANCE.md#what-the-49-rows-mean)
+shows which examples had a price, hit a limit or lacked usable evidence.
 The [dashboard review](milestones/M10_ACCEPTANCE.md) and the
 [M11 acceptance review](milestones/M11_ACCEPTANCE.md) explain the tests and limits.
 You can review the screenshots without running any commands.
@@ -294,12 +296,12 @@ sold. Prices, times, fees and trading hours are invented.
    **$0.03998**, about four cents. Fees are included. A price must
    move enough to cover those costs before the example can break even.
 2. Choose **ASX share**. The $30.03 purchase would leave $19.97.
-   That makes $19.97 the effective exposure cap, the largest amount
-   the exposure check allows for that example. It also
+   That makes $19.97 the effective exposure cap, the maximum
+   exposure for that calculation. It also
    estimates a loss of $0.36969 if the buyer's price falls. Both
    limits are exceeded even though $30.03 is less than $50.
 3. The blue bar shows **Stressed loss**. The yellow mark is the
-   initial $0.25 loss limit. The scale changes with the selection of
+   initial $0.25 loss limit. The scale can change when you choose a different
    time. Use the numbers to compare different times. A short bar
    alone cannot approve a trade.
 

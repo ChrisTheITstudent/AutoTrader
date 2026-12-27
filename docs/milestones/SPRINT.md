@@ -17,7 +17,25 @@ execution, learning, market collection, broker access or spending.
 | M12-03. Cost | Engineering | Local checks passed | Check [lot sizes, fees, conversion depth, stressed minimums and limit boundaries](M12.md#aud-arithmetic). Require no orders or qualification. |
 | M12-04. Dashboard | Engineering | Browser checks passed | Verify [Profit lab](../USER_GUIDE.md#compare-markets), switching tools, altered examples and narrow displays. Check diagnostics after immediate restart. |
 | M12-05. Handover | Project manager | Updated | Review owner and technical guides, changed screenshots, M13 gap rules, remaining limits and earlier losses. |
-| M12-06. Acceptance | Chris and engineering | Pending | Review implementation and checks, verify main and request approval of the separate closing revision. |
+| M12-06. Acceptance | Chris and engineering | [Reviewed for owner decision](M12_ACCEPTANCE.md) | Review implementation and checks, verify main and request approval of the separate closing revision. |
+
+## M12 sprint 1 results
+
+[PR #101](https://github.com/ChrisTheITstudent/AutoTrader/pull/101)
+merged with the reviewed tree. The [acceptance review](M12_ACCEPTANCE.md)
+covers all six items, including the 19 priced examples, six limit
+breaches, nine gaps and 15 closures. One simulated starting amount of
+AUD 50 is used only for comparison. There are no actual or paper orders.
+
+**Handover.** Chris retains the closing decision. Verify main after
+approved merge and record the checks on the closing PR. Carry that
+record into the next authorised sprint. Repeat the adverse case where
+one currency rate arrives late and unrelated accounts remain current.
+Test deliberate session closure separately from a broken feed. Require
+account reconciliation on restart and explicit gaps in the future
+[charts and tracker](M13_MONITORING.md). Verify coverage and qualification
+rules before counting any day or trade. Windows first use, the failed
+M4 comparison and production limits remain unresolved. M13 has not begun.
 
 ## Verified in PR #100
 
