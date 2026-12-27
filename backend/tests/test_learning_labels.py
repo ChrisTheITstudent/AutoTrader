@@ -23,11 +23,21 @@ def _posted(price, bps, buy):
 
 
 def test_all_features_and_labels_from_ticks_with_exact_rational_arithmetic(learning_blocks):
+    _check_all(learning_blocks, tape, {Fraction("0.25"), 1, 4})
+
+
+def test_optimisation_features_and_labels(optimisation_blocks):
+    from app.optimisation.schedule import tape as schedule
+
+    _check_all(optimisation_blocks, schedule, {Fraction("0.25"), Fraction("0.5"), 2, 4})
+
+
+def _check_all(learning_blocks, schedule, expected_sizes):
     assert len(learning_blocks) == 8
     sizes = set()
     checked = 0
     for i, block in enumerate(learning_blocks):
-        ticks = tape(i)
+        ticks = schedule(i)
         assert len(ticks) == 120
         assert len(block.features) == len(block.baseline) == len(block.stress) == 24
         for j, feature in enumerate(block.features):
@@ -58,7 +68,7 @@ def test_all_features_and_labels_from_ticks_with_exact_rational_arithmetic(learn
                 assert Fraction(row.net_aud) == proceeds - debit
                 assert row.won is (proceeds > debit)
                 checked += 1
-    assert sizes == {Fraction("0.25"), 1, 4}
+    assert sizes == expected_sizes
     assert checked == 384
 
 

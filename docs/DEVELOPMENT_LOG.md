@@ -1477,3 +1477,23 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   and merge. Preserve AUD 50 simulated capital, every control and
   the original historical evidence and failure. No activation,
   autonomous learning, collection or approval to start M9.
+
+## 27 December 2026 - M9 synthetic offline optimisation
+
+- [PR #94](milestones/SPRINT.md#verified-in-pr-94) closed M8 for
+  offline experiments. Recorded approval for [multi-account tabs
+  and 30 days of learning before qualification](requirements/M0.md#simulation-accounts-and-qualification).
+  No clock or service started.
+- [M9](milestones/M9.md) compares six alternatives and a reference
+  on distinct synthetic periods. All six lost to the reference in
+  both validation cost cases and on worst block error. Froze the
+  choice before generating the test periods. Retained all failures.
+- Recomputed 192 input pairs and 384 hypothetical labels. Separate
+  arithmetic verified 46 fitted states, 1,008 validation forecasts,
+  192 final forecasts and 96 quote decisions. Holding the same
+  24 choices fixed reversed the sign under higher costs and delay.
+- All 55 focused checks passed with warnings treated as errors.
+  See the implementation PR for complete suite evidence. Retain
+  AUD 50, every safety threshold and the historical failure. No
+  additional data, spending, activation, execution, autonomous
+  learning, continuous optimisation or qualifying credit.

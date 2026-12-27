@@ -5,8 +5,7 @@
 **M8 closes only after Chris explicitly approves the reviewed closing
 revision and that revision merges.** The [owner protocol](../../CONTRIBUTING.md)
 reserves that decision for Chris. The scope is a fixed offline study of
-synthetic forecasts. No model qualifies for deployment. M9 remains
-unstarted.
+synthetic forecasts. No model qualifies for deployment. M9 was outside this approval.
 
 ## Finding
 
@@ -28,7 +27,7 @@ The [full results](M8.md#final-results) include all six comparisons.
 
 ## Evidence against M0
 
-The [sprint](SPRINT.md#sprint-goal) addresses the offline predictor,
+The [sprint](SPRINT.md#m8-sprint-1-goal) addresses the offline predictor,
 evaluation and recovery parts of [M0](../requirements/M0.md#trading-and-learning).
 
 | Work | Evidence | Limits |

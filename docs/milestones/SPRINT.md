@@ -1,8 +1,60 @@
 # AutoTrader sprint board
 
-**M8 sprint 1 | Started 27 December 2026, Brisbane | Machine learning engine**
+**M9 sprint 1 | Started 27 December 2026, Brisbane | Autonomous optimisation**
 
 ## Sprint goal
+
+Automate one bounded comparison on invented data. Decide whether
+six alternatives improve on the earlier success rate. Preserve
+a no-change result and freeze the choice before the last two periods.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M9-01. Define the search | Engineering | Synthetic checks passed | Fix the reference, six alternatives, budget, timing, error measure, cost cases and tie rules. No risk or capital search. |
+| M9-02. Separate periods | Engineering | Synthetic checks passed | Use new paths. Count distinct inputs and both classes. Reject repeated pairs across periods. Keep simultaneous assets together. |
+| M9-03. Validate candidates | Engineering | Synthetic checks passed | Check all 42 combinations against mature outcomes. Retain losses. Compare without rounding. |
+| M9-04. Refuse unsafe choices | Engineering | Synthetic checks passed | Check missing, damaged and incomplete inputs. Exercise ties, improvements and no-change decisions. |
+| M9-05. Reserve final data | Engineering | Synthetic checks passed | Recover the locked fits. Prove a later outcome cannot change forecasts, selection or the next fit. |
+| M9-06. Check economic sensitivity | Engineering | Synthetic checks passed | Separate diagnostic quote results from forecast accuracy. Repeat the same choices under increased fees and delays. |
+| M9-07. Verify evidence | Engineering | Synthetic checks passed | Independently recompute losses and decisions. Reproduce the report. Confirm no execution, activation or qualifying credit. |
+| M9-08. Review the milestone | Project manager and Chris | Pending | Map results and limitations to [M0](../requirements/M0.md#trading-and-learning). Explicit approval of the reviewed closing revision is required. |
+
+**Sprint improvement.** Following [M8](#m8-sprint-1-results), verify
+distinct input pairs against earlier data and count examples in
+each class before interpreting accuracy.
+
+**Scope.** The [fixed study](M9.md) runs only when explicitly invoked.
+Keep AUD 50 simulated capital, all controls, original historical
+evidence and the [failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision).
+No new collection, provider changes, autonomous learning, continuous
+optimisation, spending, model promotion, broker access, live trading
+or real-money execution. Chris approved [simulation accounts and
+the minimum learning period](../requirements/M0.md#simulation-accounts-and-qualification).
+No clock starts and no synthetic results count.
+
+## M9 sprint 1 results
+
+All six alternatives failed the [validation comparison](M9.md#validation-results).
+The retained reference selected no hypothetical quotes. The original
+two-input comparison gained AUD 0.22459435 at baseline and lost
+AUD 0.25172405 on the same choices at higher costs and delays.
+No account changed. All 55 focused checks passed, including three
+existing label checks. No candidate qualified for deployment.
+
+## Verified in PR #94
+
+Chris approved [PR #94](https://github.com/ChrisTheITstudent/AutoTrader/pull/94)
+at `2359e7230c8edbe5fe41177abf05ac4fca9145e0`. Its merge on
+27 December closed [M8](M8_ACCEPTANCE.md) for synthetic offline
+experiments only. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/94#issuecomment-8116239361)
+matches the reviewed tree to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/19b6f785380291b297831fa1a5c98a642512ead7).
+The [PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52081850502)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52083040987)
+checks each passed 1,840 backend and six frontend tests including
+19 PostgreSQL crash cases, plus Compose recovery. The existing
+Starlette TestClient warning remained. No Windows or historical retest.
+
+### M8 sprint 1 goal
 
 Test whether two earlier observations improve forecasts of a
 hypothetical positive outcome after costs. Keep the experiment
@@ -44,8 +96,7 @@ both cost assumptions. Neither model qualifies for activation.
 [PR #93](https://github.com/ChrisTheITstudent/AutoTrader/pull/93)
 merged with the reviewed tree. The [M8-08 review](M8_ACCEPTANCE.md)
 records the results, limitations and outstanding decisions against M0.
-Chris retains the milestone decision. Only an explicitly approved
-merge closes M8. M9 remains unstarted.
+The owner decision and integration are [recorded above](#verified-in-pr-94).
 
 **Handover.** Before any later comparison, count unique input pairs
 across and within periods. Check class counts alongside accuracy.
