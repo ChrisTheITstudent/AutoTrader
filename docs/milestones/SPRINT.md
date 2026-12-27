@@ -1,5 +1,49 @@
 # AutoTrader sprint board
 
+**M13 sprint 7 | 28 December 2026, Brisbane | Evidence available at decision time**
+
+## Sprint 7 goal
+
+Chris approved [late order reconciliation](M13_LATE.md) and a separate
+[adaptive exit comparison](M13_ADAPTIVE.md) using synthetic data only.
+Show what the simulator could verify at each decision. A later reply
+or price cannot justify an earlier decision. This work does not close M13.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-29. Late replies | Engineering | Tested locally | Link each new confirmation to the original order and journal. Preserve the earlier refusal. Separate event and receipt times. |
+| M13-30. Recovery | Engineering | Tested locally | Reconcile cash, holdings, fees and reservations once across retries and restart. Keep conflicting evidence blocked and terminal stops sealed. |
+| M13-31. Exit comparison | Engineering | Tested locally | Compare the existing two-second rule with 500 ms reviews. Test volatility, temporary pullbacks and reversals on matched paths under both cost profiles. |
+| M13-32. Handover | Project manager | Updated | Explain each decision using only earlier evidence. Separate confirmed sales from open holdings. Report losses, missed fills and unverified outcomes. |
+
+Keep the [original order histories](M13_ORDERS.md) and the
+[trailing comparison](M13_TRAILING.md) as controls. Retain AUD 50
+per independent account, every safety limit and zero credit. No rule
+activation, provider changes, new collection, autonomous learning,
+operational paper trading, broker access, live trading or real funds.
+M13 remains open. The forward trial has not started.
+
+The [next decision](M13_LATE.md#next-decision) belongs to Chris.
+A verified explanation of a balance cannot authorise a new order.
+The [alignment check](M13_ADAPTIVE.md#moving-the-dip-relative-to-the-clock)
+reversed the apparent advantage of faster trailing reviews. In a
+continuation study, vary the time of the late reply relative to the
+restart. Verify the same refusal on either side of that boundary.
+
+## Verified in PR #115
+
+The [review](https://github.com/ChrisTheITstudent/AutoTrader/pull/115#pullrequestreview-6524208506)
+covered [1245d01](https://github.com/ChrisTheITstudent/AutoTrader/commit/1245d01def06453c3ce00241df933e18968adf3d).
+The [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/115#issuecomment-8132746322)
+confirms the [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/413ca8cba1e55706d49a334e01bfeb4d0cd49ca2).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52183286278)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52184472737)
+passed on the first attempt. Each run passed all 2,325 backend tests
+exactly once, 84 frontend tests and 19 PostgreSQL crash cases.
+The local run passed 2,324 backend tests. It skipped the PostgreSQL
+server test because the binaries were unavailable. Windows operation
+and physical power loss remain unverified.
+
 **M13 sprint 6 | 28 December 2026, Brisbane | Reconcile orders across midnight**
 
 ## Sprint 6 goal
@@ -21,8 +65,8 @@ earlier refusal controls unchanged.
 The [trailing comparison](M13_TRAILING.md) found no reason to change
 the rule. The [verification record](../DEVELOPMENT_LOG.md#28-december-2026---m13-orders-across-midnight)
 covers all 32 examples, 448 omissions and 336 abrupt process exits.
-[Resolving a later reply](M13_ORDERS.md#next-decision) remains an
-owner decision. The current exercise cannot release an unknown order.
+This version cannot release an unknown order. Chris approved a
+[separate late reply exercise](M13_LATE.md) for sprint 7.
 
 M13 remains open. Keep AUD 50 per independent account and all safety
 thresholds. No new collection, provider permissions, autonomous

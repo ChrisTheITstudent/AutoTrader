@@ -86,7 +86,8 @@ Their frequencies do not estimate market probabilities.
 
 The script replays 28 paths at two cost settings. It checks holding
 and seven possible sale times for each path and setting. The 448
-replays share the same underlying paths. A separate study would
-be needed to assess review frequency or a different activation level.
+replays share the same underlying paths. The [next study](M13_ADAPTIVE.md)
+compares review frequency, volatility and temporary dips. It retains
+the same activation level.
 The [midnight sale](M13_ORDERS.md) has a fixed request time and
 provides no evidence for changing the trailing rule.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
+import { lateReplies } from './late';
 import { orders, paths, type OrderCase, type OrderData, type OrderPoint } from './orders';
 import './order-panel.css';
 
@@ -54,6 +55,57 @@ export function OrderRecord({item, point}: {item: OrderCase; point: OrderPoint})
   </div>;
 }
 
+// Simulated Brisbane time is UTC+10 regardless of the computer clock.
+function brisbane(at: number) {
+  return new Date(at + 36_000_000).toISOString().slice(11,23);
+}
+
+type Replies = Awaited<ReturnType<typeof lateReplies>>;
+
+export function LateComparison({replies}: {replies: Replies}) {
+  const first = replies[0]!;
+  return <>
+    <p className="caption">Two separate simulations of the same order. Never add their balances.
+      The original order stays unresolved. Both simulations remain blocked. Equity and return are unavailable.</p>
+    <dl className="late-times">
+      <div><dt>Effective · AEST</dt><dd>{brisbane(first.effective_ms)}</dd></div>
+      <div><dt>Received · AEST</dt><dd>{brisbane(first.received_ms)}</dd></div>
+      <div><dt>Confirmed · AEST</dt><dd>{brisbane(first.confirmed_ms)}</dd></div>
+    </dl>
+    <div className="late-pair">
+      {replies.map(r => <div key={r.status}>
+        <b>{r.status === 'filled' ? 'If filled' : 'If cancelled'}</b>
+        <dl className="facts">
+          <div><dt>Cash</dt><dd>{aud(r.cash_aud)}</dd></div>
+          <div><dt>Held</dt><dd>{r.quantity} {r.asset.slice(0,3)}</dd></div>
+          <div><dt>Fees</dt><dd>{aud(r.fees_aud)}</dd></div>
+        </dl>
+      </div>)}
+    </div>
+  </>;
+}
+
+function VerifiedReplies({item}: {item: OrderCase}) {
+  const [replies, setReplies] = useState<Replies>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    lateReplies(item).then(pair => { if (active) setReplies(pair); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [item]);
+  if (failed) return <p role="alert" className="error">The later evidence could not be verified. Reopen a trusted local copy.</p>;
+  return replies ? <LateComparison replies={replies}/> : <p role="status">Checking the later evidence…</p>;
+}
+
+export function LaterEvidence({item, point}: {item: OrderCase; point: OrderPoint}) {
+  const [opened, setOpened] = useState(false);
+  if (item.path !== 'unknown' || point.seq !== 10 || point.kind !== 'unresolved') return null;
+  return <details className="late-replies" onToggle={e => {if (e.currentTarget.open) setOpened(true)}}>
+    <summary>Later evidence</summary>
+    {opened && <VerifiedReplies item={item}/>}
+  </details>;
+}
+
 function Inspector({item}: {item: OrderCase}) {
   const {points} = item;
   const close = points.findIndex(p => p.kind === 'close');
@@ -61,8 +113,7 @@ function Inspector({item}: {item: OrderCase}) {
   const [cursor, setCursor] = useState(close);
   const point = points[cursor]!;
   const label = events[point.kind];
-  // Simulated Brisbane time is UTC+10 regardless of the computer clock.
-  const time = new Date(point.at + 36_000_000).toISOString().slice(11,23) + ' AEST';
+  const time = brisbane(point.at) + ' AEST';
   const jumps: [number, string][] = [
     [close - 1, 'Reservation'], [close, 'Midnight close'], [close + 1, 'First update'],
   ];
@@ -89,6 +140,7 @@ function Inspector({item}: {item: OrderCase}) {
     </div>
     <p className="caption">Use the arrow keys to inspect each record. The close comes before the first update at the same time.</p>
     <OrderRecord item={item} point={point}/>
+    <LaterEvidence key={point.seq} item={item} point={point}/>
   </section>;
 }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 late replies and exit timing (unreleased)
+
+- [Compare a late fill with a venue cancellation](docs/milestones/M13_LATE.md). Preserve the original order, check both receipts and block conflicting submissions. Keep the original interval unavailable.
+- [Inspect five exit rules](docs/USER_GUIDE.md#compare-exit-review-times) at three review intervals. Distinguish an earlier request from a confirmed sale. Compare fees, open positions and maximum drawdown.
+- Test brief dips and continued declines on [matched paths](docs/milestones/M13_ADAPTIVE.md). No setting changed. Each independent account retains AUD 50 starting capital and zero credit.
+
 ## M13 order reconciliation (unreleased)
 
 - [Inspect an order](docs/USER_GUIDE.md#follow-an-order-across-midnight) through a Brisbane midnight. Keep reserved cash separate from available cash. Check partial fills and confirmed cancellations.
