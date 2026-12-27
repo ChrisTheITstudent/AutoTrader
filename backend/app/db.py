@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+from datetime import datetime
+from secrets import token_hex
 from typing import Any
 
 from sqlalchemy import (
@@ -10,10 +11,10 @@ from sqlalchemy import (
     Integer,
     String,
     create_engine,
-    select,
+    event,
 )
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.pool import StaticPool
 
 
@@ -28,6 +29,30 @@ class AuditEvent(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     details: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class AuditSeal(Base):
+    __tablename__ = "audit_seals"
+
+    event_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    digest: Mapped[str] = mapped_column(String(64))
+
+
+class AuditHead(Base):
+    __tablename__ = "audit_head"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    identity: Mapped[str] = mapped_column(String(32))
+    count: Mapped[int] = mapped_column(Integer)
+    digest: Mapped[str] = mapped_column(String(64))
+
+
+@event.listens_for(AuditHead.__table__, "after_create")
+def _seed_head(table: Any, connection: Connection, **kwargs: Any) -> None:
+    # Only schema creation can initialise a database. Never reset an absent head on read.
+    connection.execute(table.insert(), {
+        "id": 1, "identity": token_hex(16), "count": 0, "digest": "0" * 64,
+    })
 
 
 class MarketCandle(Base):
@@ -127,21 +152,33 @@ class MarketVenueReference(Base):
     price: Mapped[str] = mapped_column(String(43))
 
 
-def make_engine(url: str) -> Engine:
+def make_engine(url: str, *, diagnostics: bool = False) -> Engine:
     if url in ("sqlite://", "sqlite:///:memory:"):
-        return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        return create_engine(
+            url, connect_args={"check_same_thread": False}, poolclass=StaticPool,
+            hide_parameters=True,
+        )
+    if diagnostics and url.startswith("postgresql+psycopg://"):
+        return create_engine(
+            url, pool_pre_ping=True, hide_parameters=True, pool_timeout=2,
+            connect_args={
+                "connect_timeout": 3,
+                "options": "-c statement_timeout=2500 -c lock_timeout=1500 "
+                           "-c idle_in_transaction_session_timeout=4500",
+            },
+        )
+    if diagnostics and url.startswith("sqlite:///"):
+        return create_engine(
+            url, pool_pre_ping=True, hide_parameters=True, pool_timeout=2,
+            connect_args={"timeout": 1.5},
+        )
     return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 def record_event(engine: Engine, event_type: str, details: dict[str, Any]) -> None:
-    with Session(engine) as session, session.begin():
-        session.add(
-            AuditEvent(
-                occurred_at=datetime.now(UTC),
-                event_type=event_type,
-                details=details,
-            )
-        )
+    from app.audit import append
+
+    append(engine, event_type, details)
 
 
 def record_startup(engine: Engine) -> None:
@@ -149,22 +186,9 @@ def record_startup(engine: Engine) -> None:
 
 
 def recent_events(engine: Engine, limit: int) -> list[dict[str, Any]]:
-    with Session(engine) as session:
-        rows = session.scalars(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(limit))
-        result = []
-        for event in rows:
-            timestamp = event.occurred_at
-            if timestamp.tzinfo is None:  # SQLite stores naive UTC timestamps.
-                timestamp = timestamp.replace(tzinfo=UTC)
-            result.append(
-                {
-                    "id": event.id,
-                    "occurred_at": timestamp.isoformat(),
-                    "event_type": event.event_type,
-                    "details": event.details,
-                }
-            )
-        return result
+    from app.audit import recent
+
+    return recent(engine, limit)
 
 
 class MarketAudQuote(Base):

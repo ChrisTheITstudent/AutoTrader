@@ -7,6 +7,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.access import ReadAccess
 from app.config import Settings
 from app.main import create_app
 
@@ -24,7 +25,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("AUTOTRADER_STARTING_CAPITAL_AUD", "50.00")
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(config, "head")
-    with TestClient(create_app(Settings())) as test_client:
+    access = ReadAccess()
+    with TestClient(create_app(Settings(), access=access), base_url="http://127.0.0.1",
+                    headers={"Authorization": "Bearer " + access.issue()}) as test_client:
         yield test_client
 
 
@@ -34,7 +37,7 @@ def test_health(client: TestClient) -> None:
 
 def test_status_is_paper_only(client: TestClient) -> None:
     status = client.get("/api/status").json()
-    assert status["milestone"] == "M3"
+    assert status["milestone"] == "M11"
     assert status["mode"] == "paper"
     assert status["starting_capital_aud"] == "50.00"
     assert status["capital_is_configured_not_funded"] is True

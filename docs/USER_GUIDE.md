@@ -1,12 +1,12 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M10 synthetic dashboard · 27 December 2026**
+**AutoTrader AI · M11 local reliability and security · 27 December 2026**
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
-The [M10 review](milestones/M10_ACCEPTANCE.md) covers this practice
-version. You can review the screenshots and test results without
-running any commands.
+The [dashboard review](milestones/M10_ACCEPTANCE.md) and the
+[M11 guide](milestones/M11.md) explain the tests and limits.
+You can review the screenshots without running any commands.
 
 A dashboard is a page that brings information together. This one lets you
 check the practice settings, try a weekly calculation and open a saved
@@ -41,18 +41,21 @@ in >) before the next line. Stop on an error.
    **Extract** into a fresh folder. Open the unpacked folders until you
    see **backend**, **frontend** and **docs** together.
 4. **Optional, for Local system only.** Open **backend** and open
-   PowerShell there. Run the following lines.
+   PowerShell there. Use a private terminal without recording,
+   redirection or screen sharing. Run the following lines.
 
 ~~~powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app.local
 ~~~
 
-The first three lines prepare a private set of tools and local storage.
-The last starts the part that answers the page's requests. Look for
-**Uvicorn running** and leave this window open.
+The first two lines prepare the tools. The last starts private
+diagnostics on this computer. It creates a separate practice database
+named `practice-m11.db`. It displays a temporary 43-character access
+code. Keep this window open and private. Do not send the code here or
+put it in a web address, screenshot, file or message. It is valid
+for up to one hour. You never need an exchange password.
 
 5. If you opened **backend**, go back one folder in File Explorer.
    Open **frontend**, the part you see. Open PowerShell in this folder
@@ -227,20 +230,52 @@ security, audit evidence and the [full requirements](requirements/M0.md#provisio
 An explicit owner decision is always required. Ninety days is the
 earliest possible review. It is never a promise of live trading or profit.
 
+### What will update in M13
+
+Chris should be able to open one overview and see every account's
+latest equity, profits, trades and stops. Each tab will need its own
+updating chart, with an AUD 50 starting line and markers for buys,
+sells and stops. Choose matching accounts to compare the same period.
+Inspect a trade to see its price, costs and result. Check when the
+data was last verified. A gap means observations were missing.
+Learning should chart progress and forecast error separately.
+
+Today, choose **Accounts**, **Primary**, **Opening** and **Replay**
+to see a saved example move. Browser replay stops at the end.
+The [M13 monitoring plan](milestones/M13_MONITORING.md) describes
+future automatic updates, recovery and chart controls. No forward
+service is running.
+
 ## Check the local services
 
 If you skipped step 4, go to [the weekly calculation](#try-a-weekly-calculation).
-Otherwise choose **Local system**. This optional page reads the local backend.
-Under **Visible widgets**, tick only **configuration**. Look for
-**$50.00**, **Mode · paper**, **Market feed · Not connected** and
-**Learning · Disabled**. Stop if settings differ or an exchange password
-is requested. Keep market collection disabled.
+Otherwise open **Local system**. It starts locked.
 
-![The local configuration shows paper mode, AUD 50 and disabled learning.](images/simple.webp)
+![The empty access code field on the local diagnostics page.](images/unlock.webp)
 
-Only this page polls the local API, about every three seconds.
-**Refresh** requests another check. The configuration and diagnostic
-widgets have separate visibility settings from the account layouts.
+1. Enter the temporary code from the private backend window into
+   **Access code**, then select **Unlock**. Decline any prompt to save it.
+   If you copied it, clear the clipboard and any clipboard history.
+2. Look for **Verified · Offline**, **Database OK**, **Audit Verified**
+   and **Feed workers 0**. **Last verified (UTC)** is the time of the
+   latest successful local check. Add ten hours for Brisbane. Uptime
+   shows how long the service has run. Neither number counts towards
+   the learning period or confirms market coverage.
+3. Under **Visible widgets**, tick only **configuration**. Check for
+   **$50.00**, **Mode · paper**, **Market feed · Not connected** and
+   **Learning · Disabled**. Stop if these settings differ. Leave
+   collection, execution and learning disabled.
+
+![Local checks and paper configuration with AUD 50 and zero feed workers.](images/simple.webp)
+
+Only the unlocked view polls the local service, about every three
+seconds while visible. **Refresh** starts another check. Switching
+browser tabs pauses checks and hides results until a fresh check.
+Use **Lock** or leave **Local system** to forget the code on this page.
+That does not revoke another copy. To invalidate the code, stop
+the backend as described [below](#stop-safely). Restart it with the
+last command in step 4 to get a new code. A restart preserves the
+practice audit records. It never resets an account or safety stop.
 
 ## Try a weekly calculation
 
@@ -286,7 +321,7 @@ file. Reports stay in this browser tab.
 
 ## Explore the other sections
 
-If you ran step 4, open **Local system** and use **Visible widgets**
+If you ran step 4, unlock **Local system** again. Use **Visible widgets**
 to select these sections.
 
 - **markets** shows plans. A market is where buyers and sellers meet.
@@ -313,11 +348,26 @@ can cost money too. These all affect how much is left.
 
 ![Local system hides earlier values when its API is unavailable.](images/warning.webp)
 
-**API unavailable** means the dashboard could not refresh the
-diagnostics. It hides the previous values. If you skipped step 4, this
-is expected. Return to **Accounts**. Otherwise check the backend window
-and restart its last command if it stopped.
-An API outage does not change the bundled records.
+- **Access denied or expired** means the code was rejected or its
+  time ran out. Check the most recent terminal or restart the backend.
+- **API unavailable** means the service could not answer or a request
+  took five seconds. The old values disappear. Check the private
+  terminal. If the service is still running, wait for another check.
+  If it stopped, restart it and enter the new code.
+- **Verification failed** means the response could not be trusted.
+  This can happen during a database lock, when the computer clock is
+  incorrect or when the audit records disagree. If it persists, lock
+  the view and stop the service. Keep the entire practice folder intact,
+  including all database files. Use a fresh copy for an isolated test.
+  Do not edit records, remove seals or try to merge databases.
+- **Local diagnostics could not start** means startup failed. Check
+  that you are in the fresh backend folder, no other copy is using
+  port 8000 and no optional collection settings are enabled. Avoid
+  stopping unfamiliar programs. Keep the old folder private.
+
+**Accounts** and **Profit lab** remain available separately. The
+[recovery exercise](milestones/M11.md#run-the-recovery-drill) creates
+its own examples. It cannot repair your database or qualify a strategy.
 
 **Unable to verify local examples** means an evidence check failed.
 Stop and use a fresh reviewed copy at the local address above. Do not
@@ -336,6 +386,7 @@ out of screenshots and messages.
 | [M8 forecasts](milestones/M8.md) | A forecast estimates the chance of a gain. It cannot tell you how large a loss will be. |
 | [M9 optimisation](milestones/M9.md) | All six alternatives failed to improve on the simple forecast. No model was activated. |
 | [M10 dashboard](milestones/M10_ACCEPTANCE.md) | Compare six accounts at the same instant, customise each tab and practise M13. Synthetic records leave all three progress counters at zero. |
+| [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under
 standard assumptions and lost about 25 cents when costs and delays
@@ -378,7 +429,7 @@ does not predict a profit or give permission to trade real money.
 
 ## Stop safely
 
-Close the practice tab. In each PowerShell window you opened
+Select **Lock** if diagnostics are open. Close the practice tab. In each PowerShell window you opened
 for this guide, hold **Ctrl** and press **C**. If asked to terminate the
 job, type **Y** and press Enter. Wait for the prompt, then close the windows.
 Closing a browser tab alone leaves the local programs running.

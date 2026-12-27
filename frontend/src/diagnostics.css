@@ -1,0 +1,25 @@
+.system .unlock {
+  max-width:580px;
+  margin:clamp(30px,8vh,95px) auto 0;
+  background:linear-gradient(132deg,#152539,var(--panel) 70%);
+}
+.system .unlock label { font-weight:550; margin:24px 0 8px }
+.system .unlock input {
+  min-width:120px; width:100%; flex:1; padding:10px 12px; line-height:1.2;
+  background:var(--bg); border-radius:8px; border:1px solid #485b75;
+}
+.system .unlock .hint { margin-bottom:0 }
+.system .problem,.system .checks { margin-top:24px }
+.system .problem { border-color:#744347 }
+.system .problem svg { color:var(--red) }
+.system .checks dl {
+  display:grid; gap:16px; padding:16px 0; margin:0 0 12px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  border-block:1px solid var(--edge);
+}
+.system .checks dt { font-size:13px; color:var(--sub) }
+.system .checks dd { margin-top:5px; font-weight:600; text-align:left; overflow-wrap:anywhere }
+.system fieldset { padding:10px 16px 14px; border:1px solid var(--edge); border-radius:10px }
+.system legend { color:var(--sub); font-size:13px }
+.system fieldset label { cursor:pointer }
+.system .wide { overflow-wrap:anywhere }

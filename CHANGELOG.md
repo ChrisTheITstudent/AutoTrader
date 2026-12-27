@@ -1,5 +1,11 @@
 # Changelog
 
+## M11 reliability and security (unreleased)
+
+- [Protect local diagnostics](docs/milestones/M11.md) with a temporary code. Hide stale results on disconnect, timeout, invalid data and failed audit. Retain offline Accounts and Profit lab.
+- Isolate new practice storage, verify the lifecycle audit chain and rehearse restoring stopped ledgers from synthetic SQLite backups. Preserve the earlier historical failure and all safeguards.
+- [Update the Windows guide](docs/USER_GUIDE.md) and record [automatic tracking and charts](docs/milestones/M13_MONITORING.md) as future M13 requirements. No new collection or execution.
+
 ## M10 customisable dashboard (unreleased)
 
 - [Explore six independent accounts and a separate learning study](docs/milestones/M10.md) with synchronised replay, local layouts, conservative marks, fills, risk limits and AUD exports. The dashboard checks the bundled evidence before use.

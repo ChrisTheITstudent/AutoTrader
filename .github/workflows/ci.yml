@@ -57,18 +57,30 @@ jobs:
         run: |
           docker compose up --build -d
           curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:8000/api/health
-          curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:5173/api/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["live_execution_enabled"] is False; assert s["paper_execution_enabled"] is False; assert s["mode"] == "paper"'
-          curl --fail http://127.0.0.1:5173/api/market-data/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
-          curl --fail 'http://127.0.0.1:5173/api/market-data/candles?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
-          curl --fail http://127.0.0.1:5173/api/market-data/micro/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
-          curl --fail 'http://127.0.0.1:5173/api/market-data/micro/trades?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
-          curl --fail http://127.0.0.1:5173/api/market-data/depth/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
-          curl --fail 'http://127.0.0.1:5173/api/market-data/depth/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
-          curl --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
-          curl --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled" and s["venues"] == [] and s["stream_state"] == "disabled" and s["book"]["state"] == "disabled" and not s["quote_usable"]'
-          curl --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
-          curl --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["redundancy_ready"] and not s["execution_data_available_from_fallback"]'
-          curl --fail 'http://127.0.0.1:5173/api/market-data/reference/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          curl --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:5173/api/health
+          for port in 8000 5173; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/status")" = 401
+          done
+          code="$(docker compose exec -T backend cat /run/autotrader/access)"
+          test "${#code}" -eq 43
+          read_local_api() {
+            printf 'Authorization: Bearer %s\n' "$code" | curl --header @- "$@"
+          }
+          read_local_api --fail http://127.0.0.1:8000/api/audit | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["event_type"]=="system.started"'
+          read_local_api --fail 'http://127.0.0.1:5173/api/diagnostics?symbol=BTCUSDT' | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["monitor"]["audit"]=="verified" and d["monitor"]["workers"]==0 and d["status"]["starting_capital_aud"]=="50.00"'
+          read_local_api --retry 20 --retry-all-errors --retry-delay 3 --fail http://127.0.0.1:5173/api/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["live_execution_enabled"] is False; assert s["paper_execution_enabled"] is False; assert s["mode"] == "paper"'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          read_local_api --fail 'http://127.0.0.1:5173/api/market-data/candles?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/micro/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          read_local_api --fail 'http://127.0.0.1:5173/api/market-data/micro/trades?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/depth/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["connected"] is False'
+          read_local_api --fail 'http://127.0.0.1:5173/api/market-data/depth/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          read_local_api --fail 'http://127.0.0.1:5173/api/market-data/coverage?symbol=BTCUSDT&minutes=10' | python3 -c 'import json, sys; assert json.load(sys.stdin)["missing_candles"] == 10'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/aud/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["enabled"] is False and s["fresh"] is False and s["quote_state"] == "disabled" and s["venues"] == [] and s["stream_state"] == "disabled" and s["book"]["state"] == "disabled" and not s["quote_usable"]'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/aud/history | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          read_local_api --fail http://127.0.0.1:5173/api/market-data/reference/status | python3 -c 'import json, sys; s = json.load(sys.stdin); assert not s["enabled"] and not s["reference_available"] and not s["redundancy_ready"] and not s["execution_data_available_from_fallback"]'
+          read_local_api --fail 'http://127.0.0.1:5173/api/market-data/reference/history?symbol=BTCUSDT' | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          unset code
           curl --fail http://127.0.0.1:5173/
       - name: Verify PostgreSQL write, duplicate and retention paths with synthetic data
         run: |
@@ -87,7 +99,18 @@ jobs:
           from app.market_data.aud_reference import AudRate, save_rate, recent_rates
           from app.market_data.reference_models import PriceObservation
           from app.market_data.reference_storage import save_reference, reference_history
+          from concurrent.futures import ThreadPoolExecutor
+          from app.audit import checkpoint
+          from app.db import record_startup
           engine = make_engine(Settings().database_url)
+          begin = checkpoint(engine)
+          assert begin.count >= 1
+          with ThreadPoolExecutor(3) as pool:
+              list(pool.map(lambda _: record_startup(engine), range(6)))
+          end = checkpoint(engine)
+          assert end.identity == begin.identity and end.count == begin.count + 6
+          assert checkpoint(engine, end) == end
+          print("PostgreSQL audit chain and concurrent appends verified")
           ts = now_ms()
           start = ts - ts % MINUTE_MS - MINUTE_MS
           candle = Candle("BTCUSDT", start, start + 59999, "1", "2", "1", "1.00000001", "1", "1", 1, True)

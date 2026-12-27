@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.access import ReadAccess
 from app.config import Settings
 from app.db import make_engine
 from app.main import create_app
@@ -288,7 +289,11 @@ def main() -> int:
         settings = Settings()
         command.upgrade(Config("alembic.ini"), "head")
         capture_start = time.time_ns() // 1_000_000
-        with TestClient(create_app(settings)) as client:
+        access = ReadAccess()
+        with TestClient(
+            create_app(settings, access=access), base_url="http://127.0.0.1",
+            headers={"Authorization": "Bearer " + access.issue()},
+        ) as client:
             components = ("candles", "micro", "depth", "aud", "reference", "secondary_ready")
             warmup_until = time.monotonic() + args.warmup_seconds
             warmed = False
@@ -327,6 +332,8 @@ def main() -> int:
             max_collection_seconds = 0.0
             timing = PollTiming()
             for slot in poll_slots(started, args.seconds, timing):
+                if access.remaining() < 60:
+                    client.headers["Authorization"] = "Bearer " + access.issue()
                 poll_start = time.monotonic()
                 latest = collect(client, exercises, started, timing)
                 sampled_at = time.monotonic()

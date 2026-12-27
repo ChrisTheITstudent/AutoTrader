@@ -43,7 +43,11 @@ def clock(monkeypatch):
 def test_slow_status_call_preserves_schedule_and_measures_drills(clock):
     timing = PollTiming()
     # Do not enter the app lifespan. In-process status handlers need no live workers.
-    client = soak.TestClient(soak.create_app(soak.Settings(database_url="sqlite://")))
+    access = soak.ReadAccess()
+    client = soak.TestClient(
+        soak.create_app(soak.Settings(database_url="sqlite://"), access=access),
+        base_url="http://127.0.0.1", headers={"Authorization": "Bearer " + access.issue()},
+    )
     paths = []
 
     def get(path):

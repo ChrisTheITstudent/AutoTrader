@@ -17,19 +17,22 @@ The [customisable simulation dashboard](docs/milestones/M10.md) shows six synchr
 
 The [M10 acceptance review](docs/milestones/M10_ACCEPTANCE.md) records what was tested, what remains unverified and the limits of synthetic results.
 
+[M11 local reliability and security](docs/milestones/M11.md) adds temporary access codes for Local system, checked audit records, a recovery rehearsal and automatic handling of interrupted checks. The [M13 tracking and chart plan](docs/milestones/M13_MONITORING.md) remains a future requirement. No trial has started.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
 
-From repository root, backend terminal:
+Start from a new checkout. Use a private backend terminal without recording or redirection. Only Local system requires these backend steps.
 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app.local
 ```
+
+Keep the one-hour access code private. The launcher uses a new practice database. Leave previous databases and evidence untouched.
 
 If only Python 3.13 is installed, substitute `py -3.13`. Use a second terminal at root:
 
@@ -39,13 +42,17 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. API docs: http://127.0.0.1:8000/docs. SQLite is a local development fallback only.
+Open http://127.0.0.1:5173. [Unlock Local system](docs/USER_GUIDE.md#check-the-local-services) with the temporary code. Accounts and Profit lab need no code. The API exposes only a minimal health check without authentication. No interactive API docs are served. SQLite is a local practice fallback.
 
 ## PostgreSQL via Docker Compose (alternative)
 
-Copy `.env.example` to `.env`, replace the password with a random URL-safe password (letters/digits; never commit it), then `docker compose up --build -d`. Open the same local dashboard address. Stop with `docker compose down`; do not delete the database volume unless intended. Requires Docker already available at no additional cost. Ports are loopback-only; the database is not published.
+Use a fresh checkout and a separate disposable Compose project. Copy `.env.example` to `.env` and replace the database password with a random URL-safe value. Never commit it. Keep every collector off. Run `docker compose up --build -d` and open the same local dashboard address. See [private Compose access](docs/milestones/M11.md#compose-and-verification) for the temporary diagnostics code. Stop with `docker compose down`. Keep all evidence volumes. The M11 store has a distinct volume name. The database has no published port. The dashboard and API are bound to loopback on the host.
 
-## Market data (M2, optional)
+## Historical market data reference
+
+The remaining provider instructions describe earlier tests. **Do not run collection commands under M11.** Practice launchers reject enabled collectors. Earlier environment flags, public endpoints and observer commands below are historical context only. No account keys, market collection or remote access are authorised.
+
+### Market data in M2
 
 The default is offline and paper-only. For read-only public market data, set the following before launching the backend in PowerShell:
 
