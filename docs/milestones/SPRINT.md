@@ -16,13 +16,31 @@ paper service, real funds, broker access or remote dashboard.
 | M11-03. Restore | Engineering | Synthetic drill passed | Reopen three fresh SQLite databases and two archives. Compare exact state, stop reasons and positions. Refuse both resumes, damaged and stale backups and overwrites. |
 | M11-04. Monitoring | Engineering | Browser checks passed | Clear old data on a stall, disconnect, failed audit or malformed reply. Recheck after recovery. Keep the replay available. |
 | M11-05. Handover | Project manager | Updated | Check the [owner guide](../USER_GUIDE.md), [operator notes](M11.md) and [M13 tracker and charts](M13_MONITORING.md). Document Windows and production limits. |
-| M11-06. Acceptance | Chris and engineering | Pending | Verify the reviewed implementation, CI and main. Require Chris's approval for the exact closing revision. |
+| M11-06. Acceptance | Chris and engineering | [Reviewed for owner decision](M11_ACCEPTANCE.md) | Verify the reviewed implementation, CI and main. Require Chris's approval for the exact closing revision. |
 
 The [M2 handover](M2_ACCEPTANCE.md) identified four remaining areas.
 This sprint tests them in a private offline practice environment. The
 [failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
 and all safety limits stand. No learning, paper or trade credit.
 Following M10, test stalled requests separately from lost connections.
+
+## M11 sprint 1 results
+
+[PR #99](https://github.com/ChrisTheITstudent/AutoTrader/pull/99)
+merged with the reviewed tree. The [acceptance review](M11_ACCEPTANCE.md)
+covers all six items. Both restored journals retained their emergency
+stops. The owner and technical guides now cover the local access code,
+new storage and response to stalled checks. The M13 plan remains a
+design, with no new collection or learning credit.
+
+**Handover.** Chris retains the closing decision. After approval and
+merge, verify main and record the evidence on the closing PR. Carry
+that record into the next separately authorised sprint. Test immediate
+restarts alongside interrupted requests in future service changes.
+Use a separate new store before any migration rehearsal. Preserve
+old evidence and the failed M4 result. Windows first use, durable
+external checkpoints, production restoration and remote security
+remain outstanding. M12 and M13 have not begun.
 
 ## Verified in PR #98
 

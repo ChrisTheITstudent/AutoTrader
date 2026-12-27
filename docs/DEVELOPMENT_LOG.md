@@ -1550,3 +1550,19 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Implemented [authenticated diagnostics and audit checks](milestones/M11.md). Tested malformed, disconnected, stalled and restarted service cases. Corrected immediate local port reuse after shutdown. Isolated old database volumes. Bounded database waits.
 - Exercised synthetic backup and restore with two archives, three separate stores and two refused resumes. Preserved AUD 50, all limits, the original historical evidence and failed comparison. No new collection, funding, real orders or learning.
 - Updated the [user guide](USER_GUIDE.md), changed screenshots, architecture, operating and security instructions. Tested on Linux with Chromium. Windows first use, production access and durable off-device recovery remain unverified.
+
+## 27 December 2026 - M11 acceptance review
+
+- Verified [PR #99](https://github.com/ChrisTheITstudent/AutoTrader/pull/99)
+  and the matching merge on main. PR CI passed 1,961 backend
+  tests with 19 PostgreSQL crash cases, 39 frontend tests, build,
+  audits, temporary access checks and Compose recovery.
+- Rechecked the [user guide](USER_GUIDE.md), [technical guide](milestones/M11.md)
+  and [M13 requirements](milestones/M13_MONITORING.md). Clarified
+  renewal after expiry for the terminal and container workflows.
+  The [acceptance review](milestones/M11_ACCEPTANCE.md) records
+  interrupted checks, the isolated test rerun and remaining limits.
+- Chris retains the decision on the closing revision. The decision is
+  limited to synthetic offline reliability and security. Retain all
+  safety controls, AUD 50 simulated capital per scenario, prior losses,
+  the failed M4 comparison and zero credit. No later milestone starts.

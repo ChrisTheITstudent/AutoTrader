@@ -5,7 +5,7 @@
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
 The [dashboard review](milestones/M10_ACCEPTANCE.md) and the
-[M11 guide](milestones/M11.md) explain the tests and limits.
+[M11 acceptance review](milestones/M11_ACCEPTANCE.md) explain the tests and limits.
 You can review the screenshots without running any commands.
 
 A dashboard is a page that brings information together. This one lets you
@@ -272,8 +272,8 @@ Only the unlocked view polls the local service, about every three
 seconds while visible. **Refresh** starts another check. Switching
 browser tabs pauses checks and hides results until a fresh check.
 Use **Lock** or leave **Local system** to forget the code on this page.
-That does not revoke another copy. To invalidate the code, stop
-the backend as described [below](#stop-safely). Restart it with the
+That does not revoke another copy. If the code was exposed, [stop the
+backend](#stop-safely) immediately to revoke it. Restart it with the
 last command in step 4 to get a new code. A restart preserves the
 practice audit records. It never resets an account or safety stop.
 
