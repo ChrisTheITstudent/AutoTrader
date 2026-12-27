@@ -1,0 +1,87 @@
+.exit-lab {
+  --floor:#ffca7a;
+  --order:#cca8f7;
+  --entry:#83c7ff;
+  margin-top:24px;
+}
+.exit-tools {
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-bottom:18px;
+}
+.exit-tools h2 { font-size:22px; letter-spacing:-.03em }
+.exit-tools .actions { gap:12px; align-items:end }
+.exit-tools label { display:grid; gap:4px; color:var(--sub); font-size:12px }
+.exit-tools select { min-height:38px; color:var(--ink); padding-inline:9px; font-size:14px }
+.exit-lab>.tiles { grid-template-columns:minmax(0,1.95fr) minmax(340px,1fr) }
+.exit-lab>.caption { margin:12px 0 20px }
+.exit-status { padding:4px 10px; border-radius:6px; font-size:13px; font-weight:600 }
+.exit-status.sold { color:var(--brand); background:#143738 }
+.exit-status.held { color:var(--entry); background:#1a3045 }
+.exit-status.unfilled { color:var(--floor); background:#372f23 }
+.exit-lab .exit-key,.exit-events { display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--sub); font-size:12px }
+.exit-key { margin-top:20px }
+.exit-key span,.exit-events span { display:inline-flex; align-items:center; gap:6px }
+.exit-key span::before { content:""; width:18px; border-top:2px solid var(--brand) }
+.exit-key .observed::before { width:8px; height:8px; border:2px solid var(--ink); border-radius:100% }
+.exit-key .floor::before { border-color:var(--floor) }
+.exit-key .later::before { border-top:2px dashed var(--sub) }
+.plot.exit-plot { margin:24px 18px 42px 52px; height:clamp(160px,27cqw,208px) }
+.exit-plot[role=img] { cursor:auto }
+.exit-plot[role=slider] { touch-action:pan-y }
+.exit-plot svg { display:block }
+.exit-plot .crosshair { border-color:var(--ink); border-left-style:dotted }
+.exit-request { border-left:2px dashed var(--order); top:0; height:100%; position:absolute }
+.exit-events { color:var(--ink) }
+.exit-events .bought::before,.exit-events .sold::before,.exit-events .requested::before {
+  content:""; width:9px; height:9px;
+}
+.exit-plot i.floor { margin:-3px; width:6px; height:6px; background:var(--floor); border:none; box-shadow:none }
+.exit-plot i.observed { border-color:var(--ink); background:var(--panel) }
+.exit-plot i.bought,.exit-events .bought::before { background:var(--entry); border-radius:50% }
+.exit-plot i.sold,.exit-events .sold::before { background:var(--brand); border-radius:1px; transform:rotate(45deg) }
+.exit-plot i.sold,.exit-plot i.bought { border:1px solid #0a121e; width:12px; height:12px; margin:-6px }
+.exit-events .requested::before { border-left:2px dashed var(--order); width:0; height:14px }
+.exit-reason { padding:12px 14px; background:var(--surface); border-radius:9px }
+.exit-reason strong { color:var(--brand); font-size:16px }
+.exit-reason p { margin-top:4px; font-size:13px }
+.exit-lab .facts { font-size:13px }
+.exit-lab .facts>div { padding-block:9px }
+.exit-lab .facts dd { overflow-wrap:anywhere }
+.exit-lab .facts+.caption { margin-top:14px }
+.exit-lab .scroll { margin-top:14px }
+.exit-lab .exit-scroll-cue { display:none }
+.exit-lab .scroll th,.exit-lab .scroll td { padding:10px 8px }
+.exit-lab .scroll th:first-child { position:sticky; left:0 }
+.exit-lab .scroll th[scope=row] { color:var(--ink); background:var(--panel) }
+.exit-lab .scroll .chosen th[scope=row] { color:var(--brand); background:#122d31 }
+.exit-lab .scroll tr:last-child th { border-bottom:none }
+.exit-lab .exit-limit { color:var(--floor); margin-top:14px }
+.exit-scores h3 { font-size:16px }
+@media(max-width:1020px) {
+  .exit-lab>.tiles { grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr) }
+}
+@media(max-width:880px) {
+  .exit-lab>.tiles { grid-template-columns:minmax(0,1fr) }
+  .exit-tools .actions { flex:1 1 100%; gap:8px }
+  .exit-tools label { flex:1 1 auto; min-width:0 }
+  .exit-tools select { min-width:0 }
+}
+@media(max-width:490px) {
+  .lab-switch.switcher { width:100%; flex-wrap:nowrap }
+  .lab-switch.switcher button { flex:1 0 auto; font-size:12px; padding-inline:4px }
+  .lab-switch.switcher button svg { display:none }
+  .exit-tools label:first-child { flex-basis:100% }
+  .exit-tools select { font-size:13px }
+  .exit-lab .facts>div { gap:2px 6px }
+}
+@container (max-width:560px) {
+  .exit-lab .exit-scroll-cue { display:block }
+}
+@container (max-width:440px) {
+  .plot.exit-plot { margin-left:42px }
+  .exit-plot .ylabel { right:calc(100% + 6px) }
+}

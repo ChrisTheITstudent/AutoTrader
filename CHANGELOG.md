@@ -1,5 +1,11 @@
 # Changelog
 
+## M12.1 intelligent exit management (unreleased)
+
+- [Compare eight rules](docs/milestones/M12_1.md) including adaptive targets, trailing floors, reversals, net waiting value and frozen offline forecasts. Reproduce delayed fills and missed sales under two cost profiles.
+- [Inspect decisions on a chart](docs/USER_GUIDE.md#compare-exits) in Profit lab. Preserve account isolation, all safety limits, AUD 50 and the future [M13 tracking plan](docs/milestones/M13_MONITORING.md).
+- Update the owner and technical guides and six screenshots. No activation, additional data, learning service or credit.
+
 ## M12 multi-market expansion (unreleased)
 
 - [Compare seven synthetic instruments](docs/USER_GUIDE.md#compare-markets) across six categories in Profit lab. Inspect conversion, market hours, lot sizes, fees, stressed exits and limits against an unchanged AUD 50.

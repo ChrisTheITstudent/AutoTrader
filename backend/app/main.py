@@ -173,7 +173,7 @@ def create_app(settings: Settings | None = None, *, access: ReadAccess | None = 
 
     def status_snapshot() -> dict[str, Any]:
         return {
-            "milestone": "M12",
+            "milestone": "M12.1",
             "mode": config.mode,
             "live_execution_enabled": False,
             "paper_execution_enabled": False,

@@ -12,6 +12,14 @@ Only paper mode and AUD 50 simulated capital are permitted in this profile. No c
 
 The [M12 comparison](docs/milestones/M12.md) uses a fixed synthetic file in the reviewed frontend. It has no import facility, service credentials or account access. The backend check reads only the bundled file and reconstructs it from the synthetic source. Keep the project copy trusted. A digest detects a mismatched example within the reviewed build. It cannot authenticate a full replacement. Never disable the check, substitute private archives or connect these examples to a trading route.
 
+[Exit lab](docs/milestones/M12_1.md) uses the same trust boundary.
+Keep both halves of the reviewed checkout together. The only inputs
+are the fixed synthetic paths. Offline fitting runs in memory during
+reproduction. The browser receives a verified comparison with no model
+loader, training route, execution control or external connection.
+If verification fails, restore a trusted project copy separately.
+Preserve the original files and keep all collection disabled.
+
 ## Historical provider notes
 
 The adapters below are disabled. Treat every external payload as untrusted. Exclude credentials, account details and raw payloads from logs. These notes grant no permission to collect data.

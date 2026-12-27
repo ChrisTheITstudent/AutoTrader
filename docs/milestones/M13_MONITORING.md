@@ -3,14 +3,16 @@
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
 This is a future design for a separately authorised paper trial. M10
 replays fixed synthetic records. M11 checks only the private local
-service. [M12](M12.md) illustrates market costs in Profit lab. These examples never start M13. An updating display grants no authority
-to place orders, train a model or collect data.
+service. Profit lab illustrates [market costs](M12.md) and
+[exit comparisons](M12_1.md) on synthetic data. M13 has not started.
+An updating display grants no authority to place orders, train a
+model or collect data.
 
 ## What Chris should see
 
-- One overview compares all accounts side by side. Keep a status and
-  last verified update visible for every tab, including accounts
-  outside the current view. Never total the simulated balances.
+- One overview compares all accounts side by side. Automatically
+  refresh status and the last verified update for every tab, including
+  accounts outside the current view. Never total the simulated balances.
 - On each trading tab show simulated starting capital of AUD 50,
   available cash, open positions, conservative equity, realised profit,
   open gains or losses, costs, return, drawdown and exposure. Show
@@ -41,6 +43,23 @@ to place orders, train a model or collect data.
    Leave an explicit gap when coverage is lost. A flat line implies
    an observed unchanged value. Avoid extending a line across an outage.
    Recheck freshness after sleep and mark stale results promptly.
+
+## Inspect a simulated exit
+
+For any separately approved exit rule, make its history available on
+each applicable account tab. Select a review to see the rule version,
+decision time, last verified net estimate, peak seen so far and reason
+to hold or request a sale. Show the active target, trailing floor or
+estimated benefit of waiting when the rule uses one. Keep estimates
+separate from the account's realised result.
+
+Mark the request and each confirmed fill at their own times. Explain
+refusals, stops and remaining quantities. If a price or conversion
+goes missing, leave a gap in the affected chart and keep the open
+quantity visible. Reconcile pending requests before showing a position
+as closed after restart. The [offline example](../USER_GUIDE.md#compare-exits)
+can show what happened after a sale. A current decision must never
+display a later peak as though it were already known.
 
 ## Market coverage on every account
 
