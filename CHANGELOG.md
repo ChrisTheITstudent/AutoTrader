@@ -5,6 +5,7 @@
 - [Compare eight rules](docs/milestones/M12_1.md) including adaptive targets, trailing floors, reversals, net waiting value and frozen offline forecasts. Reproduce delayed fills and missed sales under two cost profiles.
 - [Inspect decisions on a chart](docs/USER_GUIDE.md#compare-exits) in Profit lab. Preserve account isolation, all safety limits, AUD 50 and the future [M13 tracking plan](docs/milestones/M13_MONITORING.md).
 - Update the owner and technical guides and six screenshots. No activation, additional data, learning service or credit.
+- [Limit M12.1 acceptance](docs/milestones/M12_1_ACCEPTANCE.md) to synthetic offline exit management on owner-approved merge. Report sensitivity to individual paths and unfilled sales.
 
 ## M12 multi-market expansion (unreleased)
 

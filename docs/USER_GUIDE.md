@@ -396,6 +396,11 @@ stressed sale lost about 27.52 cents, more than the initial 25 cent
 estimate limit. No rule can guarantee a sale price or prove future
 profits from these examples. See the [rules and results](milestones/M12_1.md#exit-rules).
 
+The [acceptance review](milestones/M12_1_ACCEPTANCE.md#how-much-evidence-supports-these-choices)
+shows how fragile these averages are. Leaving out **Steady climb**
+turns the small average gain for **Trailing** under **Stress** into
+a loss. Check the difficult cases before comparing averages.
+
 If **The exit study could not be verified** appears, use a fresh
 reviewed project copy. Leave the original records alone. All progress
 counters stay at zero.

@@ -17,7 +17,23 @@ and [M13 tracking and charts](M13_MONITORING.md).
 | M12.1-03. Learning | Engineering | Evaluated | [Separate earlier fit and later scoring](M12_1.md#frozen-model-and-evaluation). Account for unpaired examples and correlated labels. No activation. |
 | M12.1-04. Dashboard | Engineering | Browser tested | [Explore decisions](../USER_GUIDE.md#compare-exits) including loss, gap, request and fill evidence. Reject mismatched data. |
 | M12.1-05. Guides | Project manager | Refreshed | Verify controls, six screenshots, restrictions and the M13 handover. Carry forward the distinction between missing evidence and a valid no-fill. |
-| M12.1-06. Acceptance | Chris and engineering | Pending | Review implementation and checks, verify main and submit a separate closing revision for owner approval. |
+| M12.1-06. Acceptance | Chris and engineering | [Reviewed for owner decision](M12_1_ACCEPTANCE.md) | Verify the separate closing revision, unchanged base, approval and successful checks before merge. |
+
+## M12.1 sprint 1 results
+
+[PR #103](https://github.com/ChrisTheITstudent/AutoTrader/pull/103)
+merged with the reviewed implementation. The [review](M12_1_ACCEPTANCE.md)
+covers all six items and a second comparison keeping the original
+request times under stress. Both a single strong path and one missed
+sale could change the sign of an average. Do not promote any rule.
+
+**Handover.** Chris retains the milestone decision. Engineering will
+verify main after the approved merge and record the result on the
+closing PR. Carry that evidence forward. In the next authorised
+study, distinguish a pending sale from a confirmed fill through an
+outage and restart. Keep any remaining position visible. Preserve
+the [chart gap and tracking rules](M13_MONITORING.md), existing
+controls and zero credit. No later milestone starts automatically.
 
 ## Verified in PR #102
 

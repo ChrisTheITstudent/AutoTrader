@@ -1613,3 +1613,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Preserved the historical failure, all safety limits, simulated AUD 50
   and [M13 plan](milestones/M13_MONITORING.md). No rule is promoted,
   no clock started and the closing decision remains with Chris.
+
+## 27 December 2026 - M12.1 acceptance review
+
+- Rechecked [PR #103](https://github.com/ChrisTheITstudent/AutoTrader/pull/103)
+  and the [reviewed evidence](milestones/M12_1_ACCEPTANCE.md#implementation-and-checks).
+  Verified the complete implementation tree and all 44 changed files.
+- Compared original and recalculated request times under stress.
+  Leaving out a single rising path reversed the sign of the stressed
+  trailing result. Leaving out a missed sale reversed the sign of
+  the stressed Hybrid result. No rule was selected or retuned.
+- Rechecked the [owner guide](USER_GUIDE.md#compare-exits), screenshots,
+  [reproduction steps](milestones/M12_1.md#rebuild-and-verify) and the
+  [M13 handover](milestones/M13_MONITORING.md#inspect-a-simulated-exit).
+  Keep all restrictions, AUD 50, original evidence and zero credit.
+  Owner approval and a verified closing merge are required.
