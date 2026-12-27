@@ -84,6 +84,13 @@ contradictory reply cannot release the original reservation. Do not
 reuse a different account's receipt. Do not clear a stop or edit a
 journal to complete a comparison.
 
+The [late reply exercise](docs/milestones/M13_LATE.md) uses two
+isolated journals. The evidence cannot authenticate a venue or
+authorise a new order. Preserve both separate receipts. If answers
+conflict, stop the comparison. Do not copy a result to another
+account. Do not clear a seal. The [exit comparison](docs/milestones/M13_ADAPTIVE.md)
+reads only a verified synthetic file. Do not use it to activate a rule.
+
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
 secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)

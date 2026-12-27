@@ -18,6 +18,8 @@ may differ. The Windows setup still needs a first check on the owner's PC.
 | Compare balances and inspect trades | [Follow the synthetic tracker](#follow-the-synthetic-tracker) |
 | Inspect the daily close on a chart | [Profit lab > Midnight](#inspect-the-midnight-chart) |
 | Follow a pending purchase or sale | [Midnight > Orders](#follow-an-order-across-midnight) |
+| Inspect a late answer without changing the original | [Later evidence](#inspect-a-late-reply) |
+| Compare faster reviews and temporary dips | [Adaptive exit comparison](#compare-exit-review-times) |
 | Compare tighter trailing exits | [How much profit could a trailing exit give back?](#how-much-profit-could-a-trailing-exit-give-back) |
 | See why a daily result can be unavailable | [Compare the two midnight results](#compare-the-two-midnight-results) |
 | Practise the learning and qualification checks | [How I would use this in M13](#how-i-would-use-this-in-m13) |
@@ -443,7 +445,30 @@ confirms the fill. Use the arrow keys to inspect each event.
 | Unknown order | Select **10 · First update**. No fill or cancellation is confirmed. The reservation remains. Current equity and the return are unavailable. |
 | Emergency stop, Drawdown stop or Daily suspension | The account retains the unresolved order. The six-second result is withheld. |
 
-![An unknown order retains the purchase reservation and withholds the result.](images/midnight-unknown.webp)
+### Inspect a late reply
+
+A missing answer does not tell you whether the purchase went through.
+This exercise shows two possible answers to the same question.
+
+1. In **Profit lab > Midnight > Orders**, select **Unknown order**.
+2. Select **BTC**.
+3. Select **Baseline**.
+4. Select **10 · First update**.
+5. Expand **Later evidence**.
+
+![Two late answers for the unresolved purchase. The original result remains unavailable.](images/midnight-unknown.webp)
+
+**If filled**, the account would hold 0.060 BTC and AUD 40.98199100
+in cash. **If cancelled**, it would still have AUD 50 and no BTC.
+These are separate examples. Never add their balances.
+
+The event took effect at midnight. The reply arrived 2.5 seconds
+later. The statement confirmed it at three seconds. The simulator
+could not use that answer at midnight. The original result remains
+**Unavailable**. Both alternatives stay blocked. For a second example,
+select **Higher costs** and return to record 10. The event now takes
+effect half a second after midnight. See [how the replies are
+checked](milestones/M13_LATE.md).
 
 **Warning.** A missing reply can hide a fill.
 
@@ -470,6 +495,47 @@ in the first example and missed a recovery in the second. Tightening
 the rule to 20% left the original requests unchanged. The [extra
 pullback tests](milestones/M13_TRAILING.md) show when an earlier
 sale helps and when it costs more. No rule has been activated.
+
+### Compare exit review times
+
+Use this view to check whether an earlier sale request helped.
+The controls change the comparison only. They cannot change a rule,
+start a data feed or place an order.
+
+1. Open **Profit lab > Exit lab**.
+2. Below the original study, expand **Adaptive exit comparison**.
+3. For **Path group**, select **All timings**.
+4. For **Adaptive costs**, select **Stress**.
+5. For **Rule**, select **Trailing**.
+6. Set **Review interval** to **2000 ms**.
+7. Check that 19 of 32 sales filled.
+8. Change **Review interval** to **500 ms**.
+9. Check that 25 sales filled.
+10. Select **Confirmation**.
+
+![At 500 ms under stress, waiting for a second signal leaves 15 positions open.](images/adaptive-exits.webp)
+
+The first comparison uses the original two-second rule. The second
+keeps the same 500 ms interval so that you can see the effect of
+waiting for confirmation. Here that wait left 15 positions open
+instead of seven. The average includes estimated values for these
+positions. The centre line is zero. Compare the displayed numbers
+when you change groups because the chart scale can change.
+
+Select **Paired pullbacks** and **Volatility**. The average improves
+slightly, but one sale misses and the worst result becomes a loss.
+In the [separate short-dip tests](milestones/M13_ADAPTIVE.md#how-long-does-the-dip-last),
+a second signal helped in very short dips. It sometimes delayed a
+sale during a longer decline. These examples cannot establish a
+profitable setting. [Move the same dips earlier](milestones/M13_ADAPTIVE.md#moving-the-dip-relative-to-the-clock)
+and the two-second checks can do better. A 500 ms review does not guarantee a sale in
+500 ms. The dashboard refresh rate stays the same.
+
+**Warning.** Changed evidence can give a false result.
+
+1. If the dashboard cannot verify the comparison, stop the exercise.
+2. Keep the original files.
+3. Follow the [evidence failure procedure](../SECURITY.md#if-evidence-verification-fails).
 
 ### Check the integrated midnight results
 

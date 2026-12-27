@@ -19,6 +19,8 @@ orders, train a model or access a broker account.
 | Compare the two midnight results | Follow the [Windows exercise](docs/USER_GUIDE.md#compare-the-two-midnight-results). Check which results have enough evidence. |
 | Inspect the day change on a chart | Open [Profit lab > Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart). Compare records 14 and 15 at the same Brisbane time. No backend is required. |
 | Follow a purchase or sale through midnight | Use [Midnight > Orders](docs/USER_GUIDE.md#follow-an-order-across-midnight). Check reserved cash and the confirmed result. |
+| See what a late order reply can explain | Inspect [Later evidence](docs/USER_GUIDE.md#inspect-a-late-reply). The original result stays unavailable. |
+| Compare exit checks every 500 ms, 1 s or 2 s | Open [Adaptive exit comparison](docs/USER_GUIDE.md#compare-exit-review-times) in Exit lab. Check both gains and missed sales. |
 | Check whether a tighter trailing exit helps | Compare [matched pullbacks](docs/milestones/M13_TRAILING.md) after costs. No setting changed. |
 | Check two daily results for one continuing account | Run the [synthetic risk and performance check](docs/USER_GUIDE.md#check-the-integrated-midnight-results). Inspect the missing-close example. |
 | Check the qualification requirements | Read the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) and the [tracking and chart plan](docs/milestones/M13_MONITORING.md). |

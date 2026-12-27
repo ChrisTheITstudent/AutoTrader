@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdaptivePanel } from './AdaptivePanel';
 import { aud, ExitChart, seconds } from './ExitChart';
 import { exitStudy, type Profile, type Run, type Scenario, type Study } from './exits';
 import { Icon } from './Icon';
@@ -149,6 +150,7 @@ export function ExitLab({data}: {data: Study}) {
     <ExitReplay key={[costs,name,policy].join('/')} scenario={scenario} run={run}/>
     <p className="caption">{profile.name} assumptions · {profile.feeBps/100}% exchange fee and {profile.feeBps/100}% currency conversion fee each way · {profile.latency} ms minimum order delay. The simulator checks fills every 500 ms. A sale request can go unfilled.</p>
     <MatchedResults profile={profile} policy={policy}/>
+    <AdaptivePanel/>
   </div>;
 }
 

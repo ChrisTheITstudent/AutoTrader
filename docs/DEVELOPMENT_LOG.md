@@ -1873,3 +1873,55 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   per independent account, every safety control and zero credit. No
   provider changes, collection, autonomous learning, operational paper
   trading, broker access, live trading or real-money execution.
+
+## 28 December 2026 - M13 late orders and adaptive exits
+
+- Rechecked the [PR #115 integration](milestones/SPRINT.md#verified-in-pr-115).
+  Chris approved separate [late replies](milestones/M13_LATE.md)
+  and [adaptive exit evaluation](milestones/M13_ADAPTIVE.md) only.
+  M13 remains open. Preserve the historical failure, original
+  unresolved purchases, tracker, charts and qualification gates.
+- Verified four original receipts and eight alternative statements.
+  A race test exposed a linked stop during the final parent read.
+  The new checkpoint and entry check rejects the obsolete receipt.
+  A test helper closed an in-memory database before comparing it.
+  File-backed fixtures now test the actual reopen. All 36 new backend
+  tests passed. The two-worker retry check passed 12 repeated runs.
+- A separate Linux check terminated a child process immediately before
+  insertion, before commit and after commit for both the checkpoint
+  and posting in each example. All 48 SQLite recoveries passed integrity
+  checks and reproduced the original parent, linked receipt and account.
+  This does not establish cross-database atomicity or physical power-loss
+  recovery. A seal never permits a fresh order.
+- The two full exit comparisons reproduced byte for byte. The
+  [dashboard verifier](../backend/scripts/verify_adaptive.py) checked
+  the exact full result and projection. The duration report digest
+  with a final LF is
+  `05ca9a3967c5198c9b7b8aaa6cecb90cb81e0e68bc4be032bd860b1d6348a948`.
+  Rechecked 192 earlier trailing observations across costs, intervals
+  and timing variants. Reviewed all 1,920 rule results including fees,
+  execution delay, open marks, differences and reused journal identities.
+  The four onset times reproduced the same 12 original cases and
+  36 additional cases independently. Rechecked all 1,440 alignment
+  results against the separate runs. The timing report digest with
+  a final LF is
+  `ccc96d303598377dd61207d47ee3526f485684fac322cb098949533a0bb39e69`.
+  Count the 360 original duration results only once. In total the
+  two experiments cover 3,000 rule results and 917 replays. The full
+  experiments run separately from the fast CI checks.
+- The initial local parallel suite passed 2,358 tests. It correctly
+  rejected one PostgreSQL skip because server binaries were missing.
+  The existing Starlette deprecation warning remains. Added a test for
+  the four onset times and a test for a conflict before posting. A
+  conflict now records the conflicting message separately from a
+  manual stop. CI must verify all 2,361 tests on the reviewed commit.
+- Linux Chromium checked 120 exit selections and eight late outcomes
+  at 320, 390, 768, 1,100 and 1,440 pixels. Changed bundles were refused.
+  Keyboard, pointer and emulated touch checks made no service requests.
+  Updated both screenshots, user and technical guides. All 90 frontend
+  tests, the production build, Ruff and type checks for Linux and Windows
+  passed. Windows runtime and physical mobile devices remain unverified.
+- No setting, active risk policy, operating permission or learning
+  process changed. Retain AUD 50 per account, all thresholds, blocked
+  exposure and zero credit. The next material risk decision concerns
+  [continuation after a late reply](milestones/M13_LATE.md#next-decision).

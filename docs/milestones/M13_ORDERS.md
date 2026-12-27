@@ -112,14 +112,8 @@ authenticate a real source or establish physical power-loss recovery.
 
 ## Next decision
 
-The current version ends at an unresolved outcome. It accepts no
-late correction to that journal. A separate reconciliation record
-could link a later, independently verified fill or cancellation to the
-original order. It would preserve the refusal, prevent a second posting
-and keep terminal stops sealed. Conflicting evidence would remain blocked.
-
-This would change how the risk engine treats a previously unknown
-order. The [owner protocol](../../CONTRIBUTING.md) requires a separate
-decision before implementation. No change to any risk threshold,
-provider, collection permission, learning, operational paper trading,
-broker access, live trading or use of real money is authorised.
+Chris approved [separate synthetic late replies](M13_LATE.md).
+They explain a possible fill or venue cancellation. The original
+journal still ends at the unresolved order. No late evidence can
+change its return or release its reservation. Resuming the risk
+account remains a [separate decision](M13_LATE.md#next-decision).

@@ -173,6 +173,17 @@ result for the entire window have separate displays. The dashboard
 must retain unresolved quantities and distinguish available cash
 from confirmed cash. The examples are local and read-only.
 
+The [later evidence](M13_LATE.md) view shows event, receipt and
+confirmation times separately. It never changes the order displayed
+at the original time. A future tracker must retain this distinction
+on every account and withhold any period that includes a gap.
+
+[Adaptive exit comparison](M13_ADAPTIVE.md) distinguishes review
+time, request and fill. It uses a local file. Preserve the future
+automatic status, account charts, profit, fees, holdings, trades
+and progress on all tabs. A faster experimental review must never
+imply a faster feed, a completed sale or additional credit.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the
