@@ -6,7 +6,7 @@
 revision and that revision merges.** Under the [owner protocol](../../CONTRIBUTING.md)
 this covers one repeatable offline search over invented data. It
 authorises no deployment, automatic training, background optimisation,
-ongoing observation or trading. M10 implementation remains pending.
+ongoing observation or trading. [M10](M10.md) was outside that decision.
 
 ## What the comparison decided
 

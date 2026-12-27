@@ -4,13 +4,14 @@
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
-No commands or setup are required for milestone approval.
+The [M10 review](milestones/M10_ACCEPTANCE.md) covers this practice
+version. You can review the screenshots and test results without
+running any commands.
 
 A dashboard is a page that brings information together. This one lets you
 check the practice settings, try a weekly calculation and open a saved
 example. AUD means Australian dollars. Paper means pretend money. The $50
 is a starting figure. You cannot deposit, withdraw or place orders here.
-
 
 The pictures show the real dashboard using offline examples. Your browser
 may use different file buttons. The Windows setup steps still need a
@@ -22,10 +23,16 @@ For **Accounts** and **Profit lab** alone, you can skip the backend
 in step 4. Go straight from step 3 to step 5. Only **Local system**
 requires the backend. These steps use the reviewed project on main.
 
-1. Finish any timed testing first. Leave its folder and results alone.
-   Use the Windows PC with Python 3.12 and Node.js 22.15 already installed.
-   They run the two parts of the app. Setup needs internet access to
-   download supporting software. If either is missing, stop here.
+PowerShell lets you give Windows written instructions. To open it
+in a folder, click the folder path at the top of File Explorer, type
+**powershell** and press Enter. Use an ordinary window without administrator
+rights. Run one line at a time. Wait for the prompt (the line ending
+in >) before the next line. Stop on an error.
+
+1. Leave previous test folders and results alone. Use the Windows PC
+   with Node.js 22.15 installed to run the dashboard. Only step 4
+   needs Python 3.12. Setup needs internet access to download
+   supporting software. Keep all market data collection off.
 2. Sign in to [the private project on GitHub](https://github.com/ChrisTheITstudent/AutoTrader).
    GitHub stores the project. On the **main** branch (the reviewed copy),
    select **Code**, then **Download ZIP**. A ZIP packs files into one.
@@ -33,11 +40,8 @@ requires the backend. These steps use the reviewed project on main.
    **Downloads**, right-click the new ZIP, choose **Extract All**, then
    **Extract** into a fresh folder. Open the unpacked folders until you
    see **backend**, **frontend** and **docs** together.
-4. Open **backend**. Click the folder path at the top of File Explorer,
-   type **powershell** and press Enter. PowerShell is a window for giving
-   Windows written instructions. Use an ordinary window without administrator
-   rights. Copy one line at a time below and press Enter. Wait for the
-   prompt (the line ending in >) before the next line. Stop on an error.
+4. **Optional, for Local system only.** Open **backend** and open
+   PowerShell there. Run the following lines.
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -50,17 +54,18 @@ The first three lines prepare a private set of tools and local storage.
 The last starts the part that answers the page's requests. Look for
 **Uvicorn running** and leave this window open.
 
-5. Go back one folder in File Explorer. Open **frontend**, the part you
-   see. Open a second PowerShell window there the same way. Run each line.
+5. If you opened **backend**, go back one folder in File Explorer.
+   Open **frontend**, the part you see. Open PowerShell in this folder
+   and run each line.
 
 ~~~powershell
 npm.cmd ci
 npm.cmd run dev
 ~~~
 
-6. Leave the second window open. Type **http://127.0.0.1:5173** into the
-   address bar in Edge or Chrome. That address points to this PC. If either
-   window reports an address is in use, stop this attempt. Do not stop an
+6. Leave the PowerShell windows you used open. Type **http://127.0.0.1:5173**
+   into the address bar in Edge or Chrome. That address points to this PC.
+   If the address is in use, stop this attempt. Do not stop an
    unfamiliar program or open network access.
 
 Next time in this same copy, run just the last line in each window in the
@@ -215,8 +220,8 @@ is no deadline for reaching 500. Your actual timeline could be longer.
 
 **Before any live decision**, require positive net performance after
 costs and profit factor of at least 1.3. Profit factor divides total
-gains by the magnitude of total losses. No recorded loss can leave
-the ratio undefined. Check performance in different market conditions,
+gains by the magnitude of total losses. If there are no losses,
+the ratio is undefined. Check performance in different market conditions,
 including higher costs and unseen periods. Review drawdown, recovery,
 security, audit evidence and the [full requirements](requirements/M0.md#provisional-live-gate).
 An explicit owner decision is always required. Ninety days is the
@@ -224,7 +229,8 @@ earliest possible review. It is never a promise of live trading or profit.
 
 ## Check the local services
 
-Choose **Local system**. This optional page reads the local backend.
+If you skipped step 4, go to [the weekly calculation](#try-a-weekly-calculation).
+Otherwise choose **Local system**. This optional page reads the local backend.
 Under **Visible widgets**, tick only **configuration**. Look for
 **$50.00**, **Mode · paper**, **Market feed · Not connected** and
 **Learning · Disabled**. Stop if settings differ or an exchange password
@@ -280,7 +286,8 @@ file. Reports stay in this browser tab.
 
 ## Explore the other sections
 
-In **Local system**, use **Visible widgets** to select these sections.
+If you ran step 4, open **Local system** and use **Visible widgets**
+to select these sections.
 
 - **markets** shows plans. A market is where buyers and sellers meet.
 - **audit** lists events the app recorded. UTC is a shared clock.
@@ -307,8 +314,9 @@ can cost money too. These all affect how much is left.
 ![Local system hides earlier values when its API is unavailable.](images/warning.webp)
 
 **API unavailable** means the dashboard could not refresh the
-diagnostics. It hides the previous values. Check the backend window
-and restart its last command if needed, or return to **Accounts**.
+diagnostics. It hides the previous values. If you skipped step 4, this
+is expected. Return to **Accounts**. Otherwise check the backend window
+and restart its last command if it stopped.
 An API outage does not change the bundled records.
 
 **Unable to verify local examples** means an evidence check failed.
@@ -327,6 +335,7 @@ out of screenshots and messages.
 | [M7 comparisons](milestones/M7.md) | Two rules lost overall across the test periods. Check losing periods alongside winning ones. |
 | [M8 forecasts](milestones/M8.md) | A forecast estimates the chance of a gain. It cannot tell you how large a loss will be. |
 | [M9 optimisation](milestones/M9.md) | All six alternatives failed to improve on the simple forecast. No model was activated. |
+| [M10 dashboard](milestones/M10_ACCEPTANCE.md) | Compare six accounts at the same instant, customise each tab and practise M13. Synthetic records leave all three progress counters at zero. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under
 standard assumptions and lost about 25 cents when costs and delays
@@ -337,11 +346,10 @@ credit.
 ## Read a separate Windows check
 
 This section explains older reports only. Do not start a new collection.
-A Windows check is a separate 30-minute test of your computer and
-the price feeds. It also runs a practice exercise with AUD 50 in
-simulated money. Keep the computer awake and online until the report
-appears. A five-minute update means the program is still waiting for
-a test to finish.
+The earlier Windows check tested your computer and the price feeds
+over 30 minutes. It also ran a practice exercise with AUD 50 in
+simulated money. A five-minute update meant the program was still
+waiting for a test to finish.
 
 | Message or number | What it means |
 |---|---|

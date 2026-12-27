@@ -15,6 +15,8 @@ The [M9 offline comparison](docs/milestones/M9.md) tested six alternatives on fr
 
 The [customisable simulation dashboard](docs/milestones/M10.md) shows six synchronised synthetic accounts and a separate Learning tab. Try the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) to see why time alone cannot qualify a candidate. No clocks have started. The current scope permits synthetic data only. Leave all collectors off. Older provider procedures below are historical reference only.
 
+The [M10 acceptance review](docs/milestones/M10_ACCEPTANCE.md) records what was tested, what remains unverified and the limits of synthetic results.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
