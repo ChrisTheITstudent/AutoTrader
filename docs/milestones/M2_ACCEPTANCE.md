@@ -34,7 +34,7 @@ The [first independent quote run](https://github.com/ChrisTheITstudent/AutoTrade
 | USDT/AUD quotes and trades | #10 through #14 added separate venue identities, recovery checks, and Independent Reserve order book fallback. Require usable quotes strictly above 95% and trade-based conversions at least 95%. |
 | Operational runtime and redundancy readiness | Run 30-minute public-only soak on owner Windows/network; 95% poll health for each component, including at least one explicitly qualified backup for every configured symbol; individual venue metrics are diagnostic; if unmet, investigate without lowering safety thresholds. |
 | Archive and replay expectations | [Archive specification and replay tests](M2_REPLAY.md) cover observed data, source isolation, delayed arrivals and integrity. Raw tick and depth replay remains outside current coverage. |
-| Broader provider and market coverage | Other quote currencies, ASX/US shares, ETFs, commodities, forex planned under M12; no coverage claim for them. |
+| Broader provider and market coverage | [M12](M12.md) illustrates other quote currencies, ASX and US shares, ETFs, commodities and forex with synthetic examples only. The original provider coverage remains unchanged. |
 | Audit and production hardening | Lifecycle audit events exist; tamper evidence, backup restoration, authentication and operational monitoring were carried into [M11](M11.md) for synthetic local verification. Production controls remain outstanding. |
 | Review and merge | Exact reviewed head, all required CI jobs successful and explicit owner approval. |
 

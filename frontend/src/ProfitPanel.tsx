@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { Icon } from './Icon';
+import { MarketPanel } from './MarketPanel';
 import { parseReport, periods, rate, scenario, weeklyGoal } from './profit';
 import type { Period, Report } from './profit';
 
@@ -16,6 +18,28 @@ function saved(): Period | 'all' {
 }
 
 export function Profit() {
+  const [compare, setCompare] = useState(false);
+  return <>
+    <div className="page-heading">
+      <h1>Profit lab</h1>
+      <div className="switcher lab-switch" role="group" aria-label="Profit lab tools">
+        <button aria-pressed={!compare} onClick={() => setCompare(false)}>
+          <Icon name="lab" size={16}/> Calculator
+        </button>
+        <button aria-pressed={compare} onClick={() => setCompare(true)}>
+          <Icon name="compare" size={16}/> Compare markets
+        </button>
+      </div>
+    </div>
+    <div hidden={compare}>
+      <p>Standalone calculator. Your inputs and reports stay in this tab and never affect the simulation accounts or their progress.</p>
+      <Calculator/>
+    </div>
+    <div hidden={!compare}><MarketPanel/></div>
+  </>;
+}
+
+function Calculator() {
   const [period, setPeriod] = useState(saved);
   const [gross, setGross] = useState('');
   const [cost, setCost] = useState('');

@@ -86,7 +86,7 @@ export function parseDiagnostics(value: unknown, symbol: Instrument, now = Date.
   // on any mismatch, instead of displaying defaults for missing fields.
   const expected: Diagnostics = {
     status: {
-      milestone: 'M11', mode: 'paper', live_execution_enabled: false, paper_execution_enabled: false,
+      milestone: 'M12', mode: 'paper', live_execution_enabled: false, paper_execution_enabled: false,
       starting_capital_aud: '50.00', capital_is_configured_not_funded: true,
       markets: ['crypto','us_equities','asx','etf','forex','commodities'],
       market_data_connected: false, learning_enabled: false,

@@ -3,7 +3,7 @@
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
 This is a future design for a separately authorised paper trial. M10
 replays fixed synthetic records. M11 checks only the private local
-service. Neither starts M13. An updating display grants no authority
+service. [M12](M12.md) illustrates market costs in Profit lab. These examples never start M13. An updating display grants no authority
 to place orders, train a model or collect data.
 
 ## What Chris should see
@@ -41,6 +41,23 @@ to place orders, train a model or collect data.
    Leave an explicit gap when coverage is lost. A flat line implies
    an observed unchanged value. Avoid extending a line across an outage.
    Recheck freshness after sleep and mark stale results promptly.
+
+## Market coverage on every account
+
+Use a distinct venue, instrument, quantity rule and quote currency for
+each position. Preserve the market and conversion timestamps behind
+each AUD value. USD and USDT cannot substitute for each other. Separate
+scheduled closure, trading halt, missing price and stale conversion.
+If a required holding cannot be valued, show the last verified time and
+an explicit gap in current equity and profit. Never drop the holding,
+assume an unchanged value or join lines across missing observations.
+
+A future tracker must reconcile holdings, costs, cash, relevant
+corporate actions and all stops after reopening or restart. Align the
+comparison with the same verified observation periods. Include health
+for each leg even when another account remains current. The M12 cost
+bars are standalone examples. Never count them as fills, profit or
+qualification. No new market is authorised for ongoing observation.
 
 ## Checks before any future trial
 

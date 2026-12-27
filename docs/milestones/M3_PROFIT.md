@@ -7,7 +7,11 @@ for M10. A dashboard export cannot be imported as a profit report.
 The historical procedures below describe earlier tools and do not
 authorise new collection or historical revalidation.
 
-Select All, Minute, Hour or Week.
+Select **Calculator**, then All, Minute, Hour or Week. The separate
+[Compare markets](../USER_GUIDE.md#compare-markets) view uses invented
+test quantities. Its round-trip costs do not feed into actuals,
+projections or the calculator. Switching tools keeps your inputs
+until you reload.
 The browser remembers visibility and period. It keeps reports and estimates
 in memory only. No broker data, order submission or change to learning is
 involved. The panel works even if the market API is offline.

@@ -21,6 +21,8 @@ The [M10 acceptance review](docs/milestones/M10_ACCEPTANCE.md) records what was 
 
 The [M11 acceptance review](docs/milestones/M11_ACCEPTANCE.md) explains the scope of each local check and the remaining production limits.
 
+[M12 multi-market comparison](docs/milestones/M12.md) adds **Profit lab > Compare markets**. Explore synthetic costs for crypto, US and ASX shares, an ETF, foreign exchange and a commodity. Each row compares one quantity against the same AUD 50. Nothing is spent. [Try the walkthrough](docs/USER_GUIDE.md#compare-markets) without starting a backend.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
