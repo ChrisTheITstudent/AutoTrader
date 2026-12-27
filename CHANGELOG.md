@@ -3,6 +3,7 @@
 ## M8 machine learning engine (unreleased)
 
 - [Assess synthetic forecasts](docs/milestones/M8.md) against fixed comparisons under two cost assumptions. Verify timing, model restoration, input separation and error alerts. No trading integration or autonomous learning.
+- [Limit M8 acceptance](docs/milestones/M8_ACCEPTANCE.md) to synthetic offline experiments on owner-approved merge. Retain AUD 50, the historical failure and all safety restrictions. No model selected.
 
 ## M7 trading strategies and benchmarks (unreleased)
 

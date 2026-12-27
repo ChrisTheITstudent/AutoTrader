@@ -18,7 +18,7 @@ deploying a model.
 | M8-05. Measure error | Engineering | Synthetic checks passed | Check probability error, correct answers, coverage, mean forecast and observed rate under both cost cases. Explain dependence. |
 | M8-06. Check drift and recovery | Engineering | Synthetic checks passed | Detect a reversal with a fixed diagnostic and restore the original reference. Reject changed checkpoints. Never promote or deploy. |
 | M8-07. Verify the record | Engineering | Synthetic checks passed | Rebuild inputs, weights, predictions and scores. Check results independently and detect missing or altered records. |
-| M8-08. Review the milestone | Project manager and Chris | Open | Map checks, failures and limits to [M0](../requirements/M0.md#trading-and-learning). Chris must explicitly approve the reviewed closing revision before merge. |
+| M8-08. Review the milestone | Project manager and Chris | [Reviewed for owner decision](M8_ACCEPTANCE.md) | Map checks, failures and limits to [M0](../requirements/M0.md#trading-and-learning). Chris must explicitly approve the reviewed closing revision before merge. |
 
 **Sprint improvement.** Following [M7](#m7-sprint-1-results), change a
 later outcome and compare the complete earlier forecast record.
@@ -40,7 +40,12 @@ separates all eight blocks. All 74 focused tests passed. The
 [score comparison](M8.md#final-results) shows that the challenger
 beat the frozen reference but lost to the earlier success rate under
 both cost assumptions. Neither model qualifies for activation.
-Engineering owns PR integration. Chris retains the milestone decision.
+
+[PR #93](https://github.com/ChrisTheITstudent/AutoTrader/pull/93)
+merged with the reviewed tree. The [M8-08 review](M8_ACCEPTANCE.md)
+records the results, limitations and outstanding decisions against M0.
+Chris retains the milestone decision. Only an explicitly approved
+merge closes M8. M9 remains unstarted.
 
 **Handover.** Before any later comparison, count unique input pairs
 across and within periods. Check class counts alongside accuracy.
