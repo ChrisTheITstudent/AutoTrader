@@ -1,9 +1,10 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M12 synthetic market comparison · 27 December 2026**
+**AutoTrader AI · M12.1 synthetic exit comparisons · 27 December 2026**
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
+Try [Exit lab](#compare-exits) to see why a rule requests a sale and what it earns after costs.
 Use [Compare markets](#compare-markets) to explore the six market categories.
 The [M12 review](milestones/M12_ACCEPTANCE.md#what-the-49-rows-mean)
 shows which examples had a price, hit a limit or lacked usable evidence.
@@ -242,6 +243,11 @@ sells and stops. Choose matching accounts to compare the same period.
 Inspect a trade to see its price, costs and result. Check when the
 data was last verified. A gap means observations were missing.
 Learning should chart progress and forecast error separately.
+On a future account with an approved exit rule, select the sale marker
+to compare the rule's reason and earlier estimate with each fill.
+Look for any unsold quantity after an interruption. The
+[Exit lab walkthrough](#compare-exits) lets you practise this now
+on a fixed example. It starts no account or qualifying period.
 
 Today, choose **Accounts**, **Primary**, **Opening** and **Replay**
 to see a saved example move. Browser replay stops at the end.
@@ -340,6 +346,59 @@ Switch to **Calculator** to return to your weekly example. If the
 comparison cannot be verified, use a fresh trusted checkout. Do not
 edit the figures. This page has no effect on Accounts, Learning or
 the [future M13 tracker](#how-i-would-use-this-in-m13).
+
+## Compare exits
+
+Open **Profit lab** and select **Exit lab**. No backend, access code
+or upload is needed. Each case starts afresh with $50 of simulated
+money and the same purchase for every rule. Changing a selection
+only changes the view. This tool never trades or trains a model.
+
+1. Leave **Rise and fade**, **Baseline** and **Hybrid** selected.
+   The position gained about 23.45 cents at its highest estimated
+   resale value. At the 11.5 second review, the latest available
+   estimate was 12.23 cents at 11 seconds. It was below the trailing
+   floor of 16.41 cents, so the rule requested a sale.
+2. Compare **Requested 11.5s** with **Sold 12s**. The fill is when
+   the simulated sale completed. It left about **12.14 cents** profit
+   after costs. The dashed line shows what holding might have produced.
+   No rule knew in advance which point would be highest.
+3. Use **Review time**, click the chart or focus it and use the arrow
+   keys. Watch the peak seen so far and the reason for waiting change.
+   The large number always shows the final result for the whole replay.
+4. Select **False reversal** and **Trailing**, then compare **Hold**.
+   Selling left about 4.51 cents. Holding ended with an estimated
+   24.17 cents after the rebound. A trailing floor can give up gains
+   and can also sell too early.
+
+![A trailing floor triggers a request at 11.5 seconds and the simulated fill comes later.](images/exits.webp)
+
+Choose **Missed limit**, **Stress** and **Frozen model**. The price
+fell too far for the requested sale. **Unfilled** means the position
+still exists. The final estimate is a loss of about 11.92 cents.
+No sale was completed. **Peak captured** is unavailable. The model
+estimated the chance of getting a worse result by waiting, assuming
+both sales could fill. It could not guarantee a buyer.
+
+![The chart separates the model's sale request from the open position and estimated loss.](images/exit-miss.webp)
+
+**Read the comparison.** The table compares eight rules on all eight
+scenarios for the selected costs. Scroll sideways on small screens.
+**Sold** counts completed sales. **Wins** and **Mean AUD** include
+estimated resale for open positions. **Change** compares with asking
+to sell two seconds after the purchase request. **Max drawdown**
+shows the largest percentage fall in account value from a previous
+high. Fees paid are already reflected in the result.
+
+Higher fees and delays changed Hybrid from a small average gain to
+a small loss. The 0.5% check limits estimated risk at entry. One
+stressed sale lost about 27.52 cents, more than the initial 25 cent
+estimate limit. No rule can guarantee a sale price or prove future
+profits from these examples. See the [rules and results](milestones/M12_1.md#exit-rules).
+
+If **The exit study could not be verified** appears, use a fresh
+reviewed project copy. Leave the original records alone. All progress
+counters stay at zero.
 
 ## Try a weekly calculation
 
@@ -452,6 +511,7 @@ out of screenshots and messages.
 | [M10 dashboard](milestones/M10_ACCEPTANCE.md) | Compare six accounts at the same instant, customise each tab and practise M13. Synthetic records leave all three progress counters at zero. |
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 | [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
+| [M12.1 exit comparison](milestones/M12_1.md) | Eight rules compared on invented price paths under two cost assumptions. One missed sale per selling rule in each set. No rule activated. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under
 standard assumptions and lost about 25 cents when costs and delays

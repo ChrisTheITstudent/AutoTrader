@@ -1596,3 +1596,20 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Chris retains the closing decision. Retain AUD 50 simulated capital,
   safety thresholds, original evidence, restrictions and zero credit.
   No later milestone or real-world service starts.
+
+## 27 December 2026 - M12.1 intelligent exit management
+
+- Verified the [M12 handover](milestones/SPRINT.md#verified-in-pr-102).
+  Chris authorised synthetic development and evaluation only.
+- Rebuilt [all exit trials](milestones/M12_1.md) with earlier price
+  information, independent M4 ledgers and a separately frozen model
+  per cost profile. Tested stops, missing evidence, delayed settlements,
+  an unfilled limit, future price changes and disagreements between
+  otherwise tied rules. Higher costs reversed the mean Hybrid gain.
+- Verified [Exit lab](USER_GUIDE.md#compare-exits) in Linux Chromium
+  including keyboard and pointer use, narrow screens, altered file
+  refusal and restoration. Refreshed the guides and screenshots.
+  Windows first use is still outstanding. No private data used.
+- Preserved the historical failure, all safety limits, simulated AUD 50
+  and [M13 plan](milestones/M13_MONITORING.md). No rule is promoted,
+  no clock started and the closing decision remains with Chris.

@@ -1,8 +1,37 @@
 # AutoTrader sprint board
 
-**M12 sprint 1 | Started 27 December 2026, Brisbane | Multi-market expansion**
+**M12.1 sprint 1 | Started 27 December 2026, Brisbane | Intelligent exit management**
 
 ## Sprint goal
+
+Explain when and why a simulated sale is requested, how much it
+realises and what happens when it cannot fill. Compare the same
+entries and evidence under higher fees and longer delays. Keep the
+[existing risk boundary](M4_ACCEPTANCE.md), AUD 50, all restrictions
+and [M13 tracking and charts](M13_MONITORING.md).
+
+| Work | Owner | State | Evidence |
+|---|---|---|---|
+| M12.1-01. Decisions | Engineering | Implemented | [Five rules and two benchmarks](M12_1.md#exit-rules) plus the frozen challenger. Test exact boundaries and rule disagreements. |
+| M12.1-02. Replay | Engineering | Reproduced | Verify 256 independent ledgers and 128 later policy outcomes, missed limits, changed evidence, pending stops and the cutoff on future observations. |
+| M12.1-03. Learning | Engineering | Evaluated | [Separate earlier fit and later scoring](M12_1.md#frozen-model-and-evaluation). Account for unpaired examples and correlated labels. No activation. |
+| M12.1-04. Dashboard | Engineering | Browser tested | [Explore decisions](../USER_GUIDE.md#compare-exits) including loss, gap, request and fill evidence. Reject mismatched data. |
+| M12.1-05. Guides | Project manager | Refreshed | Verify controls, six screenshots, restrictions and the M13 handover. Carry forward the distinction between missing evidence and a valid no-fill. |
+| M12.1-06. Acceptance | Chris and engineering | Pending | Review implementation and checks, verify main and submit a separate closing revision for owner approval. |
+
+## Verified in PR #102
+
+Chris approved [M12](M12_ACCEPTANCE.md) at
+`1355e14f5263185f04c8ee70b8796dd91229c490`. The
+[handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/102#issuecomment-8120050958)
+records [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/57a8a4a532ea08f2d4440a368f5e58e808b93798).
+[PR CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52104235262)
+and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52106125863)
+passed all three jobs with 2,003 backend tests and 43 frontend tests.
+
+**M12 sprint 1 | Started 27 December 2026, Brisbane | Multi-market expansion**
+
+## M12 goal
 
 Explain the costs and limits of one test quantity in each requested
 market using synthetic inputs only. Keep AUD 50 shared across assets,
