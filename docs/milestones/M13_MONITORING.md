@@ -136,6 +136,16 @@ for each leg even when another account remains current. The M12 cost
 bars are standalone examples. Never count them as fills, profit or
 qualification. No new market is authorised for ongoing observation.
 
+## Continuity across Brisbane midnight
+
+The [synthetic recovery cases](M13_BOUNDARY.md) preserve the difference
+between the latest account state and a valid daily return. A future
+display should show an unverified day boundary beside its last verified
+time and current exposure. Withhold dependent period results and any
+ranking that spans the gap. Retain verified fills, fees and open lots.
+Do not silently switch to a new account, release a suspension or infer
+a daily opening balance from a later price.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the

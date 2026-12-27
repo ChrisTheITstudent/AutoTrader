@@ -2,6 +2,8 @@
 
 **M13 engineering is in progress. No forward trial has started.** Try [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker) to follow six independent AUD 50 examples, inspect trades and compare charts. The optional [local publisher and qualification rehearsal](docs/milestones/M13.md) use synthetic data and earn zero credit.
 
+The [Brisbane midnight exercise](docs/milestones/M13_BOUNDARY.md) checks whether a continuing account preserves decisions after interruption. All 16 synthetic cases withheld unsupported returns. No trial or promotion is authorised.
+
 Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The [M4 risk engine](docs/milestones/M4.md#try-the-offline-example) has been verified with synthetic inputs. The [M4 decision](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) preserves the failed historical comparison. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
 
 The [M5 acceptance review](docs/milestones/M5_ACCEPTANCE.md) covers synthetic offline observations only. The [M5 offline example](docs/milestones/M5.md#worked-example) shows how 14 calculations can reuse the same few trades and order books. It uses synthetic data and cannot place orders.
