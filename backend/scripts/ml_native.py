@@ -16,32 +16,25 @@ from app.ml_lab.policy import Decision, fit_policy
 from scripts.ml_comparison import PIN
 
 PACKAGES = {
-    "xgboost-cpu": "3.3.0", "lightgbm": "4.7.0", "numpy": "2.5.5",
+    "xgboost-cpu": "3.3.0", "numpy": "2.5.5",
     "scipy": "1.18.1", "narwhals": "2.31.0",
 }
-ENGINES = ("XGBoost", "LightGBM")
+ENGINES = ("XGBoost", "XGBoost leaf-wise")
 
 
 def _fit(name: str, x: tuple[Vector, ...], y: Vector) -> Scalar:
     np = import_module("numpy")
-    if name == "XGBoost":
+    if name in ENGINES:
         xgb = import_module("xgboost")
         data = xgb.DMatrix(np.asarray(x), label=np.asarray(y), nthread=1)
+        tree = ({"max_depth": 2} if name == "XGBoost" else
+                {"grow_policy": "lossguide", "max_depth": 0, "max_leaves": 5, "max_bin": 12})
         model = xgb.train({
-            "device": "cpu", "tree_method": "hist", "max_depth": 2, "eta": 0.3,
+            "device": "cpu", "tree_method": "hist", **tree, "eta": 0.3,
             "objective": "reg:squarederror", "nthread": 1, "seed": 1212,
             "min_child_weight": 2, "reg_lambda": 1, "base_score": float(np.mean(y)),
         }, data, num_boost_round=8)
         return lambda row: float(model.inplace_predict(np.asarray([row]))[0])
-    if name == "LightGBM":
-        lgb = import_module("lightgbm")
-        data = lgb.Dataset(np.asarray(x), label=np.asarray(y))
-        model = lgb.train({
-            "device_type": "cpu", "num_leaves": 5, "learning_rate": 0.3, "objective": "regression",
-            "max_bin": 12, "min_data_in_leaf": 2, "lambda_l2": 1, "num_threads": 1,
-            "deterministic": True, "force_col_wise": True, "seed": 1212, "verbosity": -1,
-        }, data, num_boost_round=8)
-        return lambda row: float(model.predict(np.asarray([row]), num_threads=1)[0])
     raise ValueError("unknown library experiment")
 
 

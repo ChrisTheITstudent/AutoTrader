@@ -26,7 +26,9 @@ by the dashboard. There is no deserialisation of model files,
 background training, import, trading route or upload. Keep the
 separate CPU experiment in its own disposable Linux environment.
 Require the wheel hashes, dependency audit and environment check.
-The Python CatBoost distribution was excluded at review because its
+The [initial LightGBM audit](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52114404109)
+failed on CVE-2026-92786. Keep this package excluded pending a
+reviewed fix. The Python CatBoost distribution was excluded because its
 plotting dependencies introduce an [unpatched Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
 Reassess before introducing a dependency. Do not weaken the audit.
 
