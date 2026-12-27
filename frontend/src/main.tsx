@@ -29,7 +29,7 @@ function App() {
       <span className="lock"><Icon name="shield" size={17}/>Live trading off</span>
     </div></header>
     <main className="shell">
-      <div hidden={page!=='dashboard'}><Dashboard/></div>
+      <div hidden={page!=='dashboard'}><Dashboard active={page==='dashboard'}/></div>
       <div hidden={page!=='lab'}><Profit/></div>
       {page==='system' && <System/>}
     </main>

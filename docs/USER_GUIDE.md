@@ -1,7 +1,8 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M12.3 synthetic model competition · 28 December 2026**
+**AutoTrader AI · M13 synthetic account tracker · 28 December 2026**
 
+Try the [synthetic tracker](#follow-the-synthetic-tracker) to watch six accounts change.
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
 Try [Competition](#compare-competing-models) to follow a changing selection alongside a fixed primary.
@@ -26,8 +27,8 @@ first-use check on the owner's computer.
 ## Open a separate practice copy
 
 For **Accounts** and **Profit lab** alone, you can skip the backend
-in step 4. Go straight from step 3 to step 5. Only **Local system**
-requires the backend. These steps use the reviewed project on main.
+in step 4. Go straight from step 3 to step 5. **Local system** and the optional **Follow local** exercise
+require the backend. Preview works without it. These steps use the reviewed project on main.
 
 PowerShell lets you give Windows written instructions. To open it
 in a folder, click the folder path at the top of File Explorer, type
@@ -46,7 +47,7 @@ in >) before the next line. Stop on an error.
    **Downloads**, right-click the new ZIP, choose **Extract All**, then
    **Extract** into a fresh folder. Open the unpacked folders until you
    see **backend**, **frontend** and **docs** together.
-4. **Optional, for Local system only.** Open **backend** and open
+4. **Optional, for Local system and Follow local.** Open **backend** and open
    PowerShell there. Use a private terminal without recording,
    redirection or screen sharing. Run the following lines.
 
@@ -183,9 +184,92 @@ if the model is fitted again and chooses different opportunities.
 book information across earlier training periods. No training starts
 when you open this tab.
 
+## Follow the synthetic tracker
+
+Choose **Accounts > Tracker**. You can watch all six account balances
+change while inspecting one account in detail. Each starts with its own
+AUD 50. Learning has a separate study without a trading ledger. Nothing
+on this screen can start a trial, change a strategy or issue an order.
+
+### Try Preview first
+
+1. Leave **Preview** selected and choose **Continuation**. Press **Play**.
+   Set the interval to 2, 0.6 or 0.2 seconds. The interval changes how
+   quickly the example moves. It has no effect on prices or profit.
+2. Choose **Primary** and compare it with **Challenger**. Switch among
+   **Equity**, **Net P&L** and **Drawdown**. Equity estimates what you
+   would have after selling open holdings and paying costs. Drawdown
+   measures the fall from the highest observed equity so far.
+3. Click a chart point or use the inspection slider and arrow keys.
+   The details below follow your selection. The top row continues to
+   show the most recent observation. Select **Follow latest** to catch up.
+   Chart points are equally spaced. Read the AEST times to see the
+   actual interval in the example.
+4. At the end of Continuation, check Primary's two closed trades and
+   net gain of AUD 0.1171. Compare BTC hold. Its larger estimated gain
+   includes a position that is still open. Request diamonds appear
+   only once the linked buy or sell has a confirmed fill. Check the
+   fill table for prices, quantities, fees and realised results.
+
+![Net results for Primary and Challenger in the first synthetic window.](images/tracker.webp)
+
+5. Select **Market gap** and pause at observation 7. Open quantities
+   and posted fills remain visible. The lines break at observations
+   7 and 8 because current values are unavailable. Select **Emergency
+   stop** for a separate exercise. Playback halts at observation 17.
+   Restarting a preview cannot clear a real emergency stop.
+
+![The missing market mark hides valuations while Primary still holds 0.060 BTC.](images/tracker-gap.webp)
+
+### Follow a separate local replay
+
+This optional exercise uses the native Windows setup above. It lets you
+close and reopen the browser while a separate program advances through
+saved observations. No exchange or market data service is involved.
+
+1. Complete setup steps 4 and 5 and keep both windows open. Open one
+   more PowerShell window in the same **backend** folder. Run this line.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.practice_tracker
+~~~
+
+2. Choose **Accounts > Tracker > Follow local**. Enter the temporary code
+   from the private Local system terminal into **Tracker access code**.
+   Select **Unlock tracker**. Never share the code. Each update covers all
+   six accounts. Each of the three independent windows starts again at
+   AUD 50. The publisher takes at least 4 minutes 22 seconds to display
+   132 observations. The publication clock on your computer is separate
+   from the simulated AEST clock.
+3. Switch account, compare charts and inspect history. Closing the
+   dashboard leaves the publisher alone. Leaving Accounts, hiding the
+   browser tab or selecting **Lock tracker** removes dashboard access.
+   Unlock again to see the latest verified observation. The code expires
+   within an hour. Restarting Local system issues a different code.
+4. To practise recovery, press Ctrl+C **in the publisher window only**.
+   After six seconds without a publication the displayed figures become
+   unavailable. Repeat the same command to verify and resume. A pause
+   longer than six seconds is listed against the first resumed record.
+   A completed run is labelled **Completed history**. Append `--new`
+   to the command only after completion to keep that run and begin a
+   new one. Lock and unlock again to follow the new run.
+5. If an update fails, check the publisher and Local system separately.
+   Keep the original `tracker-m13.db` and its companion files. Do not
+   edit, delete or replace them to force a restart. Use Preview in a
+   clean copy if you only want to examine the example. See [recovery
+   limits](milestones/M13.md#recovery-and-failure-modes).
+
+For a separate counting exercise, run the following in **backend** after
+step 4 of setup. It prints [five examples](milestones/M13.md#counting-exercise).
+The exercises do not add to the tracker balances or your record.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.qualification_demo
+~~~
+
 ## How I would use this in M13
 
-**Today you can practise the workflow.** M13 would require separate
+**Today you can practise the workflow.** A forward trial requires separate
 authorisation for forward observation and learning. Its purpose is to
 test a frozen strategy against real-time market conditions using
 simulated money. Orders and fills would still be simulations. This
@@ -260,8 +344,8 @@ Look for any unsold quantity after an interruption. The
 [Exit lab walkthrough](#compare-exits) lets you practise this now
 on a fixed example. It starts no account or qualifying period.
 
-Today, choose **Accounts**, **Primary**, **Opening** and **Replay**
-to see a saved example move. Browser replay stops at the end.
+Try **Accounts > Tracker** to practise these steps on synthetic records.
+Use **Follow local** to continue a finite replay even when the browser closes.
 The [M13 monitoring plan](milestones/M13_MONITORING.md) describes
 future automatic updates, recovery and chart controls. No forward
 service is running. In a future trial the chart must distinguish
@@ -677,6 +761,7 @@ out of screenshots and messages.
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 | [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
 | [M12.1 exit comparison](milestones/M12_1.md) | Eight rules compared on invented price paths under two cost assumptions. One missed sale per selling rule in each set. No rule activated. |
+| [M13 rehearsal](milestones/M13.md) | Follow a local journal, compare six accounts and rehearse interrupted coverage. The forward trial remains unstarted. |
 | [M12.3 competition](milestones/M12_3.md) | Adaptive lost under both cost profiles. Consensus skipped all stress entries. No model qualified. |
 | [M12.2 machine learning](milestones/M12_2.md) | The simple forecast had the smallest average error across both cost profiles. The only positive mean depended on an unsold position. No model qualified. |
 

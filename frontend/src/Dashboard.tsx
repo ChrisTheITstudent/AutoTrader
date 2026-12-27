@@ -5,6 +5,7 @@ import { Customise, Modal, Progress, Timeline } from './Controls';
 import { Details, Learning } from './Panels';
 import { Curve } from './Curve';
 import { csv, evidence, money, report, rules, snapshot, stamp, titles, type Evidence, type Snapshot } from './replay';
+import { Tracker } from './Tracker';
 import { study } from './research';
 
 const badges:Record<Account,Glyph> = {
@@ -37,7 +38,9 @@ function Export({source,s,close}: {source:Evidence;s?:Snapshot;close:()=>void}) 
   </Modal>;
 }
 
-function Accounts({source}: {source: Evidence}) {
+function Accounts({source, active}: {source: Evidence;active:boolean}) {
+  const [tracking,setTracking] = useState(false);
+  useEffect(()=>{ if (!active) setTracking(false); },[active]);
   const [prefs, setPrefs] = useState(load);
   const [saved, setSaved] = useState(true);
   const [modal, setModal] = useState<'layout'|'export'|'timeline'>();
@@ -81,6 +84,7 @@ function Accounts({source}: {source: Evidence}) {
     setPlaying(false);
     setIndex(i);
   }
+  if (tracking && active) return <Tracker source={source} back={()=>setTracking(false)}/>;
   return <>
     <div className="page-heading">
       <div><div className="overline"><i/> Synthetic replay <span>/</span> AUD</div>
@@ -95,6 +99,7 @@ function Accounts({source}: {source: Evidence}) {
             <option value="mixed">Mixed</option>
           </select>
         </label>}
+        <button onClick={()=>{setPlaying(false);setTracking(true)}}><Icon name="pulse"/>Tracker</button>
         <button onClick={()=>{setPlaying(false);setModal('export')}}><Icon name="export"/>Export</button>
         <button className="primary" onClick={()=>setModal('layout')}><Icon name="sliders"/>Customise</button>
       </div>
@@ -151,7 +156,7 @@ function Accounts({source}: {source: Evidence}) {
   </>;
 }
 
-export function Dashboard() {
+export function Dashboard({active=true}:{active?:boolean}) {
   const [data,setData]=useState<Evidence>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -161,5 +166,5 @@ export function Dashboard() {
   },[]);
   if (failed) return <p className="error" role="alert">Unable to verify local examples. Accounts hidden. Reopen a clean, reviewed copy on localhost.</p>;
   if (!data) return <p role="status">Checking synthetic evidence...</p>;
-  return <Accounts source={data}/>;
+  return <Accounts source={data} active={active}/>;
 }

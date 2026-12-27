@@ -38,7 +38,7 @@ def test_health(client: TestClient) -> None:
 
 def test_status_is_paper_only(client: TestClient) -> None:
     status = client.get("/api/status").json()
-    assert status["milestone"] == "M12.3"
+    assert status["milestone"] == "M13"
     assert status["markets"] == list(dict.fromkeys(item.market for item in CATALOGUE))
     assert status["mode"] == "paper"
     assert status["starting_capital_aud"] == "50.00"

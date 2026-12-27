@@ -20,7 +20,7 @@ export const rules: Record<Account, string> = {
   btc: 'Passive BTC v1', eth: 'Passive ETH v1', cash: 'Cash benchmark v1', learning: 'M9 study v1',
 };
 
-const ledgerPin = 'cb116fdd8d130db6c895111c91faf70969ea1d0aa488238aee66f50af7fe8018';
+export const ledgerPin = 'cb116fdd8d130db6c895111c91faf70969ea1d0aa488238aee66f50af7fe8018';
 const studyPin = '76e2b13ae4ad74a30e33b7471d4242e0685480775514dbedf357b669b9cc8e54';
 
 // Trust only the reviewed local bundle. No browser-imported account or progress records.

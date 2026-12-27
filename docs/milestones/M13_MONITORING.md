@@ -1,13 +1,32 @@
 # M13 tracking and chart requirements
 
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
-This is a future design for a separately authorised paper trial. M10
-replays fixed synthetic records. M11 checks only the private local
-service. Profit lab illustrates [market costs](M12.md),
-[exit choices](M12_1.md), [machine learning](M12_2.md) and
-[model competition](M12_3.md) on synthetic data. M13 has not started.
-An updating display grants no authority to place orders, train a
-model or collect data.
+[M13 engineering](M13.md) is active with synthetic data only.
+**No forward trial has started.** An updating display grants no
+authority to place orders, train a model or collect data.
+
+## What the synthetic tracker can establish
+
+[Open the tracker in Accounts](../USER_GUIDE.md#follow-the-synthetic-tracker).
+Preview the bundled history or follow a separately started local
+publisher through [M11 protected reads](M11.md#m13-tracker-access).
+The requirements below remain the checklist for a future authorised
+trial. A synthetic test can only demonstrate the behaviour it exercises.
+
+| Area | Sprint 1 scope | Still required for a forward trial |
+|---|---|---|
+| Accounts | Show successive points of the reviewed M7 ledger. Compare six separate AUD 50 simulations. | Reconcile each frozen version against original time-stamped market, order, cost and stop evidence. |
+| Continuity | Follow a verified journal independently of the browser. Practise interruptions and sampling changes. | Establish coverage, outage accounting, duplicate handling and restart continuity for the entire trial. |
+| Models | Keep Learning and Profit lab separate. Inspect [market costs](M12.md), [exit choices](M12_1.md), [machine learning](M12_2.md) and [competition](M12_3.md) on synthetic records. | Link each decision, forecast and verified outcome to the same account, model and period. |
+| Progress | Keep all cadence and qualification exercises at zero actual credit. | Verify accepted learning days and subsequent paper evidence for one frozen candidate. Retain all gates and explicit owner control. |
+
+The three M7 windows each contain 44 observations spanning just
+under 24 hours. They cannot provide a rolling day or week of account
+history. The chart spaces observations equally, even as their time
+intervals change. A request becomes visible only after a confirmed
+fill. A stop drill tests the display. An operational tracker still
+needs continuous order and stop records, including pending requests
+and each partial or refused fill.
 
 ## What Chris should see
 
@@ -43,14 +62,18 @@ For a future authorised comparison, identify the frozen primary and
 each approved challenger before the period begins. Use separate
 ledgers on the same timestamped evidence, including the cash and
 passive benchmarks. Compare identical periods and cost assumptions.
-Label stress scenarios separately. Show elapsed coverage and the
-number of completed trades alongside any ranking. A lead based on
-one unsold gain should be easy to identify.
+Label stress scenarios separately. Show the effect of higher costs
+on unchanged decisions separately from the effect of changing the
+decision. Show elapsed coverage and the number of completed trades
+alongside any ranking. A lead based on one unsold gain should be
+easy to identify.
 
 For each model, group forecasts by probability range and compare
 the predicted and observed frequencies of profit. Show the number of
 verified outcomes and how many were missing. Link an alert to its
-reference period and recent errors. If a rule chooses between models,
+reference period and recent errors. Show [how many comparisons](M12_3.md#deterioration-and-recovery)
+had enough verified outcomes for that test. Where none qualify,
+show insufficient evidence. If a rule chooses between models,
 log the rule version, available alternatives, selection reason and
 evidence cutoff before evaluating the result. A later market label or
 fill cannot justify an earlier choice.
