@@ -93,10 +93,11 @@ remains unchanged.
 The [owner protocol](../../CONTRIBUTING.md) reserves material changes
 to provider qualification or risk architecture for explicit approval.
 Chris approved the isolated prototype and tests on 28 December 2026.
-See the [two-day study and results](M13_PROTOTYPE.md). The original
-control still refuses unverified returns. Integration remains unapproved.
+See the [two-day study and results](M13_PROTOTYPE.md). Chris then
+approved [M4 and M6 integration](M13_INTEGRATION.md) for synthetic
+data only. The original control still refuses unverified returns.
 
-The approved investigation has three parts.
+The original prototype approval covered three tasks.
 
 1. Retain the current point-only behaviour as the control and preserve
    existing recordings byte for byte. Separately model a versioned
@@ -116,11 +117,11 @@ The approved investigation has three parts.
    partial fills, higher costs and stops. Keep prior peaks, suspensions
    and terminal stops. Show the result for review only.
 
-Approval covers an isolated offline prototype and tests. It
-leaves the existing reconciler, performance reader, controls, thresholds,
-provider policy and qualification counters unchanged. Integrating
-a new evidence format or changing the risk decision requires a
-separate review. Collection, autonomous learning, a paper service,
+The subsequent integration approval covers only the synthetic risk
+journal and performance check. It leaves point observations, thresholds,
+provider policy and qualification counters unchanged. Full order
+settlement after the opening remains outside the study.
+Collection, autonomous learning, a paper service,
 broker access, live trading and real funds remain prohibited.
 The [forward trial](M13_MONITORING.md) requires separate authority
 and all unchanged qualification gates.

@@ -17,6 +17,7 @@ orders, train a model or access a broker account.
 | Watch the six accounts change | Open [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Choose **Preview** to compare balances, trades and charts without a backend. |
 | Keep a replay running when you close the browser | Use the [local publisher](docs/milestones/M13.md) with **Follow local**. It stops at the end of the example. |
 | Compare the two midnight results | Follow the [Windows exercise](docs/USER_GUIDE.md#compare-the-two-midnight-results). Check which results have enough evidence. |
+| Check two daily results for one continuing account | Run the [synthetic risk and performance check](docs/USER_GUIDE.md#check-the-integrated-midnight-results). Inspect the missing-close example. |
 | Check the qualification requirements | Read the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) and the [tracking and chart plan](docs/milestones/M13_MONITORING.md). |
 
 ### What the midnight tests show
@@ -32,6 +33,12 @@ costs, the estimated account value fell to AUD 49.80807890 for Bitcoin
 (BTC) and rose to AUD 50.07556313 for Ether (ETH). Both accounts still
 hold the asset. Neither sold it, so realised profit is zero.
 These examples cannot establish profitability.
+
+The [integrated check](docs/milestones/M13_INTEGRATION.md) now uses
+the risk engine and the performance engine on the same eight examples.
+A price update at midnight belongs to the new day. It cannot replace
+the previous day's closing balance. Six additional examples show why
+a result can be unavailable.
 
 A future trial requires at least 30 accepted learning days. The candidate
 must then remain fixed for at least 60 further paper trading days and

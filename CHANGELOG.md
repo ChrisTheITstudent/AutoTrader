@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 synthetic midnight integration (unreleased)
+
+- [Verify two daily balances](docs/USER_GUIDE.md#check-the-integrated-midnight-results) through M4 and M6. Record the previous close before a price update with the same timestamp.
+- Check the risk journal and a separate receipt before calculating returns. Keep suspensions, emergency stops and verified earlier closes. Refuse incomplete histories.
+- Preserve the original point-only refusals, historical failure, AUD 50 per independent account and every safety threshold. Zero credit. M13 remains open.
+
 ## M13 isolated midnight evidence prototype (unreleased)
 
 - Adopt the [documentation style guide](docs/DOCUMENTATION.md). Add a task index, separate replay instructions from safety procedures and explain how to read the midnight report.

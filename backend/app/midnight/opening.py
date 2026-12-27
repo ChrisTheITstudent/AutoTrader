@@ -36,17 +36,21 @@ class Opening:
     cancelled: str
 
 
-@lru_cache(maxsize=8)
-def _report(asset: str, partial: bool, stress: bool) -> bytes:
-    """Only immutable bytes are cached. The simulator uses disposable in-memory databases."""
+def opening_window(asset: str, partial: bool) -> Window:
     ticks = tuple(
         Tick(START + ms, ask_qty="0.060" if partial and ms in (2000, 2500) else "1")
         for ms in range(0, 3001, 500)
     )
     order = Probe(START + 1500, asset, "buy", "0.061" if partial else "0.060",
                   "IOC" if partial else "FOK")
+    return Window("opening", ticks, (order,))
+
+
+@lru_cache(maxsize=8)
+def _report(asset: str, partial: bool, stress: bool) -> bytes:
+    """Only immutable bytes are cached. The simulator uses disposable in-memory databases."""
     with localcontext(Context(prec=160)):
-        prepared = prepare(Window("opening", ticks, (order,)))
+        prepared = prepare(opening_window(asset, partial))
         trial = replay_trial(prepared, "probe", STRESS if stress else BASE)
     return encode(trial).encode("ascii")
 

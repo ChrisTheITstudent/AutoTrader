@@ -1,6 +1,7 @@
 """Read-only shadow valuation. The original M4 and M6 results remain authoritative."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
 from typing import Any
@@ -103,7 +104,7 @@ def _events(row: Row, at: int, end: int, plan: Plan, lot: Opening) -> Row:
     return values
 
 
-def _market(data: Row, at: int) -> Market:
+def market_at(data: Row, at: int) -> Market:
     books = {
         sym: dict(**data[name], event_ms=at, received_ms=at, sampled_ms=at,
                   update_id=sequence(at))
@@ -167,7 +168,7 @@ class _Shadow:
         # cannot vary inside that run. Verify the first and final valuations.
         _require(next_boundary_ms(at) >= end, "skipped_midnight")
         for t in dict.fromkeys((at, end - STEP)):
-            self.market = _market(data, t)
+            self.market = market_at(data, t)
             mark = _mark(self.lot, self.plan, self.market, t)
             if t == self.lot.at_ms:
                 _require(mark == self.limits.equity, "opening_mismatch")
@@ -179,11 +180,8 @@ class _Shadow:
             _require(not self.limits.suspended, "daily_suspension")
             _require(not self.limits.blocked, "unverified_mark")
 
-    def close(self, row: Row, midnight: int) -> None:
-        _require(row["kind"] == "closed_before" and row["at"] == midnight
-                 and row["phase"] == 0 and row["received_ms"] == midnight, "barrier_time")
-        _require(row["through"] == {k: sequence(midnight)-1 for k in CHANNELS},
-                 "incomplete_barrier")
+    def close(self, midnight: int) -> None:
+        # The transition reader matched the complete canonical phase-zero record.
         if (self.market is None or self.limits.at_ms != midnight - STEP
                 or self.boundary is not None):
             raise Refused("boundary_order")
@@ -198,8 +196,16 @@ class _Shadow:
         self.boundary = close
 
 
-def _consume(shadow: _Shadow, records: Tape) -> Review:
-    plan, lot = shadow.plan, shadow.lot
+@dataclass(frozen=True, slots=True)
+class Transition:
+    at: int
+    end: int
+    values: Row | None  # None only for a verified phase-zero close.
+    source_sha256: str
+
+
+def transitions(plan: Plan, lot: Opening, records: Tape) -> Iterator[Transition]:
+    """Validate each delivery before either reader can apply its economic effects."""
     header = identity(plan, lot)
     _require(type(records) is tuple and len(records) >= 1, "size")
     _require(type(records[0]) is bytes and records[0] == header, "wrong_run")
@@ -222,7 +228,7 @@ def _consume(shadow: _Shadow, records: Tape) -> Review:
                                       at=at, received_ms=at, phase=0,
                                       through={k: sequence(at)-1 for k in CHANNELS})),
                      "unverified_barrier")
-            shadow.close(row, at)
+            yield Transition(at, at, None, digest(raw))
             barrier = False
         else:
             _require(at < LAST, "extra_record")
@@ -231,13 +237,21 @@ def _consume(shadow: _Shadow, records: Tape) -> Review:
             _require(set(row) == {"kind", "run", "previous", "at", "until", "feeds"}
                      and type(row["at"]) is int and type(row["until"]) is int
                      and all(_exact_schema(feed) for feed in row["feeds"]), "schema")
-            shadow.span(values, at, end)
+            yield Transition(at, end, values, digest(raw))
             cursor += 1
             barrier = end in (FIRST, LAST)
         chain = digest(raw)
         previous = raw
     _require(len(records) <= 32, "size")
     _require(schedule[cursor] == LAST and not barrier, "incomplete")
+
+
+def _consume(shadow: _Shadow, records: Tape) -> Review:
+    for step in transitions(shadow.plan, shadow.lot, records):
+        if step.values is None:
+            shadow.close(step.at)
+        else:
+            shadow.span(step.values, step.at, step.end)
     return shadow.result()
 
 

@@ -348,6 +348,44 @@ in **backend**. Run this command. You do not need a server or access code.
 The study leaves account balances, clocks, limits and settings in
 your application unchanged.
 
+### Check the integrated midnight results
+
+The [integrated exercise](milestones/M13_INTEGRATION.md) checks whether
+the risk engine and the performance report agree. It uses the same
+eight examples as the midnight study. Each account starts with AUD 50
+of simulated money. No server, account code or market feed is required.
+
+1. Complete the first two commands in [setup step 4](#open-a-separate-practice-copy).
+2. Open PowerShell in **backend**.
+3. Run the exercise.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.midnight_integration
+~~~
+
+4. Check that `scope` is `synthetic_midnight_integration`.
+5. Check that `qualification_credit` is `false`.
+6. In the first entry under `cases`, find `performance`.
+7. Compare the results with the table.
+
+| Field | Expected result | Meaning |
+|---|---|---|
+| `complete` | `true` | The account history supports both days. |
+| `closes` | 50.04687459 and 49.80807890 | Day two starts at the verified close of day one. |
+| `net_aud` | -0.19192110 | This is the estimated two-day loss after costs. |
+| `loss_days` | 1 | The estimated balance fell on one day. |
+| `realised_aud` in the case | 0.00000000 | The account still holds the asset. No sale occurred. |
+
+8. Under `refusals`, find `missing_close`.
+9. Check that `performance.complete` is `false`.
+10. Check that `net_aud` is `null`.
+11. If any check fails, stop the exercise.
+12. Keep the original report for review.
+
+The simulator can finish a replay even when a daily balance is unknown.
+Use `performance.complete` to check the result. A completed journal
+alone cannot confirm a profit or loss. Never enter zero for missing data.
+
 ## How I would use this in M13
 
 **You can practise these steps now.** Select **Accounts**, then
