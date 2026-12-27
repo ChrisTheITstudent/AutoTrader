@@ -1,8 +1,67 @@
 # AutoTrader sprint board
 
-**M7 sprint 1 | Started 27 December 2026, Brisbane | Trading strategies and benchmarks**
+**M8 sprint 1 | Started 27 December 2026, Brisbane | Machine learning engine**
 
 ## Sprint goal
+
+Test whether two earlier observations improve forecasts of a
+hypothetical positive outcome after costs. Keep the experiment
+reproducible, check later blocks and exercise recovery without
+deploying a model.
+
+| Work | Owner | State | Evidence to finish |
+|---|---|---|---|
+| M8-01. Define the target | Engineering | Synthetic checks passed | Fix the examples, identities, size, horizon, conversion and costs. Keep hypothetical outcomes separate from accounts. |
+| M8-02. Check availability | Engineering | Synthetic checks passed | Use strictly earlier M5 inputs, mature both cost labels and reject incomplete evidence. Keep simultaneous assets together. |
+| M8-03. Fit a predictor | Engineering | Synthetic checks passed | Reproduce incremental updates from a cold start. Compare with 50%, the training frequency and an earlier frozen model. |
+| M8-04. Test later periods | Engineering | Synthetic checks passed | Check expanding training histories, both feature omissions and a final pair of untouched blocks. Prove future changes leave earlier forecasts intact. |
+| M8-05. Measure error | Engineering | Synthetic checks passed | Check probability error, correct answers, coverage, mean forecast and observed rate under both cost cases. Explain dependence. |
+| M8-06. Check drift and recovery | Engineering | Synthetic checks passed | Detect a reversal with a fixed diagnostic and restore the original reference. Reject changed checkpoints. Never promote or deploy. |
+| M8-07. Verify the record | Engineering | Synthetic checks passed | Rebuild inputs, weights, predictions and scores. Check results independently and detect missing or altered records. |
+| M8-08. Review the milestone | Project manager and Chris | Open | Map checks, failures and limits to [M0](../requirements/M0.md#trading-and-learning). Chris must explicitly approve the reviewed closing revision before merge. |
+
+**Sprint improvement.** Following [M7](#m7-sprint-1-results), change a
+later outcome and compare the complete earlier forecast record.
+Recalculate the written comparisons from the underlying numbers.
+
+**Scope.** Explicitly invoked synthetic offline experiments only.
+Keep AUD 50 simulated capital, all risk limits, provider requirements
+and stop rules, the original evidence and [failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision).
+No new collection, broker access, spending, activation, model-directed
+orders, live trading, real funds, autonomous learning or optimisation.
+The profit preference cannot be a training target.
+
+## M8 sprint 1 results
+
+The [study](M8.md) covers 192 synthetic examples under two cost
+assumptions. The first generator repeated earlier input combinations.
+Its results were discarded. The revised [schedule](M8.md#evidence-and-limits)
+separates all eight blocks. All 74 focused tests passed. The
+[score comparison](M8.md#final-results) shows that the challenger
+beat the frozen reference but lost to the earlier success rate under
+both cost assumptions. Neither model qualifies for activation.
+Engineering owns PR integration. Chris retains the milestone decision.
+
+**Handover.** Before any later comparison, count unique input pairs
+across and within periods. Check class counts alongside accuracy.
+A forecast that always predicts a gain can match the majority class.
+
+## Verified in PR #92
+
+Chris approved [PR #92](https://github.com/ChrisTheITstudent/AutoTrader/pull/92)
+at `7c544962887d50a2f73a33e5d2eb2daa1102dc1c`. Its merge on 27 December
+closed [M7](M7_ACCEPTANCE.md#decision-for-synthetic-offline-strategy-comparisons)
+for synthetic offline strategy comparisons only. The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/92#issuecomment-8115582642)
+matches the reviewed tree to [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/e999490ce69ff3f5bb6bab53c40383bec388991c).
+The [PR](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52020858626)
+and [main](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52078844231)
+checks each passed 1,766 backend and six frontend tests, including
+19 PostgreSQL crash cases, plus Compose recovery. The existing
+Starlette TestClient warning remained. No Windows or historical retest.
+
+### M7 sprint 1 goal
+
+**M7 sprint 1 | Started 27 December 2026, Brisbane | Trading strategies and benchmarks**
 
 Compare two fixed trading rules with holding cash and making a feasible
 passive purchase on the same invented markets. Show what each rule

@@ -1,5 +1,9 @@
 # Changelog
 
+## M8 machine learning engine (unreleased)
+
+- [Assess synthetic forecasts](docs/milestones/M8.md) against fixed comparisons under two cost assumptions. Verify timing, model restoration, input separation and error alerts. No trading integration or autonomous learning.
+
 ## M7 trading strategies and benchmarks (unreleased)
 
 - [Compare two fixed rules with three benchmarks](docs/milestones/M7.md) under baseline and increased costs. Preserve earlier decisions, separate hypothetical trades from posted outcomes and block incomplete comparisons.
