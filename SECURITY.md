@@ -78,6 +78,12 @@ check cannot detect replacement of the file and the application together.
 Use only a trusted checkout. If verification fails, keep the original
 files. Do not replace the expected digest to make the check pass.
 
+The [synthetic order check](docs/milestones/M13_ORDERS.md) binds
+each reply to one order, account and sequence. A late, missing or
+contradictory reply cannot release the original reservation. Do not
+reuse a different account's receipt. Do not clear a stop or edit a
+journal to complete a comparison.
+
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
 secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)

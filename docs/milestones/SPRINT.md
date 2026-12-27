@@ -1,5 +1,47 @@
 # AutoTrader sprint board
 
+**M13 sprint 6 | 28 December 2026, Brisbane | Reconcile orders across midnight**
+
+## Sprint 6 goal
+
+Chris approved [synthetic order reconciliation](M13_ORDERS.md) in M4
+and verification in M6. Start four seconds before Brisbane midnight.
+End two seconds after midnight. Use 500 ms intervals. Process the
+phase 0 close before the first new-day input at the same timestamp.
+Retain the [fixed-position exercise](M13_INTEGRATION.md) and all
+earlier refusal controls unchanged.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-25. Orders | Engineering | Tested locally | Carry purchase reservations and sale holdings through the close. Reconcile confirmed fills, partial fills, cancellations, fees and balances exactly once. |
+| M13-26. Safety | Engineering | Tested locally | Block new exposure when order status is unknown. Check daily suspension, drawdown and emergency stops across midnight and restart. |
+| M13-27. Performance | Engineering | Tested locally | Verify the M4 journal in M6. Withhold unsupported results. A six-second window cannot establish a daily return. |
+| M13-28. Handover | Project manager | Updated | Compare the order histories with the unchanged controls. Record local checks, CI results and remaining limits separately. |
+
+The [trailing comparison](M13_TRAILING.md) found no reason to change
+the rule. The [verification record](../DEVELOPMENT_LOG.md#28-december-2026---m13-orders-across-midnight)
+covers all 32 examples, 448 omissions and 336 abrupt process exits.
+[Resolving a later reply](M13_ORDERS.md#next-decision) remains an
+owner decision. The current exercise cannot release an unknown order.
+
+M13 remains open. Keep AUD 50 per independent account and all safety
+thresholds. No new collection, provider permissions, autonomous
+learning, operational paper trading, broker connection, live trading
+or real funds. The trial has not started. All exercises earn zero credit.
+
+## Integration in PR #114
+
+The [chart review](https://github.com/ChrisTheITstudent/AutoTrader/pull/114#pullrequestreview-6523978174)
+covered the fixed examples. Linux passed 2,251 backend tests and 79
+frontend tests. Local PostgreSQL server binaries were unavailable.
+The existing Starlette warning remains. Chromium checks used emulated
+touch. Windows and physical mobile devices remain unverified.
+
+After two backend timeouts, the [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52177250071)
+passed with 2,252 backend tests, 79 frontend tests and 19 PostgreSQL
+crash cases. See the [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/f11105222879c9e614ab731a4c5c9e088e599f95)
+and the separate [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52181032927).
+
 **M13 sprint 5 | 28 December 2026, Brisbane | Inspect midnight evidence**
 
 ## Sprint 5 goal
@@ -16,7 +58,7 @@ or connect to a service.
 | M13-21. Inspect the accounts | Engineering | Tested locally | Show each account separately. Display all 257 records in sequence. Separate open positions and realised profit. Keep gaps visible. |
 | M13-22. Verify navigation | Engineering | Tested locally | Test keyboard, pointer and emulated touch. Preserve the protected tracker lock and avoid service reads on the chart. |
 | M13-23. Refresh guides | Project manager | Updated | Verify both examples and the revised Profit lab screens. Preserve all limits and the failed historical comparison. |
-| M13-24. Decision on later fills | Chris | Proposed | Review the [separate synthetic order tests](M13_INTEGRATION.md#proposed-order-tests-for-owner-review) before any change to the risk architecture. |
+| M13-24. Decision on later fills | Chris | Approved for sprint 6 | Test [order reconciliation](M13_ORDERS.md) separately with synthetic evidence only. |
 
 The eight complete examples and six withheld cases earn no credit.
 The account remains independent at AUD 50 starting capital. M13 stays
@@ -36,8 +78,9 @@ The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/521
 passed with 2,251 backend tests, 74 frontend tests and 19 PostgreSQL
 crash cases. The change merged at
 [65add5f](https://github.com/ChrisTheITstudent/AutoTrader/commit/65add5fb957a1c2bf2672c9c9f955159d27aeb84).
-See the [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52176921057)
-for the integration result.
+The [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52176921057)
+passed on attempt 3 after two backend timeouts. See the
+[integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/113#issuecomment-8131930749).
 
 **M13 sprint 4 | 28 December 2026, Brisbane | Synthetic midnight integration**
 

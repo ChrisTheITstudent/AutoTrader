@@ -32,3 +32,6 @@
 @media (max-width:650px) {
   .midnight-lab .ml-tools label,.midnight-lab .ml-tools select { width:100% }
 }
+
+.midnight-switch.switcher { width: fit-content; margin: 2px 0 12px }
+.midnight-switch.switcher button { min-height: 32px; font-size: 13px }

@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { midnight, type MidnightCase, type MidnightData } from './midnight';
 import { MidnightChart } from './MidnightChart';
 import './midnight.css';
+
+const Orders = lazy(() => import('./OrderPanel').catch(() => ({
+  default: () => <p role="alert" className="error">The order viewer could not load. Reopen a trusted local copy.</p>,
+})));
 
 const refusals: Record<string, [string, string]> = {
   suspension: ['Daily suspension', 'The account reached its 2% daily loss limit. The review ended before the first close.'],
@@ -111,7 +115,7 @@ export function MidnightLab({data}: {data: MidnightData}) {
   </div>;
 }
 
-export default function MidnightPanel() {
+function FixedPosition() {
   const [data, setData] = useState<MidnightData>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -121,4 +125,19 @@ export default function MidnightPanel() {
   }, []);
   if (failed) return <p role="alert" className="error">The midnight evidence could not be verified. Reopen a trusted local copy.</p>;
   return data ? <MidnightLab data={data}/> : <p role="status">Checking the saved midnight examples…</p>;
+}
+
+export default function MidnightPanel() {
+  const [orders, setOrders] = useState(false);
+  const [opened, setOpened] = useState(false);
+  return <>
+    <div className="switcher midnight-switch" role="group" aria-label="Midnight studies">
+      <button aria-pressed={!orders} onClick={() => setOrders(false)}>Fixed position</button>
+      <button aria-pressed={orders} onClick={() => { setOpened(true); setOrders(true); }}>Orders</button>
+    </div>
+    <div hidden={orders}><FixedPosition/></div>
+    <div hidden={!orders}>
+      {opened && <Suspense fallback={<p role="status">Opening the order examples…</p>}><Orders/></Suspense>}
+    </div>
+  </>;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## M13 order reconciliation (unreleased)
+
+- [Inspect an order](docs/USER_GUIDE.md#follow-an-order-across-midnight) through a Brisbane midnight. Keep reserved cash separate from available cash. Check partial fills and confirmed cancellations.
+- Verify order identity, settlement, fees, stops and restart across 32 independent synthetic examples. Show no return for an unresolved order or a safety hold.
+- [Review trailing exits](docs/milestones/M13_TRAILING.md) on the original eight and 20 paired synthetic paths. Keep the existing rule unchanged.
+- Preserve AUD 50 per account, all controls, the earlier refused histories and zero qualification credit. M13 stays open.
+
 ## M13 midnight dashboard (unreleased)
 
 - Open [Profit lab > Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart) to inspect the verified close before the first price of the next day. Use the keyboard, pointer or touch.

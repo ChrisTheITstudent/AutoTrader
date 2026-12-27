@@ -126,8 +126,8 @@ the prepared Linux environment.
 python -B -m pytest -o addopts='' -q tests/test_midnight*.py tests/test_m13_midnight.py tests/test_backtest_returns.py
 ```
 
-The current format permits no further orders or fills after the
-opening. A proposed extension requires separate owner review. Carry
+The fixed-position format permits no further orders or fills after
+the opening. Chris approved a [separate order exercise](M13_ORDERS.md). Carry
 order identity, remaining quantity and reservations across midnight.
 Test confirmed fills, cancellations, partial fills and unknown outcomes.
 An unknown outcome must block new exposure until reconciliation.
@@ -139,15 +139,16 @@ authorised.
 
 ## Proposed order tests for owner review
 
-**No approval is implied.** The current replay can verify a settled
+Chris subsequently approved the [synthetic tests](M13_ORDERS.md).
+The original fixed-position replay can verify a settled
 purchase and reject a pending or unknown order. It cannot determine
 how a later fill changes cash, fees and exposure across midnight.
 The [owner protocol](../../CONTRIBUTING.md) reserves changes to the
 risk architecture for Chris.
 
-The proposed next step is a separate version of the synthetic event
+The approved extension uses a separate version of the synthetic event
 format and risk replay. Keep the fixed-position version and its
-refusal tests as controls. The extension would cover the following
+refusal tests as controls. The extension covers the following
 scenarios.
 
 | Case | Required result |
