@@ -1762,3 +1762,24 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Keep AUD 50 per account and every gate. Integration needs separate
   review. No collection, learning service, operational paper account,
   live execution or real funds. M13 remains open.
+
+## 28 December 2026 - M13 evidence review and documentation
+
+- [PR #111](milestones/SPRINT.md#prototype-results-in-pr-111) kept
+  the study separate from the application. The local Linux run passed
+  2,195 backend tests. It skipped the PostgreSQL crash test because
+  local server binaries were unavailable. The PR checks ran it
+  successfully. One existing Starlette deprecation warning remains.
+- Additional local checks covered individual updates at 500 ms
+  intervals, restart at every record and deletion of each record in
+  turn. These checks used synthetic data. They establish no external
+  source coverage, physical power loss recovery or profitability.
+- Added [seven writing targets](DOCUMENTATION.md) from Chris's guidance.
+  Apply the strictest target to warnings and operating steps wherever
+  they appear. The percentages describe the intended writing style.
+  Formal ASD-STE100 conformity has not been assessed.
+- Updated the README, security instructions, Windows guide, architecture
+  notes and M13 manuals. Checked the worked values against all eight
+  report entries. The Windows instructions still need an owner-host
+  test. No settings, authorisations or software behaviour changed
+  in this documentation revision.

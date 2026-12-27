@@ -28,6 +28,11 @@ is required.
 
 ## Milestone documentation
 
+Apply the [owner's documentation style guide](docs/DOCUMENTATION.md)
+to new and revised sections. Use the strictest target for safety
+instructions and operating procedures, including those in a user guide.
+Preserve exact technical meaning and historical evidence.
+
 At every milestone, refresh the [user guide](docs/USER_GUIDE.md) and
 affected technical guides against the version being delivered. Explain
 what the owner can do, what remains disabled and how this affects M13.

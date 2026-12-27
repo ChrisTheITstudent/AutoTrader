@@ -12,9 +12,9 @@ share a timestamp. Preserve the original recordings and failed M4 result.
 
 | Work | Owner | State | Acceptance |
 |---|---|---|---|
-| M13-11. Continuity | Engineering | Tested locally | Bind provider decisions, sequences, BTC and ETH depth, AUD conversion, account version and order reconciliation to one run. Refuse gaps, stale or late evidence, contradictions and ambiguous ordering. |
-| M13-12. Recovery | Engineering | Tested locally | Compare restarted and uninterrupted histories across multiple midnights, open positions, partial fills, higher costs, suspensions and stops. Preserve the peak. |
-| M13-13. Returns | Engineering | Tested locally | Withhold affected returns when any required valuation or boundary is unverified. Keep the existing M4 and M6 controls unchanged. |
+| M13-11. Continuity | Engineering | Merged in #111 | Bind provider decisions, sequences, BTC and ETH depth, AUD conversion, account version and order reconciliation to one run. Refuse gaps, stale or late evidence, contradictions and ambiguous ordering. |
+| M13-12. Recovery | Engineering | Merged in #111 | Compare restarted and uninterrupted histories across multiple midnights, open positions, partial fills, higher costs, suspensions and stops. Preserve the peak. |
+| M13-13. Returns | Engineering | Merged in #111 | Withhold affected returns when any required valuation or boundary is unverified. Keep the existing M4 and M6 controls unchanged. |
 | M13-14. Handover | Project manager | Updated | Check the [prototype guide](M13_PROTOTYPE.md) against `python -B -m scripts.midnight_demo` in the prepared backend. Distinguish illustrative results from qualification. |
 | M13-15. Integration | Chris | Unapproved | Review the study separately before any change to provider qualification, risk decisions or the performance reader. |
 
@@ -22,6 +22,31 @@ M13 remains open. The forward trial has not started. Keep AUD 50 per
 independent account and all safety limits. All synthetic results earn
 zero days and trades. No new collection, autonomous learning, paper
 service, broker connection, live trading or real funds.
+
+## Prototype results in PR #111
+
+The [reviewed change](https://github.com/ChrisTheITstudent/AutoTrader/pull/111#pullrequestreview-6523713961)
+merged at [e20105b](https://github.com/ChrisTheITstudent/AutoTrader/commit/e20105bc5b3768d2f77777285c8ed0433488fcd2).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52170349015)
+passed with 2,196 backend tests, 74 frontend tests and 19 PostgreSQL
+crash cases. See the [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52171189460)
+for the integration result.
+
+- Eight matched controls withheld returns. The separate prototype
+  calculated two daily changes for each of eight open positions.
+  No position closed. Realised profit and qualification credit are zero.
+- In a separate local check, engineering replayed 5,529,504 individual
+  updates across 16 paths. All 32 midnight values, peak values and
+  total changes agreed with the prototype.
+- In 40 synthetic scenarios, all 440 interrupted writes recovered
+  the reference result. All 440 single-record deletions caused the
+  reader to withhold performance. A later damaged record must never
+  conceal an earlier suspension or stop.
+
+Use the [writing targets](../DOCUMENTATION.md) for new guidance.
+In the next review, distinguish an unknown order from a confirmed
+cancellation. Keep each prior refusal as a control. See the
+[limits and next decision](M13_PROTOTYPE.md#limits-and-next-decision).
 
 ## Verified in PR #110
 

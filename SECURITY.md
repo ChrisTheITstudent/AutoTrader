@@ -2,15 +2,74 @@
 
 ## Current local practice profile
 
-[Local diagnostics](docs/milestones/M11.md) require a one-hour, randomly generated code sent only in the Authorization header. Use a private terminal and a trusted browser on the same machine. Lock or leave the page to clear its copy. Stop the backend to invalidate the code for everyone. Restart it if the code is exposed. Never share terminal output, browser network captures, clipboard contents or a screenshot containing a code. Do not place it in a URL, configuration, shell history or test record.
+Use only the offline practice profile. Each independent account starts
+with AUD 50 of simulated capital. Keep all safety limits in effect.
 
-The optional [M13 synthetic tracker](docs/milestones/M13.md) uses the same local read guard. Its publisher is a separate explicit command. No HTTP route can start it or advance a checkpoint. Protect the practice checkout, including `tracker-m13.db`, its journal files and the pinned ledger. Refuse linked files. Do not assume a local digest can authenticate a wholesale rollback or defend against a privileged writer. Lock the tracker before leaving the computer. Never enter a code into a remote page.
+**Warning.** Exposure of an access code can permit unauthorised reads.
 
-Only the database liveness probe is public on the local API. Keep the dashboard and API on loopback. The synthetic examples and saved layouts are accessible to the local browser. This single-reader setup has no user identity, remote authentication or TLS. Do not expose development servers. Docker administrators control the container code and volume. Use a separate practice checkout and database. Never commit credentials, private archives, database files or market/account data. Report issues privately to the owner.
+- Keep market data collection and autonomous learning off.
+- Do not start operational paper trading or live trading.
+- Do not place orders or connect a broker account.
+- Do not use real funds.
+- Do not enable remote access or continuous optimisation.
 
-The [audit chain](docs/milestones/M11.md#audit-evidence) detects inconsistent records and checks continuity within a running engine. Restore verification also requires an independent checkpoint. Protect it separately. The local drill cannot establish the authenticity of replacement files if every trusted reference has also been replaced. Never re-seal historical rows or clear an emergency stop to recover availability. If verification fails, retain all records and stop the affected service.
+### Protect local access
 
-Only paper mode and AUD 50 simulated capital are permitted in this profile. No collectors, orders, broker permissions, real funds, autonomous learning, ongoing optimisation or remote access. Future operational access requires a separate review of identity, transport, least privilege, durable audit checkpoints, backup recovery, secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md) grants no permissions.
+1. Use a separate practice checkout and database.
+2. Bind the dashboard and API to the loopback interface.
+3. Start [local diagnostics](docs/milestones/M11.md) in a private terminal.
+4. Use a trusted browser on the same computer.
+5. Enter the temporary code only on the local access screen.
+6. Lock the tracker or the **Local system** page before you leave the computer.
+
+The code is valid for up to one hour. The browser sends it in the
+`Authorization` header. Locking or leaving the page removes the
+page's copy. Only the database health check permits a local request
+without the code. The browser can display the bundled examples and
+saved layouts without a code. The application has no individual user identity,
+remote authentication or TLS. Docker administrators control the
+container code and volume.
+
+Do not put a code in a URL, configuration file, shell history or
+test record. Do not share terminal output, network captures,
+clipboard contents or screenshots that contain a code. Keep credentials,
+private archives, databases, market data and account data out of Git.
+
+### If someone can see the access code
+
+1. Stop the backend immediately. This invalidates the code for all readers.
+2. Report the incident privately to the owner.
+3. Remove the cause of the exposure.
+4. Restart the backend in a private terminal.
+5. Use the new code on the local computer only.
+
+### If evidence verification fails
+
+**Warning.** A replacement database can hide a loss or a previous stop.
+
+1. Stop the affected service.
+2. Preserve the database and all associated journal files.
+3. Keep the original ledger and the independent checkpoint.
+4. Report the failure privately to the owner.
+5. Do not change the historical records or their verification data.
+6. Do not clear an emergency stop.
+
+The [audit chain](docs/milestones/M11.md#audit-evidence) detects
+inconsistencies during a run. Keep the restore checkpoint separately.
+If someone replaces all trusted references, the local check cannot
+establish the origin of the replacement files.
+
+The [M13 tracker](docs/milestones/M13.md) uses the same local access
+check. Only the separate publisher can advance a checkpoint. Keep
+`tracker-m13.db`, its journal files and the reviewed ledger secure.
+Do not use linked files. A digest inside the database cannot prove
+that someone did not restore an older copy. The [midnight study](docs/milestones/M13_PROTOTYPE.md)
+uses only temporary synthetic data. It cannot certify a restored account.
+
+Future operational access requires a separate review of identity,
+transport, least privilege, durable audit checkpoints, backup recovery,
+secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)
+grants no permissions.
 
 The [M12 comparison](docs/milestones/M12.md) uses a fixed synthetic file in the reviewed frontend. It has no import facility, service credentials or account access. The backend check reads only the bundled file and reconstructs it from the synthetic source. Keep the project copy trusted. A digest detects a mismatched example within the reviewed build. It cannot authenticate a full replacement. Never disable the check, substitute private archives or connect these examples to a trading route.
 

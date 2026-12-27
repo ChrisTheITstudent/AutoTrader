@@ -1,158 +1,375 @@
 # AutoTrader AI
 
-**M13 engineering is in progress. No forward trial has started.** Try [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker) to follow six independent AUD 50 examples, inspect trades and compare charts. The optional [local publisher and qualification rehearsal](docs/milestones/M13.md) use synthetic data and earn zero credit.
+AutoTrader AI is a private research project for personal use. It uses
+invented market data to test trading rules, compare models and check
+account recovery. Each simulated account starts with **AUD 50**.
 
-The [Brisbane midnight exercise](docs/milestones/M13_BOUNDARY.md) checks whether a continuing account preserves decisions after interruption. All 16 synthetic cases withheld unsupported returns. No trial or promotion is authorised.
+**Milestone 13 (M13) is open.** The trial with real-time prices and
+simulated money has not started. No account has earned learning days,
+paper trading days or qualifying trades. The dashboard cannot place
+orders, train a model or access a broker account.
 
-The separate [M13 midnight prototype](docs/milestones/M13_PROTOTYPE.md) demonstrates two-day valuation under complete invented evidence. Compare [the results on Windows](docs/USER_GUIDE.md#compare-the-two-midnight-results). Each position remains open. Realised profit and qualification credit stay at zero.
+## Start here
 
-Private, personal-use research platform. The [M3 acceptance review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) covers offline simulation only. The [M4 risk engine](docs/milestones/M4.md#try-the-offline-example) has been verified with synthetic inputs. The [M4 decision](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) preserves the failed historical comparison. The practice dashboard starts with AUD 50 of simulated capital. It can display offline reports. Simulated fills are tested separately. The dashboard cannot trade, train a model or access a broker account. Keep development services on this computer.
+| What you want to do | Where to go |
+|---|---|
+| Open the dashboard for the first time | Follow the [Windows practice guide](docs/USER_GUIDE.md). It includes screenshots and shutdown instructions. |
+| Watch the six accounts change | Open [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Choose **Preview** to compare balances, trades and charts without a backend. |
+| Keep a replay running when you close the browser | Use the [local publisher](docs/milestones/M13.md) with **Follow local**. It stops at the end of the example. |
+| Compare the two midnight results | Follow the [Windows exercise](docs/USER_GUIDE.md#compare-the-two-midnight-results). Check which results have enough evidence. |
+| Check the qualification requirements | Read the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) and the [tracking and chart plan](docs/milestones/M13_MONITORING.md). |
 
-The [M5 acceptance review](docs/milestones/M5_ACCEPTANCE.md) covers synthetic offline observations only. The [M5 offline example](docs/milestones/M5.md#worked-example) shows how 14 calculations can reuse the same few trades and order books. It uses synthetic data and cannot place orders.
-The [sampling comparison](docs/milestones/M5.md#sampling-and-recovery) shows when each calculation recovers from a synthetic outage and how many trades it misses at different sampling intervals.
+### What the midnight tests show
 
-The [M6 acceptance review](docs/milestones/M6_ACCEPTANCE.md) limits the decision to synthetic offline simulation. The [M6 backtest](docs/milestones/M6.md) compares fixed synthetic requests with holding cash and a simulated BTC purchase. It shows how fees and execution delays change the result and when the evidence is insufficient.
+The [Brisbane midnight exercise](docs/milestones/M13_BOUNDARY.md) checks
+whether a continuing account keeps its decisions after an interruption.
+In all 16 cases, the original simulator withheld the return. The available
+observations could not establish the account value at the start of the new day.
 
-The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean reversion against cash and passive BTC and ETH holdings. Both rules lost more than they gained on the test trades. The [M7 acceptance review](docs/milestones/M7_ACCEPTANCE.md) covers synthetic comparisons only. Neither rule qualifies for activation.
+The separate [midnight prototype](docs/milestones/M13_PROTOTYPE.md)
+has a complete record of invented events. After two days at baseline
+costs, the estimated account value fell to AUD 49.80807890 for Bitcoin
+(BTC) and rose to AUD 50.07556313 for Ether (ETH). Both accounts still
+hold the asset. Neither sold it, so realised profit is zero.
+These examples cannot establish profitability.
 
-The [M8 machine learning study](docs/milestones/M8.md) tests forecasts on invented prices and checks how they respond when a pattern reverses. The simpler success-rate forecast had lower error than the challenger. The [M8 acceptance review](docs/milestones/M8_ACCEPTANCE.md) covers offline synthetic experiments only. The study cannot place orders or deploy a model.
+A future trial requires at least 30 accepted learning days. The candidate
+must then remain fixed for at least 60 further paper trading days and
+500 legitimate simulated trades. All other [qualification requirements](docs/requirements/M0.md#simulation-accounts-and-qualification)
+still apply. No trial or model promotion is authorised.
 
-The [M9 offline comparison](docs/milestones/M9.md) tested six alternatives on fresh synthetic inputs. None beat the earlier success rate. A favourable hypothetical result turned negative when the same choices faced higher costs and longer delays. The [M9 acceptance review](docs/milestones/M9_ACCEPTANCE.md) covers synthetic offline optimisation only. No model was promoted. [Qualification periods](docs/requirements/M0.md#simulation-accounts-and-qualification) remain separate from offline research.
+## Safety limits
 
-The [customisable simulation dashboard](docs/milestones/M10.md) shows six synchronised synthetic accounts and a separate Learning tab. Try the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) to see why time alone cannot qualify a candidate. No clocks have started. The current scope permits synthetic data only. Leave all collectors off. Older provider procedures below are historical reference only.
+- Use only synthetic data.
+- Keep each account separate.
+- Keep all safety limits in effect.
+- Keep all market data collectors off.
+- Do not start autonomous learning or an operational paper trading service.
+- Do not place orders or connect a broker account.
+- Do not enable live trading or use real funds.
+- Keep the dashboard and the API on this computer.
+- Keep earlier databases and evidence intact.
 
-The [M10 acceptance review](docs/milestones/M10_ACCEPTANCE.md) records what was tested, what remains unverified and the limits of synthetic results.
+## Windows quick start
 
-[M11 local reliability and security](docs/milestones/M11.md) adds temporary access codes for Local system, checked audit records, a recovery rehearsal and automatic handling of interrupted checks. The [M13 tracking and chart plan](docs/milestones/M13_MONITORING.md) describes the remaining requirements for a future trial. No trial has started.
+**Warning.** An old checkout can contain private records or collector
+settings. Use a new copy of the repository. Keep all collectors off.
+If a command fails, stop the procedure. See the [Windows instructions](docs/USER_GUIDE.md#open-a-separate-practice-copy).
 
-The [M11 acceptance review](docs/milestones/M11_ACCEPTANCE.md) explains the scope of each local check and the remaining production limits.
+| Component | Required software |
+|---|---|
+| Dashboard | Node.js 22 LTS, version 22.12 or later in that series |
+| Native backend and Python exercises | Python 3.12 or 3.13 |
+| Git checkout | Git |
 
-[M12 multi-market comparison](docs/milestones/M12.md) adds **Profit lab > Compare markets**. Explore synthetic costs for crypto, US and ASX shares, an ETF, foreign exchange and a commodity. Each row compares one quantity against the same AUD 50. Nothing is spent. [Try the walkthrough](docs/USER_GUIDE.md#compare-markets) without starting a backend.
+### Prepare the native backend
 
-The [M12 acceptance review](docs/milestones/M12_ACCEPTANCE.md) explains the 49 comparison rows and the limits of the evidence.
+Skip this section for **Preview** and **Profit lab**. The **Local system**
+and **Follow local** views require a backend. The Python exercises require
+the prepared environment only.
 
-[M12.1 intelligent exit management](docs/milestones/M12_1.md) compares eight exit policies on the same synthetic purchases. In **Profit lab > Exit lab**, [inspect why a rule sold](docs/USER_GUIDE.md#compare-exits), compare the earlier estimate with the fill and explore a missed limit. No rule or model is active. Simulated AUD 50 and all controls remain unchanged.
+**Warning.** The service displays a private access code.
+Do not put the code in a message, file, web address or screenshot.
 
-The [M12.1 acceptance review](docs/milestones/M12_1_ACCEPTANCE.md) shows how a missed sale and a single rising path can change the conclusion.
+1. Open a private PowerShell window in the repository root.
+2. Make sure that recording, redirection and screen sharing are off.
+3. If you have only Python 3.13, use `py -3.13` in the second command.
+4. Run each command in sequence.
 
-[M12.2 machine learning and profitability](docs/milestones/M12_2.md) compares 16 synthetic accounts. Choose **Profit lab > ML lab** to [inspect forecasts and outcomes](docs/USER_GUIDE.md#compare-machine-learning-accounts), examine costly mistakes and compare changing market conditions. Each episode starts at AUD 50. No model is deployed. The simple reference had the smallest forecast errors.
+   ```powershell
+   cd backend
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock
+   ```
 
-The [M12.2 acceptance review](docs/milestones/M12_2_ACCEPTANCE.md) records the two XGBoost comparisons, software excluded by dependency checks and why the positive dashboard mean did not establish profitability.
+5. For **Local system** or **Follow local**, start the local service.
 
-[M12.3 continuous model evaluation](docs/milestones/M12_3.md) compares nine independent accounts in a finite synthetic replay. In **Profit lab > Competition**, [follow a selector](docs/USER_GUIDE.md#compare-competing-models) as it picks a frozen rule or stays in cash. Inspect versioned decisions, open positions, losses and forecast deterioration. No qualifications, automatic training or activation.
+   ```powershell
+   .\.venv\Scripts\python.exe -m app.local
+   ```
 
-The [M12.3 review](docs/milestones/M12_3_ACCEPTANCE.md) separates realised sales from open positions. See why the adaptive choice lost and why Consensus did not qualify.
+The launcher uses a separate SQLite practice database. The code is valid
+for up to one hour. Leave this window open while you use the service.
+If you expose the code, [stop the service and report the incident](SECURITY.md#if-someone-can-see-the-access-code).
 
-**First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
+### Open the dashboard
 
-## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
+1. Open a separate PowerShell window in the repository root.
+2. Run each command.
 
-Start from a new checkout. Use a private backend terminal without recording or redirection. Only Local system requires these backend steps.
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
 
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m app.local
-```
+3. If the address is in use, stop. Do not stop an unknown process.
+4. Open http://127.0.0.1:5173 on this computer.
+5. Check that the dashboard shows **Live trading off**.
+6. If this message is missing, stop the practice session.
+7. For a service check, [unlock Local system](docs/USER_GUIDE.md#check-the-local-services) with the temporary code.
+8. For **Follow local**, use the [publisher instructions](docs/USER_GUIDE.md#follow-a-separate-local-replay).
 
-Keep the one-hour access code private. The launcher uses a new practice database. Leave previous databases and evidence untouched.
+The bundled account examples and **Profit lab** need no access code.
+The API requires authentication except for its minimal health check.
+It has no interactive documentation page.
 
-If only Python 3.13 is installed, substitute `py -3.13`. Use a second terminal at root:
+### Stop the practice session
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open http://127.0.0.1:5173. [Unlock Local system](docs/USER_GUIDE.md#check-the-local-services) with the temporary code. Accounts and Profit lab need no code. The API exposes only a minimal health check without authentication. No interactive API docs are served. SQLite is a local practice fallback.
+1. Lock any protected view.
+2. Press **Ctrl+C** in each window that runs a practice process.
+3. Keep the practice files and journals.
 
 ## PostgreSQL via Docker Compose (alternative)
 
-Use a fresh checkout and a separate disposable Compose project. Copy `.env.example` to `.env` and replace the database password with a random URL-safe value. Never commit it. Keep every collector off. Run `docker compose up --build -d` and open the same local dashboard address. See [private Compose access](docs/milestones/M11.md#compose-and-verification) for the temporary diagnostics code. Stop with `docker compose down`. Keep all evidence volumes. The M11 store has a distinct volume name. The database has no published port. The dashboard and API are bound to loopback on the host.
+Use this alternative for a separate local PostgreSQL practice environment.
+Use the native backend for **Follow local**.
+
+**Warning.** The `.env` file contains a database password. Do not commit it.
+Do not remove evidence volumes. If a command fails, stop this procedure.
+
+1. Use a new checkout and a separate disposable Compose project.
+2. Copy `.env.example` to `.env`.
+3. Replace the database password with a random URL-safe value.
+4. Make sure that all collectors are off.
+5. Run `docker compose up --build -d`.
+6. Open http://127.0.0.1:5173 on this computer.
+7. For the diagnostics code, follow the [private Compose instructions](docs/milestones/M11.md#compose-and-verification).
+8. To stop the services, run `docker compose down`.
+
+The M11 store uses a separate volume. The database has no published port.
+The dashboard and API use local loopback addresses.
+
+## Earlier studies and results
+
+All research approvals below apply only to the stated offline work.
+The dashboard displays saved reports. Separate tests check simulated fills.
+
+| Milestone | What the evidence shows |
+|---|---|
+| [M3 simulator review](docs/milestones/M3_ACCEPTANCE.md#m3-decision-for-the-offline-simulator) | The approval covers offline simulation only. |
+| [M4 risk engine](docs/milestones/M4.md#try-the-offline-example) | The engine passed synthetic checks. **The historical comparison failed.** The [M4 decision](docs/milestones/M4_ACCEPTANCE.md#m4-decision-for-the-offline-simulator) preserves that result. |
+| [M5 observations](docs/milestones/M5.md#worked-example) | Fourteen calculations can reuse the same few trades and order books. The [sampling comparison](docs/milestones/M5.md#sampling-and-recovery) shows recovery times and missed trades after an outage. The [M5 review](docs/milestones/M5_ACCEPTANCE.md) covers synthetic observations only. |
+| [M6 backtest](docs/milestones/M6.md) | Compare fixed requests with cash and a simulated BTC purchase. Fees and delays can change results. The [M6 review](docs/milestones/M6_ACCEPTANCE.md) identifies limits on the evidence. |
+| [M7 strategies](docs/milestones/M7.md) | Momentum and mean reversion both lost money on the test trades. Compare them with cash and passive BTC and ETH holdings. The [M7 review](docs/milestones/M7_ACCEPTANCE.md) approves neither rule for activation. |
+| [M8 machine learning](docs/milestones/M8.md) | The simple success-rate forecast had a smaller error than the challenger. The study tests what happens when a price pattern reverses. The [M8 review](docs/milestones/M8_ACCEPTANCE.md) covers experiments only. |
+| [M9 optimisation](docs/milestones/M9.md) | None of six alternatives beat the earlier success rate. Higher costs and longer delays turned a hypothetical gain into a loss. The [M9 review](docs/milestones/M9_ACCEPTANCE.md) promoted no model. |
+| [M10 dashboard](docs/milestones/M10.md) | Six accounts share the same observation times. **Learning** is a separate study. The [M10 review](docs/milestones/M10_ACCEPTANCE.md) identifies what remains unverified. |
+| [M11 reliability and security](docs/milestones/M11.md) | Local checks use temporary codes and verified audit records. The [M11 review](docs/milestones/M11_ACCEPTANCE.md) covers restart tests, automatic handling of interrupted checks and remaining production limits. |
+
+### Explore Profit lab
+
+| Dashboard view | What to compare | Evidence limits |
+|---|---|---|
+| [Compare markets](docs/USER_GUIDE.md#compare-markets) | [M12](docs/milestones/M12.md) compares costs for crypto, US and ASX shares, an ETF, foreign exchange and a commodity. Each row uses one quantity and the same AUD 50. | The [M12 review](docs/milestones/M12_ACCEPTANCE.md) explains the 49 rows. No funds move. |
+| [Exit lab](docs/USER_GUIDE.md#compare-exits) | [M12.1](docs/milestones/M12_1.md) compares eight policies on the same purchases. Inspect each sale, its earlier estimate and a missed limit. | The [exit review](docs/milestones/M12_1_ACCEPTANCE.md) shows the effect of a missed sale and a single rising price path. No rule or model is active. |
+| [ML lab](docs/USER_GUIDE.md#compare-machine-learning-accounts) | [M12.2](docs/milestones/M12_2.md) compares predictions and outcomes across 16 accounts under changing conditions. Each episode starts at AUD 50. The simple reference had the smallest forecast errors. | The [machine learning review](docs/milestones/M12_2_ACCEPTANCE.md) explains two XGBoost comparisons, excluded dependencies and why a positive average did not establish profitability. |
+| [Competition](docs/USER_GUIDE.md#compare-competing-models) | [M12.3](docs/milestones/M12_3.md) compares nine accounts in a finite replay. Follow the rule version or cash choice, open positions, losses and changes in forecast error. | The [competition review](docs/milestones/M12_3_ACCEPTANCE.md) separates realised sales from open positions. The adaptive choice lost money. Consensus did not qualify. |
 
 ## Historical market data reference
 
-The remaining provider instructions describe earlier tests. **Do not run collection commands during synthetic-only work.** Practice launchers reject enabled collectors. Earlier environment flags, public endpoints and observer commands below are historical context only. No account keys, market collection or remote access are authorised.
+**Do not run the collection commands in this section.** Keep all
+collection switches off. Do not use account keys or remote access.
+The current practice launchers reject enabled collectors.
+
+The following settings, commands and endpoints document earlier M2
+and M3 checks. They remain here to explain older evidence.
 
 ### Market data in M2
 
-The default is offline and paper-only. For read-only public market data, set the following before launching the backend in PowerShell:
+The default configuration was offline and used paper mode. The earlier
+PowerShell test used this setting before backend startup.
 
 ```powershell
 $env:AUTOTRADER_MARKET_DATA_ENABLED = "true"
 ```
 
-For Compose, set `AUTOTRADER_MARKET_DATA_ENABLED=true` in the local `.env` file, then recreate the containers with `docker compose up --build -d`. No exchange API key, account, deposit or trading permission is needed. Availability of the public provider is network- and region-dependent; leave disabled if unavailable rather than bypassing restrictions. The dashboard shows BTCUSDT and ETHUSDT prices in USDT, live freshness status and completed one-minute candles. This is not a trading signal. The local API is `GET /api/market-data/status` and `GET /api/market-data/candles?symbol=BTCUSDT&limit=100`. Disable the feed by removing the flag or setting it false and restarting.
+The Compose equivalent used `AUTOTRADER_MARKET_DATA_ENABLED=true` in
+the local `.env` file and `docker compose up --build -d` to recreate
+the containers. The feed needed no exchange API key, account, deposit
+or trading permission. Availability depended on the network and region.
+Do not bypass provider restrictions.
+
+The dashboard showed BTCUSDT and ETHUSDT prices in USDT, data age and
+completed one-minute candles. No trading signal came from these displays.
+The earlier API included two read-only endpoints.
+
+- `GET /api/market-data/status`
+- `GET /api/market-data/candles?symbol=BTCUSDT&limit=100`
+
+Removing the flag or setting it to false disabled the feed after a restart.
 
 ### Optional higher-resolution data
 
-With the primary collector enabled, additionally set `$env:AUTOTRADER_MICRO_DATA_ENABLED = "true"` in the backend PowerShell session, or set `AUTOTRADER_MICRO_DATA_ENABLED=true` in the local Compose `.env` and recreate services. This enables aggregate trades and sampled best bid/ask only. No live execution or exchange account is involved. Set all collection switches false for fully offline operation. Read-only endpoints:
+With the primary collector enabled, the earlier backend used
+`$env:AUTOTRADER_MICRO_DATA_ENABLED = "true"` in PowerShell.
+The Compose equivalent used `AUTOTRADER_MICRO_DATA_ENABLED=true` in
+`.env` and recreated the services. This option added aggregate trades
+and samples of the best bid and ask. It used no exchange account and
+had no live execution capability.
 
 - `GET /api/market-data/micro/status`
 - `GET /api/market-data/micro/trades?symbol=BTCUSDT&limit=100`
 - `GET /api/market-data/micro/quotes?symbol=BTCUSDT&limit=100`
 
-The new higher-resolution cache automatically removes aged/excess rows (default retention target 24 hours, 100,000 rows per symbol per data type, periodic cleanup). Change `AUTOTRADER_MICRO_RETENTION_HOURS` and `AUTOTRADER_MICRO_ROW_CAP` within documented bounds if needed. It is not a permanent archive. Candles and audit events are untouched. No cleanup occurs when collection is disabled. Do not interpret fresh local receipt of book updates as verified exchange-time freshness.
+The cache periodically removed old and excess rows. The default targets
+were 24 hours and 100,000 rows per symbol and data type. The settings
+were `AUTOTRADER_MICRO_RETENTION_HOURS` and `AUTOTRADER_MICRO_ROW_CAP`.
+This temporary cache left candles and audit events intact. Cleanup stops
+when collection is off. A recent local receipt cannot verify the age
+of a book update at the exchange.
 
 ### Optional depth and AUD reference
 
-With primary collection enabled, optionally set `AUTOTRADER_DEPTH_DATA_ENABLED=true` and/or `AUTOTRADER_AUD_REFERENCE_ENABLED=true` (PowerShell: `$env:AUTOTRADER_DEPTH_DATA_ENABLED = "true"`, `$env:AUTOTRADER_AUD_REFERENCE_ENABLED = "true"`; Compose: local `.env`). Defaults false. Depth is the known region of a sequence-validated snapshot, not the full exchange book; sample top 20 every approximately five seconds. Retention targets `AUTOTRADER_DEPTH_RETENTION_HOURS` (default 24) and `AUTOTRADER_DEPTH_ROW_CAP` (10,000). The AUD reference uses Kraken public USDT/AUD recent trade data, an indicative cross-venue approximation for BTCUSDT/ETHUSDT only, suppressed when either input is stale. No account or trade access.
+The primary collector supported the following optional settings.
+All default to off. The earlier quote tests required database migrations
+through Alembic revision `0008`.
 
-Run Alembic through 0008 before starting the updated service. With AUD and market data enabled, set `AUTOTRADER_AUD_QUOTE_ENABLED=true` to opt into Kraken public USDT/AUD bid and ask sampling. The default is off. The dashboard prefers a recent trade, labels any midpoint fallback and suppresses conflicting inputs. Use `selected_source`, `basis`, `selected_aud_per_usdt` and `selected_event_ms` together. The original `rate` holds only the Kraken trade. Check `trade_fresh` before using it. The [archive guide](docs/milestones/M2_REPLAY.md) documents strict coverage checks and manual repair.
+| Historical setting | Purpose and limits |
+|---|---|
+| `AUTOTRADER_DEPTH_DATA_ENABLED=true` | Sample the top 20 levels of the known, sequence-checked order book about every five seconds. The full exchange book was unavailable. The default targets were 24 hours for `AUTOTRADER_DEPTH_RETENTION_HOURS` and 10,000 rows for `AUTOTRADER_DEPTH_ROW_CAP`. |
+| `AUTOTRADER_AUD_REFERENCE_ENABLED=true` | Estimate AUD values for BTCUSDT and ETHUSDT from recent public Kraken USDT/AUD trades. A stale input suppressed the estimate. |
+| `AUTOTRADER_AUD_QUOTE_ENABLED=true` | With market data and the AUD reference enabled, sample Kraken bids and asks. The dashboard preferred a recent trade, identified a midpoint fallback and suppressed conflicting inputs. |
+| `AUTOTRADER_AUD_BOOK_ENABLED=true` | With Kraken quotes enabled, add public Independent Reserve USDT/AUD book snapshots. See [quote selection](docs/milestones/M2.md#independent-quote-coverage). |
+| `AUTOTRADER_AUD_STREAM_ENABLED=true` | With market data and the AUD reference enabled, show receipt age for Kraken trade updates and the median lead over REST for trades seen on both connections. Kraken counted as one venue. An active connection alone could not establish freshness. |
+| `AUTOTRADER_AUD_VENUES_ENABLED=true` | With market data and the AUD reference enabled, compare public trades from Independent Reserve, BTC Markets, CoinJar and OKX. Midpoint corroboration also required quotes. A single unconfirmed backup could not supply a conversion. See [selection rules](docs/milestones/M2.md#independent-aud-trades). |
 
-With Kraken quotes enabled, set `AUTOTRADER_AUD_BOOK_ENABLED=true` to add public Independent Reserve USDT/AUD book snapshots. The default is off. Check `quote_source` and `quote_usable` for coverage across both venues. See [quote selection](docs/milestones/M2.md#independent-quote-coverage).
+The first two settings also appeared as
+`$env:AUTOTRADER_DEPTH_DATA_ENABLED = "true"` and
+`$env:AUTOTRADER_AUD_REFERENCE_ENABLED = "true"` in PowerShell.
+Compose used the local `.env` file. The checks had no account or trade access.
 
-Set `AUTOTRADER_AUD_STREAM_ENABLED=true` alongside market data and AUD reference collection for public Kraken USDT/AUD trade updates. The dashboard shows receipt age and the median lead over REST for trades detected by both connections. Kraken counts as one venue. An active socket alone gives no freshness credit.
+For earlier reports, read `selected_source`, `basis`,
+`selected_aud_per_usdt` and `selected_event_ms` together.
+The original `rate` field contains only the Kraken trade.
+Check `trade_fresh` before you interpret this field.
+Use `quote_source` and `quote_usable` to check coverage across venues.
+The [archive guide](docs/milestones/M2_REPLAY.md) describes coverage
+checks and manual repair.
 
-For additional public USDT/AUD trades, enable `AUTOTRADER_AUD_VENUES_ENABLED=true` alongside market data and AUD reference collection. Enable quote sampling too for midpoint corroboration. Independent Reserve, BTC Markets, CoinJar and OKX are optional and off by default. A single unconfirmed backup cannot supply a conversion. See [selection rules](docs/milestones/M2.md#independent-aud-trades).
+The earlier read-only endpoints were as follows.
 
-Read-only endpoints:
 - `GET /api/market-data/depth/status`
 - `GET /api/market-data/depth/history?symbol=BTCUSDT&limit=20`
 - `GET /api/market-data/coverage?symbol=BTCUSDT&minutes=240`
 - `GET /api/market-data/aud/status`
-- `GET /api/market-data/aud/history?limit=20` defaults to Kraken. Optional `source` values are `kraken_spot`, `independent_reserve`, `btc_markets`, `coinjar` and `okx_spot`. Backup rows preserve `native_id` as text.
+- `GET /api/market-data/aud/history?limit=20`
+
+AUD history defaulted to Kraken. The optional `source` values were
+`kraken_spot`, `independent_reserve`, `btc_markets`, `coinjar` and
+`okx_spot`. Backup rows kept `native_id` as text.
 
 ### Independent price reference and failover
 
-Optional `AUTOTRADER_REDUNDANT_REFERENCE_ENABLED=true` (requires primary and microstructure collectors enabled). This polls public Kraken Spot BTC/USDT (native XBTUSDT) and ETH/USDT every five seconds, validates equivalent instrument metadata and preserves venue-specific trade provenance. Both venues must be fresh and agree within the configurable `AUTOTRADER_REFERENCE_MAX_DEVIATION_BPS` (10-100, default 100 basis points) with timestamps no more than 15 seconds apart before backup is qualified. A fallback expires after 120 seconds from the last qualifying observation, rejects drift from the last agreed primary price, and requires five seconds of primary recovery before switching back. A disagreement suppresses the selected reference. The same flag also enables independent OKX Spot public aggregate-trade WebSocket streams for BTC-USDT and ETH-USDT. Each backup independently earns agreement with Binance; any comparable venue disagreement suppresses the reference and invalidates agreement. OKX cache samples at most one observation per second per symbol; retention applies per venue and symbol. A qualified backup remains selected during a primary outage until it becomes ineligible; thereafter the freshest independently qualified backup may be selected. No backup may substitute for Binance execution data, history, volume, quotes, depth, or feed health. All switches remain false by default.
+The optional `AUTOTRADER_REDUNDANT_REFERENCE_ENABLED=true` setting
+required the primary and microstructure collectors. It checked Kraken
+Spot BTC/USDT (native XBTUSDT) and ETH/USDT every five seconds. It also
+enabled independent public OKX Spot aggregate trade streams for BTC-USDT
+and ETH-USDT. The collector checked equivalent instrument metadata
+and kept the source of each trade. The OKX cache sampled at most one
+observation per second per symbol. Retention applied separately to
+each venue and symbol.
 
-- `GET /api/market-data/reference/status`: independent reference and venue eligibility, source, age, agreement and transition counters.
-- `GET /api/market-data/reference/history?symbol=BTCUSDT&limit=20`: sampled venue-specific trade observations (optional `source=kraken_spot` or `source=okx_spot`) with native instrument, trade ID, quote asset and timestamps; not a continuous archive.
+Each backup had to agree with Binance independently. Both observations
+had to be fresh and no more than 15 seconds apart. The allowed price
+difference came from `AUTOTRADER_REFERENCE_MAX_DEVIATION_BPS`, with
+a range of 10 to 100 basis points and a default of 100. A disagreement
+between comparable venues suppressed the selected reference and
+invalidated the agreement.
+
+A backup remained selected during a primary outage while it was eligible.
+It expired 120 seconds after the last qualifying observation and could
+not drift beyond the limit from the last agreed primary price. If the
+backup lost eligibility, the freshest independently qualified backup
+could take its place. Selection returned to the primary only after
+five seconds of recovery.
+
+Never use a backup to replace Binance execution data, history, volume,
+quotes, depth or feed health. All collection switches default to off.
+
+- `GET /api/market-data/reference/status` reported venue eligibility, source, age, agreement and transition counts.
+- `GET /api/market-data/reference/history?symbol=BTCUSDT&limit=20` returned samples with the native instrument, trade ID, quote asset and timestamps. Optional filters were `source=kraken_spot` and `source=okx_spot`. These samples do not form a continuous archive.
 
 ### Offline archive and replay
 
-Use the [M2 archive guide](docs/milestones/M2_REPLAY.md) to export, verify and replay bounded observation windows from the collector database. The local CLI preserves venue identity, exact prices and delayed arrival times. Keep all market files private. The endurance test now verifies temporary replay segments after collector shutdown.
+The [M2 archive guide](docs/milestones/M2_REPLAY.md) describes export,
+verification and replay of limited observation periods. The local tool
+preserves the venue, exact prices and delayed arrival times. The endurance
+test checked temporary replay segments after the collector stopped.
+Keep all market files private.
 
 ### Owner Windows verification
 
-The [Windows owner check](docs/milestones/M3_ACCEPTANCE.md#windows-owner-check-on-pr-63) and [separate market hour](docs/milestones/M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68) passed. No repeat is needed. Keep the [Windows instructions](docs/milestones/M3_ACCEPTANCE.md#windows-verification-after-merge) for future verification. The check pairs 30 minutes of public prices with a separate AUD 50 simulation. Share only the copied summary. Keep the private journals and database on your PC. The earlier [M2 procedure](docs/milestones/M2_ACCEPTANCE.md) checks market data alone.
+The [Windows owner check](docs/milestones/M3_ACCEPTANCE.md#windows-owner-check-on-pr-63)
+and [separate market hour](docs/milestones/M3_ACCEPTANCE.md#windows-developer-hour-on-pr-68)
+passed. The check paired 30 minutes of public prices with a separate
+AUD 50 simulation. The earlier [M2 procedure](docs/milestones/M2_ACCEPTANCE.md)
+checked market data alone. These checks do not verify the new M13
+prototype on the owner's computer.
+
+Do not repeat these checks. Keep the [Windows instructions](docs/milestones/M3_ACCEPTANCE.md#windows-verification-after-merge)
+for reference. Share only the copied summary. Keep the private journals
+and database on your computer.
 
 ### Optional developer market-data soak
 
-Run from the backend directory using the locked development virtual environment. This connects to public feeds only and uses a temporary database, never your normal data. It reports poll health (including overall qualified backup readiness, plus per-provider diagnostic readiness) and temporary storage/CPU measurements and removes the temporary database at exit. Example PowerShell command:
+**Do not run this command.** The earlier test connected to public feeds.
+It used the locked development environment in the backend directory.
+It created a temporary database and removed it on exit.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.market_data_soak --seconds 1800 --warmup-seconds 60
 ```
 
-Useful for host/network validation; failure means investigate provider connectivity and quality, not bypass location restrictions or use a funded account. No automatic trading is possible.
+The test measured polling health, overall backup readiness, individual
+provider status, storage and CPU use. It checked host and network
+behaviour. It could not trade. A failure requires investigation of
+connectivity and data quality. Do not bypass location restrictions.
+Do not use a funded account.
 
 ## Tests
 
-Backend: `cd backend`, then activate the virtual environment or use its Python executable: `python -m pytest`, `ruff check .`, `mypy app scripts`. Frontend: `cd frontend`, then `npm test` and `npm run build`. CI also exercises Compose. Dependencies are locked with integrity hashes. CI and Docker install from the committed lockfiles. Regenerate backend lockfiles with `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`; use `npm install` to refresh the frontend lockfile only during reviewed dependency changes. Run `npm audit --audit-level=low` after frontend dependency changes.
+Use the locked development environment and synthetic data only.
+If a check fails, stop. Keep the test result for review.
+
+1. Open PowerShell in `backend`.
+2. Activate the virtual environment.
+3. Run each check.
+
+   ```powershell
+   python -m pytest
+   ruff check .
+   mypy app scripts
+   ```
+
+4. Open PowerShell in `frontend`.
+5. Run the dashboard checks.
+
+   ```powershell
+   npm test
+   npm run build
+   ```
+
+Continuous integration also checks Docker Compose. CI and Docker install
+dependencies from the committed lockfiles with integrity hashes.
+
+### Dependency changes
+
+Update lockfiles only during a reviewed dependency change.
+
+- In `backend`, use `uv pip compile pyproject.toml --universal --generate-hashes -o requirements.lock` and `uv pip compile pyproject.toml --extra dev --universal --generate-hashes -o requirements-dev.lock`.
+- In `frontend`, use `npm install` to refresh the lockfile. Run `npm audit --audit-level=low` after a frontend dependency change.
 
 ## Documentation
 
 - [Requirements](docs/requirements/M0.md)
 - [Architecture and decisions](docs/architecture/M0.md)
 - [Development protocol](CONTRIBUTING.md)
+- [Documentation guide](docs/DOCUMENTATION.md)
 - [M2 market data design and acceptance](docs/milestones/M2.md)
 - [M2 acceptance matrix](docs/milestones/M2_ACCEPTANCE.md)
 - [Milestone tracker](docs/milestones/PROGRESS.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
 - [Security policy](SECURITY.md)
 
-No software licence is granted; keep this repository private.
+Keep this repository private. No software licence is granted.
