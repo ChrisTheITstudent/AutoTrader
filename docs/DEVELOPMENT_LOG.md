@@ -1647,3 +1647,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Retain all controls, historical failures, simulated AUD 50 and
   zero qualification credit. No automatic learning, collection,
   live trading or later milestone starts.
+
+## 28 December 2026 - M12.2 acceptance review
+
+- Rechecked [PR #105](https://github.com/ChrisTheITstudent/AutoTrader/pull/105),
+  the complete reviewed implementation and [acceptance evidence](milestones/M12_2_ACCEPTANCE.md).
+  Both XGBoost variants lost money on average under both cost
+  profiles. Retain the failed LightGBM audit and the CatBoost
+  exclusion. No dependency exception or model promotion.
+- Reconciled 16 dashboard accounts and compared original choices
+  under stress. Reviewed the [user guide](USER_GUIDE.md#compare-machine-learning-accounts),
+  [technical guide](milestones/M12_2.md), eight changed screenshots
+  and [M13 tracking requirements](milestones/M13_MONITORING.md).
+- Preserve every restriction, negative result, simulated AUD 50
+  and zero credit. Closure requires Chris's approval of the reviewed
+  closing revision. No later milestone starts automatically.

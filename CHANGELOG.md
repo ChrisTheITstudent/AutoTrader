@@ -5,6 +5,7 @@
 - [Compare 16 synthetic accounts](docs/milestones/M12_2.md) on simultaneous BTC and ETH examples. Compare estimated gains, losses, sale timing, conditional probabilities, adverse costs and errors across four market conditions.
 - [Inspect the dashboard](docs/USER_GUIDE.md#compare-machine-learning-accounts), explain predictions, compare frozen and corrected models and separate open marks from completed trades. Verify pending sale recovery.
 - Update guides and eight screenshots. Preserve AUD 50, all thresholds, historical failures, zero credit and future M13 requirements. No model promotion.
+- [Limit M12.2 acceptance](docs/milestones/M12_2_ACCEPTANCE.md) to synthetic offline evaluation on owner-approved merge. Keep the dependency exclusions, losses and incomplete sales visible.
 
 ## M12.1 intelligent exit management (unreleased)
 
