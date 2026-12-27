@@ -1,0 +1,322 @@
+{
+  "status": {
+    "milestone": "M11",
+    "mode": "paper",
+    "live_execution_enabled": false,
+    "paper_execution_enabled": false,
+    "starting_capital_aud": "50.00",
+    "capital_is_configured_not_funded": true,
+    "markets": [
+      "crypto",
+      "us_equities",
+      "asx",
+      "etf",
+      "forex",
+      "commodities"
+    ],
+    "market_data_connected": false,
+    "learning_enabled": false
+  },
+  "audit": [
+    {
+      "id": 1,
+      "occurred_at": "2026-01-01T00:00:00+00:00",
+      "event_type": "system.started",
+      "details": {
+        "mode": "paper",
+        "live_execution": false
+      }
+    }
+  ],
+  "feed": {
+    "source": "binance_spot",
+    "enabled": false,
+    "state": "disabled",
+    "connected": false,
+    "last_error": null,
+    "reconnects": 0,
+    "history_gap_detected": false,
+    "repaired_candles_this_run": 0,
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "price": null,
+        "event_ms": null,
+        "received_ms": null,
+        "fresh": false,
+        "latest_closed_open_ms": null
+      },
+      {
+        "symbol": "ETHUSDT",
+        "price": null,
+        "event_ms": null,
+        "received_ms": null,
+        "fresh": false,
+        "latest_closed_open_ms": null
+      }
+    ]
+  },
+  "candles": [],
+  "micro": {
+    "enabled": false,
+    "connected": false,
+    "state": "disabled",
+    "last_error": null,
+    "reconnects": 0,
+    "unrepaired_gaps_this_run": 0,
+    "repaired_trades_this_run": 0,
+    "retention_hours": 24,
+    "row_cap_per_symbol": 100000,
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "trade": null,
+        "quote": null,
+        "trade_fresh": false,
+        "quote_fresh": false
+      },
+      {
+        "symbol": "ETHUSDT",
+        "trade": null,
+        "quote": null,
+        "trade_fresh": false,
+        "quote_fresh": false
+      }
+    ]
+  },
+  "depth": {
+    "enabled": false,
+    "connected": false,
+    "sample_seconds": 5.0,
+    "retention_hours": 24,
+    "row_cap_per_symbol": 10000,
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "state": "disabled",
+        "fresh": false,
+        "book": null,
+        "last_error": null,
+        "resyncs": 0,
+        "refreshes": 0,
+        "sequence_gaps_this_run": 0,
+        "samples_this_run": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "state": "disabled",
+        "fresh": false,
+        "book": null,
+        "last_error": null,
+        "resyncs": 0,
+        "refreshes": 0,
+        "sequence_gaps_this_run": 0,
+        "samples_this_run": 0
+      }
+    ]
+  },
+  "aud": {
+    "enabled": false,
+    "fresh": false,
+    "state": "disabled",
+    "selected_source": null,
+    "venues": [],
+    "conflict_key": null,
+    "conflict_detail": null,
+    "trade_fresh": false,
+    "trade_state": "disabled",
+    "trade_transport": null,
+    "stream_state": "disabled",
+    "detection": {
+      "updates": 0,
+      "matched": 0,
+      "stream_first": 0,
+      "stream_age_p50_ms": null,
+      "stream_age_p95_ms": null,
+      "rest_minus_stream_p50_ms": null
+    },
+    "quote_diagnostics": {
+      "phase": "idle",
+      "frames": {},
+      "retry_causes": {},
+      "last_retry": null,
+      "last_delay_s": 0,
+      "skipped_fresh": false
+    },
+    "quote_recovery": {
+      "expired_snapshots": 0,
+      "same_socket_recoveries": 0,
+      "retries": 0
+    },
+    "quote_source": null,
+    "quote_usable": false,
+    "book": {
+      "source": "independent_reserve",
+      "fresh": false,
+      "state": "disabled",
+      "failures": 0,
+      "recoveries": 0,
+      "wide_books": 0,
+      "error": null,
+      "quote": null
+    },
+    "quote_fresh": false,
+    "quote_state": "disabled",
+    "quote": null,
+    "max_quote_age_ms": 15000,
+    "basis": "unavailable",
+    "selected_aud_per_usdt": null,
+    "selected_event_ms": null,
+    "last_error": null,
+    "source": "kraken_spot",
+    "pair": "USDTAUD",
+    "rate": null,
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "indicative_aud": null,
+        "price_event_ms": null
+      },
+      {
+        "symbol": "ETHUSDT",
+        "indicative_aud": null,
+        "price_event_ms": null
+      }
+    ],
+    "max_trade_age_ms": 300000,
+    "poll_seconds": 30
+  },
+  "coverage": {
+    "source": "binance_spot",
+    "symbol": "BTCUSDT",
+    "interval": "1m",
+    "window_start_ms": 1767211200000,
+    "window_end_exclusive_ms": 1767225600000,
+    "expected_candles": 240,
+    "stored_candles": 0,
+    "missing_candles": 240,
+    "complete_in_window": false,
+    "missing_ranges": [
+      {
+        "start_ms": 1767211200000,
+        "end_exclusive_ms": 1767225600000,
+        "missing_candles": 240
+      }
+    ]
+  },
+  "reference": {
+    "enabled": false,
+    "reference_available": false,
+    "redundancy_ready": false,
+    "execution_data_available_from_fallback": false,
+    "max_deviation_bps": 100,
+    "agreement_ttl_seconds": 120,
+    "transitions_this_run": 0,
+    "fallback_entries_this_run": 0,
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "state": "disabled",
+        "reason": "opt_in_required",
+        "selected": null,
+        "primary_fresh": false,
+        "secondary_fresh": false,
+        "backup_ready": false,
+        "backup_venues": [
+          {
+            "source": "kraken_spot",
+            "state": "disabled",
+            "fresh": false,
+            "qualification": "disabled",
+            "eligible": false,
+            "last_agreement_ms": null,
+            "trade_id": null,
+            "trade_ms": null,
+            "received_ms": null,
+            "price": null,
+            "venue_symbol": null,
+            "failures": 0,
+            "error": null
+          },
+          {
+            "source": "okx_spot",
+            "state": "disabled",
+            "fresh": false,
+            "qualification": "disabled",
+            "eligible": false,
+            "last_agreement_ms": null,
+            "trade_id": null,
+            "trade_ms": null,
+            "received_ms": null,
+            "price": null,
+            "venue_symbol": null,
+            "failures": 0,
+            "error": null
+          }
+        ],
+        "secondary": null,
+        "secondary_state": "disabled",
+        "secondary_error": null,
+        "secondary_failures": 0,
+        "divergence_bps": null,
+        "last_agreement_ms": null
+      },
+      {
+        "symbol": "ETHUSDT",
+        "state": "disabled",
+        "reason": "opt_in_required",
+        "selected": null,
+        "primary_fresh": false,
+        "secondary_fresh": false,
+        "backup_ready": false,
+        "backup_venues": [
+          {
+            "source": "kraken_spot",
+            "state": "disabled",
+            "fresh": false,
+            "qualification": "disabled",
+            "eligible": false,
+            "last_agreement_ms": null,
+            "trade_id": null,
+            "trade_ms": null,
+            "received_ms": null,
+            "price": null,
+            "venue_symbol": null,
+            "failures": 0,
+            "error": null
+          },
+          {
+            "source": "okx_spot",
+            "state": "disabled",
+            "fresh": false,
+            "qualification": "disabled",
+            "eligible": false,
+            "last_agreement_ms": null,
+            "trade_id": null,
+            "trade_ms": null,
+            "received_ms": null,
+            "price": null,
+            "venue_symbol": null,
+            "failures": 0,
+            "error": null
+          }
+        ],
+        "secondary": null,
+        "secondary_state": "disabled",
+        "secondary_error": null,
+        "secondary_failures": 0,
+        "divergence_bps": null,
+        "last_agreement_ms": null
+      }
+    ]
+  },
+  "monitor": {
+    "database": "ok",
+    "audit": "verified",
+    "events": 1,
+    "workers": 0,
+    "uptime_seconds": 2,
+    "checked_at": "2026-01-01T00:00:02.000001+00:00",
+    "expires_in_seconds": 3598
+  }
+}

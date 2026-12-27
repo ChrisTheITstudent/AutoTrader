@@ -1,13 +1,19 @@
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.access import LocalReads, ReadAccess
+from app.audit import checkpoint
 from app.config import Settings
 from app.db import make_engine, recent_events, record_startup
 from app.market_data.aud_reference import AudReference, KrakenPublicAudSource, recent_rates
@@ -28,9 +34,21 @@ from app.market_data.storage import recent_candles
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def require_practice(config: Settings) -> None:
+    if (
+        config.mode != "paper" or config.starting_capital_aud != 50
+        or config.market_data_symbols != ("BTCUSDT", "ETHUSDT")
+        or any(value for name, value in config if name.endswith("_enabled"))
+    ):
+        raise ValueError("Local diagnostics require the offline AUD 50 practice settings")
+
+
+def create_app(settings: Settings | None = None, *, access: ReadAccess | None = None) -> FastAPI:
     config = settings or Settings()
-    engine = make_engine(config.database_url)
+    if settings is None:
+        require_practice(config)
+    guard = access or ReadAccess()
+    engine = make_engine(config.database_url, diagnostics=not config.market_data_enabled)
     source = BinancePublicSource()
     feed = MarketFeed(
         engine,
@@ -79,11 +97,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         OkxPublicPriceSource(),
     )
 
+    tasks: list[asyncio.Task[None]] = []
+    started = time.monotonic()
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        nonlocal started
+        started = time.monotonic()
         resources = AsyncExitStack()
         resources.callback(engine.dispose)
-        tasks: list[asyncio.Task[None]] = []
+        tasks.clear()
         try:
             # Schema is managed by Alembic. Fail closed if migrations have not run.
             record_startup(engine)
@@ -113,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tasks.append(asyncio.create_task(reference.run()))
             yield
         finally:
+            guard.revoke()
             for task in tasks:
                 task.cancel()
             try:
@@ -127,7 +151,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             finally:
                 await resources.aclose()
 
-    app = FastAPI(title="AutoTrader AI", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(
+        title="AutoTrader AI", version="0.2.0", lifespan=lifespan,
+        openapi_url=None, docs_url=None, redoc_url=None,
+    )
+    app.add_middleware(LocalReads, access=guard)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, __: RequestValidationError) -> JSONResponse:
+        return JSONResponse({"detail": "Invalid request"}, 422)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -139,18 +171,60 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="Database unavailable") from None
         return {"status": "ok", "database": "ok"}
 
-    @app.get("/api/status")
-    async def status() -> dict[str, Any]:
+    def status_snapshot() -> dict[str, Any]:
         return {
-            "milestone": "M3",
+            "milestone": "M11",
             "mode": config.mode,
             "live_execution_enabled": False,
             "paper_execution_enabled": False,
-            "starting_capital_aud": str(config.starting_capital_aud),
+            "starting_capital_aud": format(config.starting_capital_aud, ".2f"),
             "capital_is_configured_not_funded": True,
             "markets": ["crypto", "us_equities", "asx", "etf", "forex", "commodities"],
             "market_data_connected": feed.snapshot()["connected"],
             "learning_enabled": False,
+        }
+
+    @app.get("/api/status")
+    async def status() -> dict[str, Any]:
+        return status_snapshot()
+
+    @app.get("/api/diagnostics")
+    def diagnostics(symbol: Literal["BTCUSDT", "ETHUSDT"]) -> dict[str, Any]:
+        """One bounded offline read. Never send a partial response as a good poll."""
+        try:
+            require_practice(config)
+            if tasks:
+                raise ValueError
+            tip = checkpoint(engine)
+            events = recent_events(engine, 20)
+            if (not tip.count or len(events) != min(tip.count, 20) or any(
+                e["event_type"] != "system.started"
+                or e["details"] != {"mode": "paper", "live_execution": False}
+                for e in events
+            )):
+                raise ValueError
+            candles = recent_candles(engine, symbol, 20)
+            history_window = candle_coverage(engine, symbol, 240, now_ms())
+            if candles or history_window["stored_candles"]:
+                raise ValueError
+            checkpoint(engine, tip)
+        except (SQLAlchemyError, ValueError, OverflowError, TypeError):
+            logger.warning("offline_diagnostics_unavailable")
+            raise HTTPException(status_code=503, detail="Diagnostics unavailable") from None
+        remaining = guard.remaining()
+        if not remaining:
+            raise HTTPException(status_code=401, detail="Local access required")
+        market = feed.snapshot()
+        return {
+            "status": status_snapshot(), "audit": events, "feed": market, "candles": candles,
+            "micro": micro.snapshot(), "depth": depth.snapshot(),
+            "aud": aud.snapshot(market["symbols"]), "coverage": history_window,
+            "reference": reference.snapshot(),
+            "monitor": {
+                "database": "ok", "audit": "verified", "events": tip.count, "workers": 0,
+                "uptime_seconds": int(time.monotonic() - started),
+                "checked_at": datetime.now(UTC).isoformat(), "expires_in_seconds": remaining,
+            },
         }
 
     @app.get("/api/audit")

@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: autotrader
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - practice_m11_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U autotrader -d autotrader"]
       interval: 5s
@@ -14,6 +14,8 @@ services:
       retries: 20
   backend:
     build: ./backend
+    tmpfs:
+      - /run/autotrader:uid=10001,gid=10001,mode=0700,size=65536
     environment:
       AUTOTRADER_MODE: ${AUTOTRADER_MODE:-paper}
       AUTOTRADER_STARTING_CAPITAL_AUD: ${AUTOTRADER_STARTING_CAPITAL_AUD:-50.00}
@@ -47,4 +49,4 @@ services:
     ports:
       - "127.0.0.1:5173:8080"
 volumes:
-  postgres_data:
+  practice_m11_data:

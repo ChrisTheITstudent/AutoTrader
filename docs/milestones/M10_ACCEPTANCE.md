@@ -29,7 +29,7 @@ profitability or qualifies an account for real funds.
 
 ## Evidence against M0
 
-The [sprint](SPRINT.md#sprint-goal) addresses [dashboard and audit](../requirements/M0.md#dashboard-and-audit)
+The [sprint](SPRINT.md#m10-sprint-goal) addresses [dashboard and audit](../requirements/M0.md#dashboard-and-audit)
 and the approved [simulation accounts and qualification](../requirements/M0.md#simulation-accounts-and-qualification)
 within the synthetic scope.
 

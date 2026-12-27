@@ -1,8 +1,45 @@
 # AutoTrader sprint board
 
-**M10 sprint 1 | Started 27 December 2026, Brisbane | Customisable dashboard**
+**M11 sprint 1 | Started 27 December 2026, Brisbane | Reliability and security**
 
 ## Sprint goal
+
+Verify local diagnostics, detect altered lifecycle records and recover
+stopped simulations from synthetic backups. Keep the six AUD 50 accounts
+and Learning study independent. No collection, model training, background
+paper service, real funds, broker access or remote dashboard.
+
+| Work | Owner | State | Evidence required |
+|---|---|---|---|
+| M11-01. Local access | Engineering | Local checks passed | Refuse missing, invalid, expired and old codes. Check the direct API and the dashboard proxy. No codes in URLs, saved layouts or logs. |
+| M11-02. Audit | Engineering | Local checks passed | Verify order, identity, details, committed tail and independent checkpoint. Reject unsealed history. Test concurrent appends. |
+| M11-03. Restore | Engineering | Synthetic drill passed | Reopen three fresh SQLite databases and two archives. Compare exact state, stop reasons and positions. Refuse both resumes, damaged and stale backups and overwrites. |
+| M11-04. Monitoring | Engineering | Browser checks passed | Clear old data on a stall, disconnect, failed audit or malformed reply. Recheck after recovery. Keep the replay available. |
+| M11-05. Handover | Project manager | Updated | Check the [owner guide](../USER_GUIDE.md), [operator notes](M11.md) and [M13 tracker and charts](M13_MONITORING.md). Document Windows and production limits. |
+| M11-06. Acceptance | Chris and engineering | Pending | Verify the reviewed implementation, CI and main. Require Chris's approval for the exact closing revision. |
+
+The [M2 handover](M2_ACCEPTANCE.md) identified four remaining areas.
+This sprint tests them in a private offline practice environment. The
+[failed M4 comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+and all safety limits stand. No learning, paper or trade credit.
+Following M10, test stalled requests separately from lost connections.
+
+## Verified in PR #98
+
+Chris approved [M10](M10_ACCEPTANCE.md) at
+`92eab92375424e364368a5df6dc799f20a997533`. The
+[verification and handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893)
+record [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/b586cec00382cda286689958914265dc24fb45cc).
+[PR CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52093008864)
+and [main CI](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52094894231)
+passed all three jobs, including 1,900 backend and 31 frontend tests.
+M10 closed for the synthetic offline dashboard only. M13 remains unstarted.
+
+## M10 sprint 1
+
+**Started 27 December 2026, Brisbane | Customisable dashboard**
+
+### M10 sprint goal
 
 Let Chris compare independent AUD 50 simulations, understand performance
 after costs and practise the later qualification review without changing
@@ -17,7 +54,7 @@ any account, learning state or safety setting.
 | M10-05. Explain qualification | Engineering | Synthetic checks passed | Zero credits in every account. Demonstrate a separate illustrative M13 timeline that excludes duplicates, other versions and orders. |
 | M10-06. Preserve isolation | Engineering | Browser checks passed | No background account calls. Separate the local API and profit lab. Suppress stale diagnostics after failure and timeout. |
 | M10-07. Refresh guides | Engineering | Updated | Verify [owner guidance](../USER_GUIDE.md), screenshots and [technical checks](M10.md). Record future guide review in the development protocol. Windows first-use remains unverified. |
-| M10-08. Review | Project manager and Chris | [Reviewed for owner decision](M10_ACCEPTANCE.md) | Acceptance covers the synthetic offline dashboard only. Chris must approve the reviewed closing commit before merge. |
+| M10-08. Review | Project manager and Chris | [Closed and verified](#verified-in-pr-98) | Acceptance covers the synthetic offline dashboard only. Chris must approve the reviewed closing commit before merge. |
 
 **Sprint improvement.** Following [M9](#m9-sprint-1-results), show
 the cost change on identical choices before a separately fitted case.
@@ -43,12 +80,9 @@ checks all eight items and links the results. The user and technical
 guides cover the current screens, troubleshooting, the M13 example and
 the limits of synthetic evidence. Every qualification counter stays zero.
 
-**Handover.** After owner approval, verify the closing merge and
-record its main checks on the PR. Carry that record into the next
-sprint. For a future reliability review, repeat the stalled-request
-test alongside the disconnected-service test. Keep access local.
-There is no remote authentication. Windows first-use remains unverified.
-M11 and M13 each require a separate start decision.
+**Handover.** The separate owner decision started M11. Its checks
+cover both the stalled and disconnected service cases. Keep access
+local. Windows first-use is still outstanding.
 
 ## Verified in PR #96
 

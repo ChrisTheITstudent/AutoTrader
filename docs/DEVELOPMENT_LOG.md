@@ -1543,3 +1543,10 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Synthetic display only. Retain AUD 50, every safety control, prior
   losses and the failed M4 comparison. No qualification credit,
   observations, execution, training or broker access.
+
+## 27 December 2026 - M11 local practice
+
+- Verified [M10 closure](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893) and its unchanged tree on main. Carried the owner request for [M13 monitoring and charts](milestones/M13_MONITORING.md) into the requirements.
+- Implemented [authenticated diagnostics and audit checks](milestones/M11.md). Tested malformed, disconnected, stalled and restarted service cases. Corrected immediate local port reuse after shutdown. Isolated old database volumes. Bounded database waits.
+- Exercised synthetic backup and restore with two archives, three separate stores and two refused resumes. Preserved AUD 50, all limits, the original historical evidence and failed comparison. No new collection, funding, real orders or learning.
+- Updated the [user guide](USER_GUIDE.md), changed screenshots, architecture, operating and security instructions. Tested on Linux with Chromium. Windows first use, production access and durable off-device recovery remain unverified.

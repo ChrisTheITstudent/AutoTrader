@@ -1,12 +1,8 @@
-import { useEffect, useState } from 'react';
-import type { Audit, AudReference, Candle, CandleCoverage, DepthFeed, MarketFeed, MicroFeed, ReferenceFeed, Status } from './types';
+import { useEffect, useRef, useState } from 'react';
 import { audVenueName, formatAud } from './format';
-
-async function read<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal, cache: 'no-store' });
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
-  return await response.json() as T;
-}
+import { monitorSession, symbols, validCode, type Diagnostics, type Display, type Instrument } from './diagnostics';
+import { Icon } from './Icon';
+import './diagnostics.css';
 
 const widgets = ['configuration', 'markets', 'feed', 'audit'] as const;
 type Widget = typeof widgets[number];
@@ -18,70 +14,155 @@ function initialWidgets(): Widget[] {
   return [...widgets];
 }
 
+const warnings = {
+  denied: 'Access denied or expired. Enter a valid code.',
+  invalid: 'Verification failed. System data hidden.',
+  unavailable: 'API unavailable. System data hidden.',
+};
+
+function duration(seconds: number) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(pad).join(':');
+}
+
+function Checks({monitor}: {monitor: Diagnostics['monitor']}) {
+  return <section className="checks">
+    <div className="card-head">
+      <h2><Icon name="shield"/>Local diagnostics</h2>
+      <span className="delta up">Verified · Offline</span>
+    </div>
+    <dl>
+      <div><dt>Last verified (UTC)</dt><dd>{monitor.checked_at.slice(0,19).replace('T',' ')}</dd></div>
+      <div><dt>Database</dt><dd>OK</dd></div>
+      <div><dt>Audit</dt><dd>Verified · {monitor.events} {monitor.events === 1 ? 'event' : 'events'}</dd></div>
+      <div><dt>Feed workers</dt><dd>{monitor.workers}</dd></div>
+      <div><dt>Uptime</dt><dd>{duration(monitor.uptime_seconds)}</dd></div>
+      <div><dt>Access remaining</dt><dd>{duration(monitor.expires_in_seconds)}</dd></div>
+    </dl>
+    <p className="caption">Checked every 3 seconds. Times describe this local service only. Collection, execution and learning are disabled.</p>
+  </section>;
+}
+
+type Session = ReturnType<typeof monitorSession>;
+
 export function System() {
-  const [status, setStatus] = useState<Status>();
-  const [audit, setAudit] = useState<Audit[]>([]);
-  const [feed, setFeed] = useState<MarketFeed>();
-  const [micro, setMicro] = useState<MicroFeed>();
-  const [depth, setDepth] = useState<DepthFeed>();
-  const [aud, setAud] = useState<AudReference>();
-  const [reference, setReference] = useState<ReferenceFeed>();
-  const [coverage, setCoverage] = useState<CandleCoverage>();
-  const [candles, setCandles] = useState<Candle[]>([]);
-  const [symbol, setSymbol] = useState('BTCUSDT');
-  const [error, setError] = useState('');
+  const entry = useRef<HTMLInputElement>(null);
+  const session = useRef<Session | null>(null);
+  const [view, setView] = useState<Display>();
   const [visible, setVisible] = useState<Widget[]>(initialWidgets);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let loading = false;
-    async function load() {
-      if (loading) return;
-      loading = true;
-      const request = new AbortController();
-      const cancel = () => request.abort();
-      const timeout = window.setTimeout(cancel, 5000);
-      controller.signal.addEventListener('abort', cancel);
-      try {
-        const [s, a, f, c, m, d, fx, q, r] = await Promise.all([
-          read<Status>('/api/status', request.signal), read<Audit[]>('/api/audit', request.signal),
-          read<MarketFeed>('/api/market-data/status', request.signal),
-          read<Candle[]>(`/api/market-data/candles?symbol=${encodeURIComponent(symbol)}&limit=20`, request.signal),
-          read<MicroFeed>('/api/market-data/micro/status', request.signal),
-          read<DepthFeed>('/api/market-data/depth/status', request.signal),
-          read<AudReference>('/api/market-data/aud/status', request.signal),
-          read<CandleCoverage>(`/api/market-data/coverage?symbol=${encodeURIComponent(symbol)}&minutes=240`, request.signal),
-          read<ReferenceFeed>('/api/market-data/reference/status', request.signal),
-        ]);
-        if (!controller.signal.aborted) { setStatus(s); setAudit(a); setFeed(f); setCandles(c); setMicro(m); setDepth(d); setCoverage(q); setAud(fx); setReference(r); setError(''); }
-      } catch {
-        if (!controller.signal.aborted) { setError('API unavailable. System data hidden.'); setStatus(undefined); setAudit([]); setCandles([]); setFeed(undefined); setMicro(undefined); setDepth(undefined); setCoverage(undefined); setAud(undefined); setReference(undefined); }
-      } finally {
-        request.abort();
-        window.clearTimeout(timeout);
-        controller.signal.removeEventListener('abort', cancel);
-        loading = false;
-      }
+
+  function lock() {
+    session.current?.stop();
+    session.current = null;
+    if (entry.current) entry.current.value = '';
+    setView(undefined);
+  }
+  function unlock() {
+    const code = entry.current?.value ?? '';
+    if (entry.current) entry.current.value = '';
+    if (!validCode(code) || !['127.0.0.1', 'localhost'].includes(location.hostname)) {
+      setView({state:'denied'});
+      return;
     }
-    void load();
-    const timer = window.setInterval(() => { void load(); }, 3000);
-    return () => { window.clearInterval(timer); controller.abort(); };
-  }, [refresh, symbol]);
+    session.current?.stop();
+    session.current = monitorSession(code, next => {
+      if (next.state === 'denied') session.current = null;
+      setView(next);
+    });
+  }
+  useEffect(() => {
+    const visibility = () => session.current?.suspend(document.hidden);
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) lock(); };
+    window.addEventListener('pagehide',lock);
+    window.addEventListener('pageshow',restore);
+    document.addEventListener('visibilitychange',visibility);
+    return () => {
+      window.removeEventListener('pagehide',lock);
+      window.removeEventListener('pageshow',restore);
+      document.removeEventListener('visibilitychange',visibility);
+      session.current?.stop();
+      session.current = null;
+    };
+  }, []);
   useEffect(() => {
     try { localStorage.setItem('autotrader.widgets.v2', JSON.stringify(visible)); } catch { /* optional */ }
   }, [visible]);
-  const activeDepth = depth?.symbols.find(item => item.symbol === symbol);
+
+  const locked = !view || view.state === 'denied';
+  const refresh = (symbol?: Instrument) => session.current?.refresh(symbol);
   return <div className="system">
-    <h1>Local system</h1>
-    <p className="notice">Local API diagnostics only. Separate from the synthetic accounts. Keep collection, execution and learning disabled.</p>
-    {status && (status.live_execution_enabled !== false || status.paper_execution_enabled !== false || status.learning_enabled !== false || status.mode !== 'paper' || Number(status.starting_capital_aud) !== 50 || status.market_data_connected !== false || feed?.enabled || micro?.enabled || depth?.enabled || aud?.enabled || reference?.enabled) && <p role="alert" className="error">Unexpected configuration. Stop and review the local services.</p>}
-    {error && <p role="alert" className="error">{error}</p>}
-    <div className="toolbar"><button onClick={() => setRefresh(n => n + 1)}>Refresh</button><fieldset><legend>Visible widgets</legend>{widgets.map(w => <label key={w}><input type="checkbox" checked={visible.includes(w)} onChange={e => setVisible(old => e.target.checked ? [...old, w] : old.filter(x => x !== w))}/>{w}</label>)}</fieldset></div>
-    {!status && !error && <p role="status">Loading API status...</p>}
-    {status && <div className="grid">
-      {visible.includes('configuration') && <section><h2>Configuration</h2><p className="muted">Configured paper capital (not funded)</p><strong className="amount">{formatAud(status.starting_capital_aud)}</strong><dl><dt>Mode</dt><dd>{status.mode}</dd><dt>Market feed</dt><dd>{status.market_data_connected ? 'Connected' : 'Not connected'}</dd><dt>Learning</dt><dd>{status.learning_enabled ? 'Enabled' : 'Disabled'}</dd></dl></section>}
-      {visible.includes('markets') && <section><h2>Market scope</h2><p className="muted">Planned integrations, not active markets.</p><ul>{status.markets.map(m => <li key={m}>{m.replaceAll('_', ' ')}</li>)}</ul></section>}
-      {visible.includes('feed') && <section className="wide"><h2>Market feed</h2>
+    <div className="page-heading">
+      <div><div className="overline"><Icon name="system" size={16}/>Read only · This computer</div>
+        <h1>Local system</h1></div>
+      {!locked && <div className="actions">
+        <button onClick={() => refresh()}>Refresh</button>
+        <button onClick={lock}><Icon name="shield" size={16}/>Lock</button>
+      </div>}
+    </div>
+    {locked ? <section className="unlock">
+      <h2><Icon name="shield"/>Unlock local diagnostics</h2>
+      <p id="code-help">Enter the 43-character code from the local backend. Never share or save it.</p>
+      <label htmlFor="local-code">Access code</label>
+      <div className="actions">
+        <input ref={entry} id="local-code" type="password" autoComplete="off"
+          autoCapitalize="none" spellCheck={false} aria-describedby="code-help"
+          onKeyDown={event => { if (event.key === 'Enter') unlock(); }}/>
+        <button className="primary" onClick={unlock}>Unlock</button>
+      </div>
+      {view?.state === 'denied' && <p role="alert" className="error">{warnings.denied}</p>}
+      <div className="hint"><Icon name="info"/><span>Accounts and Profit lab work without a code. Lock or leave Local system to forget the code here. The backend code remains valid until expiry or restart.</span></div>
+    </section> : <>
+      {view.state === 'loading' ? <p role="status">Checking the local service...</p> :
+        view.state === 'verified' ? <Checks monitor={view.data.monitor}/> :
+        <section className="problem">
+          <h2><Icon name="info"/>Diagnostics interrupted</h2>
+          <p role="alert" className="error">{warnings[view.state]}</p>
+          <p>Automatic checks will retry. If this continues, lock this view and review the local backend. Preserve all records.</p>
+        </section>}
+      <div className="toolbar"><fieldset><legend>Visible widgets</legend>{widgets.map(w =>
+        <label key={w}><input type="checkbox" checked={visible.includes(w)} onChange={e =>
+          setVisible(old => e.target.checked ? [...old, w] : old.filter(x => x !== w))}/>{w}</label>
+      )}</fieldset></div>
+      {view.state === 'verified' && <Widgets data={view.data} visible={visible} refresh={refresh}/>}
+    </>}
+  </div>;
+}
+
+function Widgets({data,visible,refresh}: {data: Diagnostics; visible: Widget[]; refresh: (symbol: Instrument)=>void}) {
+  const {status, audit} = data;
+  return <div className="grid">
+    {visible.includes('configuration') && <section>
+      <h2><Icon name="sliders"/>Configuration</h2>
+      <p className="muted">Configured paper capital (not funded)</p>
+      <strong className="amount">{formatAud(status.starting_capital_aud)}</strong>
+      <dl><dt>Mode</dt><dd>{status.mode}</dd><dt>Market feed</dt><dd>Not connected</dd><dt>Learning</dt><dd>Disabled</dd></dl>
+    </section>}
+    {visible.includes('markets') && <section>
+      <h2>Market scope</h2>
+      <p className="muted">Planned integrations, not active markets.</p>
+      <ul>{status.markets.map(m => <li key={m}>{m.replaceAll('_', ' ')}</li>)}</ul>
+    </section>}
+    {visible.includes('feed') && <Feed data={data} refresh={refresh}/>}
+    {visible.includes('audit') && <section className="wide">
+      <h2><Icon name="ledger"/>System audit</h2>
+      <div className="scroll"><table><thead><tr><th>UTC timestamp</th><th>Event</th><th>Details</th></tr></thead>
+        <tbody>{audit.map(a => <tr key={a.id}><td>{a.occurred_at}</td><td>{a.event_type}</td>
+          <td><code>{JSON.stringify(a.details)}</code></td></tr>)}</tbody>
+      </table></div>
+    </section>}
+  </div>;
+}
+
+// The existing market display is retained. M11 admits offline readings only.
+function Feed({data,refresh}: {data: Diagnostics; refresh:(symbol: Instrument)=>void}) {
+  const {feed, micro, depth, aud, reference, coverage, candles} = data;
+  const symbol = coverage.symbol;
+  const activeDepth = depth.symbols.find(item => item.symbol === symbol);
+  function select(name:string) {
+    const next = symbols.find(item => item === name);
+    if (next) refresh(next);
+  }
+  return <section className="wide"><h2>Market feed</h2>
         {!feed ? <p>Feed status unavailable.</p> : <>
           <p>Binance Spot • {feed.connected ? 'Fresh data' : feed.state} • Reconnects: {feed.reconnects}</p>
           {!feed.enabled && <p className="muted">Collection is off. Leave it disabled.</p>}
@@ -91,7 +172,7 @@ export function System() {
           <div className="grid">{feed.symbols.map(item => <div key={item.symbol}>
             <h3>{item.symbol}</h3><p>{item.price ?? 'No data'} <span className="muted">{item.fresh ? 'Fresh' : 'Not fresh'}</span></p>
             <p className="muted">{item.event_ms ? new Date(item.event_ms).toISOString() : 'Awaiting data'}</p>
-            <button onClick={() => setSymbol(item.symbol)}>Show history</button>
+            <button onClick={() => select(item.symbol)}>Show history</button>
           </div>)}</div>
           {aud && <div><h3>Indicative AUD reference</h3>
             <p>{aud.enabled ? aud.fresh && aud.selected_aud_per_usdt ? `1 USDT ≈ ${aud.selected_aud_per_usdt} AUD · ${audVenueName(aud.selected_source)} ${aud.basis === 'last_trade' ? 'last trade' : 'bid/ask midpoint (indicative only)'}` : aud.state : 'Disabled by default'}</p>
@@ -158,7 +239,7 @@ export function System() {
               <div className="grid">{depth.symbols.map(item => <div key={item.symbol}>
                 <h4>{item.symbol}</h4><p>{item.state} · Resyncs: {item.resyncs} · Sequence gaps: {item.sequence_gaps_this_run}</p>
                 {item.last_error && <p role="status">{item.last_error}</p>}
-                <button onClick={() => setSymbol(item.symbol)}>Show depth</button>
+                <button onClick={() => select(item.symbol)}>Show depth</button>
               </div>)}</div>
               {activeDepth?.book && activeDepth.fresh ? <div className="scroll">
                 <h4>{symbol} - known best levels</h4><p className="muted">Exchange event: {new Date(activeDepth.book.event_ms).toISOString()}</p>
@@ -178,8 +259,5 @@ export function System() {
               <tbody>{candles.filter(c => c.symbol === symbol).map(c => <tr key={c.open_ms}><td>{new Date(c.open_ms).toISOString()}</td><td>{c.open}</td><td>{c.high}</td><td>{c.low}</td><td>{c.close}</td><td>{c.volume}</td></tr>)}</tbody>
             </table></div>}
         </>}
-      </section>}
-      {visible.includes('audit') && <section className="wide"><h2>System audit</h2>{audit.length === 0 ? <p>No recorded events.</p> : <div className="scroll"><table><thead><tr><th>UTC timestamp</th><th>Event</th><th>Details</th></tr></thead><tbody>{audit.map(a => <tr key={a.id}><td>{a.occurred_at}</td><td>{a.event_type}</td><td><code>{JSON.stringify(a.details)}</code></td></tr>)}</tbody></table></div>}</section>}
-    </div>}
-  </div>;
+      </section>;
 }

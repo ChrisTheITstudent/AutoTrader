@@ -7,4 +7,4 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock && useradd --create-home --uid 10001 autotrader
 USER autotrader
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"]
+CMD ["uvicorn", "app.local:container", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
