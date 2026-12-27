@@ -31,6 +31,8 @@ The [M12.1 acceptance review](docs/milestones/M12_1_ACCEPTANCE.md) shows how a m
 
 [M12.2 machine learning and profitability](docs/milestones/M12_2.md) compares 16 synthetic accounts. Choose **Profit lab > ML lab** to [inspect forecasts and outcomes](docs/USER_GUIDE.md#compare-machine-learning-accounts), examine costly mistakes and compare changing market conditions. Each episode starts at AUD 50. No model is deployed. The simple reference had the smallest forecast errors.
 
+The [M12.2 acceptance review](docs/milestones/M12_2_ACCEPTANCE.md) records the two XGBoost comparisons, software excluded by dependency checks and why the positive dashboard mean did not establish profitability.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)

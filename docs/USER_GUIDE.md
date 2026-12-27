@@ -469,6 +469,11 @@ learning period is required.
   scoring and assumptions. This small synthetic experiment gives
   no evidence that the system is ready for real funds.
 
+The [acceptance review](milestones/M12_2_ACCEPTANCE.md#financial-comparison)
+compares all 16 accounts. Two [separate XGBoost checks](milestones/M12_2_ACCEPTANCE.md#library-evaluation)
+also lost money on average under both cost settings. No model was
+chosen for trading.
+
 If **The ML study could not be verified** appears, reopen a trusted,
 matching project copy and leave the original records alone. Do not
 edit the digest. You can still use the other tools. For a future

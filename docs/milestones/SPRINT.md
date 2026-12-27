@@ -16,7 +16,22 @@ failure, prior experiment results and [future M13 tracking](M13_MONITORING.md).
 | M12.2-03. Evidence | Engineering | Checked | Verify time separation, strength of evidence, deterioration, abstentions, missed limits, higher costs, independent arithmetic and loss of individual examples. |
 | M12.2-04. Recovery | Engineering | Tested | Carry forward M12.1. Interrupt pending sales, reopen SQLite and verify unknown outcomes leave visible gaps while confirmed fills post once. |
 | M12.2-05. Dashboard and guides | Project manager | Updated | Review [ML lab](../USER_GUIDE.md#compare-machine-learning-accounts), explanations, comparison chart, errors, eight screenshots, reproducibility and M13 controls. |
-| M12.2-06. Acceptance | Chris and engineering | Pending | Recheck implementation, CI and main, then submit a separate closing revision for the owner's decision. |
+| M12.2-06. Acceptance | Chris and engineering | [Reviewed for owner decision](M12_2_ACCEPTANCE.md) | Require the reviewed closing commit, owner approval, unchanged base and passing checks before merge. |
+
+## M12.2 sprint 1 results
+
+[PR #105](https://github.com/ChrisTheITstudent/AutoTrader/pull/105)
+merged the synthetic implementation. The [acceptance review](M12_2_ACCEPTANCE.md)
+records the comparisons, dependency exclusions and outcome. No
+method demonstrated a robust financial advantage over cash.
+
+**Handover.** Chris retains closure. Engineering will verify main
+and record the result on the approved closing PR. Carry the evidence
+into the next authorised sprint. Check realised results independently
+from marked positions. Add probability reliability by confidence range
+to the future monitoring review. Use fresh evidence for each new
+candidate. Preserve tracking and charts across tabs, the historical
+failure, zero credit and existing limits. M13 has not started.
 
 ## Verified in PR #104
 
