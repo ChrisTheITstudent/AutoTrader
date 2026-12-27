@@ -1,9 +1,10 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M12.2 synthetic machine learning comparison · 27 December 2026**
+**AutoTrader AI · M12.3 synthetic model competition · 28 December 2026**
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
+Try [Competition](#compare-competing-models) to follow a changing selection alongside a fixed primary.
 Try [ML lab](#compare-machine-learning-accounts) to compare predicted and realised outcomes across 16 independent accounts.
 Try [Exit lab](#compare-exits) to see why a rule requests a sale and what it earns after costs.
 Use [Compare markets](#compare-markets) to explore the six market categories.
@@ -234,6 +235,15 @@ including higher costs and unseen periods. Review drawdown, recovery,
 security, audit evidence and the [full requirements](requirements/M0.md#provisional-live-gate).
 An explicit owner decision is always required. Ninety days is the
 earliest possible review. It is never a promise of live trading or profit.
+
+### Compare challengers in a future trial
+
+Track the primary and approved challengers side by side. Compare
+the same verified time window, costs, model versions, missing
+outcomes and open holdings. Check the [Competition example](#compare-competing-models)
+for the difference between selecting a proposal and changing the
+primary. A new challenger must build its own forward record.
+A ranking cannot authorise a change.
 
 ### What will update in M13
 
@@ -481,6 +491,75 @@ edit the digest. You can still use the other tools. For a future
 data freshness and unresolved orders before comparing accounts.
 Only reconciled fills can establish realised profit.
 
+## Compare competing models
+
+Open **Profit lab > Competition**. It opens at the end of a recorded
+study. No code, keys, downloads or Windows commands are needed to
+explore it in an existing dashboard. Each of the nine accounts
+receives an independent AUD 50 at the start of each of 36 episodes.
+The ranking and chart carry forward results. Money and positions
+do not carry over.
+
+1. Leave **Adaptive** and **Baseline** selected. Choose **Replay**.
+   **Pause** stops the display. Choose **Play** to resume or **End**
+   to see the whole study. Click the chart or focus it and use the
+   arrows. Home and End go to the first and last observations.
+2. Inspect episodes 1 through 6. Adaptive waits in cash while it
+   collects six earlier results for each model. Logistic is the
+   fixed primary for comparison. Its name stays the same even when
+   another rule ranks first.
+3. At episode **10**, Adaptive chose **Ensemble** based on earlier
+   results. Its forecast was a gain of about 5.12 cents. The actual
+   simulated sale lost 14.69 cents after costs. At episode **11**
+   Adaptive chose Cash. Moving back hides later outcomes.
+
+![Adaptive follows Ensemble at episode 10 and records a loss.](images/competition.webp)
+
+4. Select **Ensemble** under **Model** or choose its name in the
+   ranking. Move to episode **12**. Under **Deterioration**, a loss
+   alert means the last six episodes included two or more sales
+   with a combined loss. Adaptive excludes losing candidates at
+   its next decision. Each candidate keeps its own record.
+5. Under **Forecast error**, compare the first six episodes with
+   the next six. The average distance between forecast and actual
+   sale rose from about 8.52 cents to 18.32 cents. The alert calls
+   attention to the change. It cannot retrain or promote a model.
+
+![Ensemble at episode 12 shows a loss alert and a rise in forecast error.](images/competition-error.webp)
+
+6. Choose **Consensus** and **End**. Under **Probability checks**,
+   the five completed baseline sales had an average predicted
+   chance of profit near 88%. Three made money (60%). Five
+   observations give little evidence about future accuracy.
+7. Inspect episode **11**. A requested sale did not fill. The
+   estimated loss of 23.95 cents on the remaining position offsets
+   most of the 28.91 cents earned on completed sales across the
+   study. Select **Stress** and **End**. Consensus skipped all
+   entries under higher costs. The zero result means no exposure.
+
+### Read the ranking
+
+- **Mean net** averages episodes including cash decisions and
+  conservative open estimates. Compare the selected line with
+  Primary and Cash. The chart shows the running average in AUD. Scroll the table sideways on a
+  small screen to see costs, drawdown and alerts.
+- **Realised total**, wins and profit factor use completed sales.
+  Fees are already deducted. Check **Sold** and **Open**. The
+  largest drawdown is measured within an individual episode.
+- **Signal before entry** uses earlier prices. The condition above
+  it describes what later happened. A selection score is a way
+  to compare earlier outcomes. It cannot predict an exact profit.
+- **Insufficient evidence** means there were too few observations
+  to compare errors. A losing method can go without an alert.
+  The [study](milestones/M12_3.md) details the windows and limits.
+
+If the competition cannot be verified, reopen a trusted matching
+copy and keep the original records. The other tools remain
+available. No alert changes the primary, starts learning or
+places an order. The [M13 monitoring plan](milestones/M13_MONITORING.md#follow-a-primary-and-its-challengers)
+preserves separate records and live charts for a future authorised
+paper trial. This example earns zero learning days, paper days or trades.
+
 ## Try a weekly calculation
 
 1. Choose **Profit lab**, then **Calculator** and **Week**.
@@ -593,6 +672,7 @@ out of screenshots and messages.
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 | [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
 | [M12.1 exit comparison](milestones/M12_1.md) | Eight rules compared on invented price paths under two cost assumptions. One missed sale per selling rule in each set. No rule activated. |
+| [M12.3 competition](milestones/M12_3.md) | Adaptive lost under both cost profiles. Consensus skipped all stress entries. No model qualified. |
 | [M12.2 machine learning](milestones/M12_2.md) | The simple forecast had the smallest average error across both cost profiles. The only positive mean depended on an unsold position. No model qualified. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under

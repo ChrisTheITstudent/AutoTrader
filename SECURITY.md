@@ -32,6 +32,15 @@ reviewed fix. The Python CatBoost distribution was excluded because its
 plotting dependencies introduce an [unpatched Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
 Reassess before introducing a dependency. Do not weaken the audit.
 
+[Competition](docs/milestones/M12_3.md) uses a [reviewed registry](backend/app/competition/registry.py)
+of versioned strategies. Add rules through code review and testing.
+Never load user-supplied code, model files or external data through
+the registry. Rankings, alerts and replay controls have no authority
+to change the primary, relax risk limits, train a model or send orders.
+If the bundled results fail verification, keep the original files
+and restore a matching trusted checkout separately. Preserve earlier
+versions and failed records during any investigation.
+
 ## Historical provider notes
 
 The adapters below are disabled. Treat every external payload as untrusted. Exclude credentials, account details and raw payloads from logs. These notes grant no permission to collect data.

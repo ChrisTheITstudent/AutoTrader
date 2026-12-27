@@ -1,8 +1,42 @@
 # AutoTrader sprint board
 
-**M12.2 sprint 1 | Started 28 December 2026, Brisbane | Advanced machine learning and profitability**
+**M12.3 sprint 1 | Started 28 December 2026, Brisbane | Continuous model evaluation and adaptive intelligence**
 
 ## Sprint goal
+
+Compare a fixed primary with versioned challengers as each new
+synthetic episode ends. Determine whether an adaptive rule improves
+results after costs without changing the primary or using future
+information. Retain AUD 50 per independent simulated account, the
+[M4 controls](M4_ACCEPTANCE.md), earlier adverse evidence and every
+[M13 requirement](M13_MONITORING.md). No new market data, background
+learning, execution service, real money or qualification credit.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M12.3-01. Registry | Engineering | Implemented and tested | Identify each reviewed version, protect the primary and cash benchmark, reject unsafe entries and exercise retirement and rollback without deleting history. |
+| M12.3-02. Comparison | Engineering | Implemented and tested | Use fresh matched paths and both cost profiles. Compare the fixed primary, benchmarks, challengers and custom rules. Check every selected result against the independent ledger. |
+| M12.3-03. Selection | Engineering | Implemented and tested | Verify that later outcomes cannot affect earlier choices. Show why a rule was chosen, when performance and forecasts deteriorated and how often confidence estimates were right. |
+| M12.3-04. Accounts | Engineering | Implemented and tested | Verify realised results separately from open marks. Preserve missed sales, abstentions and losses. Never pool balances, versions, episodes or credit. |
+| M12.3-05. Dashboard and guides | Project manager and engineering | Implemented and tested | Check [Competition](../USER_GUIDE.md#compare-competing-models) against the [study](M12_3.md). Inspect early replay points, narrow layouts, keyboard access and refusal of changed evidence. Refresh screenshots and the M13 handover. |
+| M12.3-06. Acceptance | Chris and engineering | Pending | Review the evidence, failures and limitations. Verify implementation on main. Require Chris's approval of the exact closing revision, unchanged base and successful checks before closure. |
+
+## Verified in PR #106
+
+Chris approved [M12.2](M12_2_ACCEPTANCE.md) at
+`d835afb800c48eaa7cdec4bb3771f5d4acd4f863`.
+The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/106#issuecomment-8122052656)
+confirms [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/d808b545bca293ee4945637d53241e843f590deb).
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52115583409)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52118351640)
+passed with 2,045 backend tests including 19 PostgreSQL crash cases
+and 52 frontend tests. No model qualified. The baseline Logistic
+result depended on an unsold gain. Carry separate realised and open
+figures and probability checks by confidence range into M12.3.
+
+**M12.2 sprint 1 | Started 28 December 2026, Brisbane | Advanced machine learning and profitability**
+
+## M12.2 goal
 
 Determine whether a frozen forecast improves simulated decisions after
 fees and delays. Use the same evidence and AUD 50 for independent

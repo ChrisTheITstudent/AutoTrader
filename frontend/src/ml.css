@@ -87,6 +87,7 @@
 }
 @media(max-width:520px) {
   .lab-switch.switcher { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100% }
+  .lab-switch.switcher button:last-child:nth-child(odd) { grid-column:1/-1 }
   .lab-switch.switcher button svg { display:inline }
   .ml-tools label:first-child { flex-basis:100% }
   .ml-tools select { font-size:13px }

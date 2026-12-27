@@ -4,8 +4,8 @@ Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstuden
 This is a future design for a separately authorised paper trial. M10
 replays fixed synthetic records. M11 checks only the private local
 service. Profit lab illustrates [market costs](M12.md),
-[exit choices](M12_1.md) and [machine learning](M12_2.md) on
-synthetic data. M13 has not started.
+[exit choices](M12_1.md), [machine learning](M12_2.md) and
+[model competition](M12_3.md) on synthetic data. M13 has not started.
 An updating display grants no authority to place orders, train a
 model or collect data.
 
@@ -36,6 +36,32 @@ outcome only when the evidence is complete. Show the number of missing
 outcomes alongside forecast errors. Keep the hypothetical result of a
 skipped proposal out of profit and trade counts. The [ML lab examples](../USER_GUIDE.md#compare-machine-learning-accounts)
 restart at AUD 50 each episode and cannot supply ongoing account history.
+
+## Follow a primary and its challengers
+
+For a future authorised comparison, identify the frozen primary and
+each approved challenger before the period begins. Use separate
+ledgers on the same timestamped evidence, including the cash and
+passive benchmarks. Compare identical periods and cost assumptions.
+Label stress scenarios separately. Show elapsed coverage and the
+number of completed trades alongside any ranking. A lead based on
+one unsold gain should be easy to identify.
+
+For each model, group forecasts by probability range and compare
+the predicted and observed frequencies of profit. Show the number of
+verified outcomes and how many were missing. Link an alert to its
+reference period and recent errors. If a rule chooses between models,
+log the rule version, available alternatives, selection reason and
+evidence cutoff before evaluating the result. A later market label or
+fill cannot justify an earlier choice.
+
+Keep changes in ranking separate from decisions to replace the
+primary. Retain the losing records and versions after retirement or
+rollback. Reconcile outstanding positions and stops before resuming.
+An alert or strong challenger result can trigger review only. A changed
+candidate needs fresh forward evidence and cannot inherit another
+version's days or trades. The [Competition replay](../USER_GUIDE.md#compare-competing-models)
+allows practice with this comparison and earns zero credit.
 
 ## Chart behaviour
 

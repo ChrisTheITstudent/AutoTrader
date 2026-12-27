@@ -33,6 +33,8 @@ The [M12.1 acceptance review](docs/milestones/M12_1_ACCEPTANCE.md) shows how a m
 
 The [M12.2 acceptance review](docs/milestones/M12_2_ACCEPTANCE.md) records the two XGBoost comparisons, software excluded by dependency checks and why the positive dashboard mean did not establish profitability.
 
+[M12.3 continuous model evaluation](docs/milestones/M12_3.md) compares nine independent accounts in a finite synthetic replay. In **Profit lab > Competition**, [follow a selector](docs/USER_GUIDE.md#compare-competing-models) as it picks a frozen rule or stays in cash. Inspect versioned decisions, open positions, losses and forecast deterioration. No qualifications, automatic training or activation.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
