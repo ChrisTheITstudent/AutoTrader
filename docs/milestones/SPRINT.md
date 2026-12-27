@@ -1,5 +1,44 @@
 # AutoTrader sprint board
 
+**M13 sprint 5 | 28 December 2026, Brisbane | Inspect midnight evidence**
+
+## Sprint 5 goal
+
+Use [Profit lab > Midnight](../USER_GUIDE.md#inspect-the-midnight-chart)
+to inspect the close and the first new-day price separately. Retain
+the exact order of events, including events at the same time. Use
+only the existing fixed synthetic cases. Do not change the tracker
+or connect to a service.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-20. Reproduce the evidence | Engineering | Tested locally | Build the 14 histories from verified M4 decisions and M6 results. Check the complete file and digest. Refuse a changed file. |
+| M13-21. Inspect the accounts | Engineering | Tested locally | Show each account separately. Display all 257 records in sequence. Separate open positions and realised profit. Keep gaps visible. |
+| M13-22. Verify navigation | Engineering | Tested locally | Test keyboard, pointer and emulated touch. Preserve the protected tracker lock and avoid service reads on the chart. |
+| M13-23. Refresh guides | Project manager | Updated | Verify both examples and the revised Profit lab screens. Preserve all limits and the failed historical comparison. |
+| M13-24. Decision on later fills | Chris | Proposed | Review the [separate synthetic order tests](M13_INTEGRATION.md#proposed-order-tests-for-owner-review) before any change to the risk architecture. |
+
+The eight complete examples and six withheld cases earn no credit.
+The account remains independent at AUD 50 starting capital. M13 stays
+open. The forward trial has not started. Keep the 30 learning days,
+60 subsequent paper days and 500 legitimate simulated trades for each
+frozen candidate. Retain all other safety limits and restrictions.
+
+## Integration in PR #113
+
+The [M4 and M6 review](https://github.com/ChrisTheITstudent/AutoTrader/pull/113#pullrequestreview-6523929065)
+checked the same-time close, retained safety events and receipt
+verification. The Linux run passed 2,250 backend tests. It skipped
+the PostgreSQL crash test because the local server binaries were absent.
+One existing Starlette deprecation warning remains.
+
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52176025679)
+passed with 2,251 backend tests, 74 frontend tests and 19 PostgreSQL
+crash cases. The change merged at
+[65add5f](https://github.com/ChrisTheITstudent/AutoTrader/commit/65add5fb957a1c2bf2672c9c9f955159d27aeb84).
+See the [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52176921057)
+for the integration result.
+
 **M13 sprint 4 | 28 December 2026, Brisbane | Synthetic midnight integration**
 
 ## Sprint 4 goal

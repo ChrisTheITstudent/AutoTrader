@@ -159,6 +159,13 @@ next opening. Do not count a closing record as a fill or include a
 price after the final close in the result. The exercise supplies no
 data to the tracker.
 
+The [Midnight viewer](../USER_GUIDE.md#inspect-the-midnight-chart)
+in Profit lab demonstrates the required ordering with a saved file.
+Records 14 and 15 have the same Brisbane time. A chart selection
+changes only the inspection point. The two-day result always refers
+to the full example. Missing values break the line. A future trial
+still needs independently verified records for each ongoing account.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the

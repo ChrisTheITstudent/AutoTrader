@@ -14,6 +14,10 @@ const CompetitionPanel = lazy(() => import('./CompetitionPanel').catch(()=>({
   default: ()=><p role="alert" className="error">The competition viewer could not load. Reopen a trusted local copy.</p>,
 })));
 
+const MidnightPanel = lazy(() => import('./MidnightPanel').catch(()=>({
+  default: ()=><p role="alert" className="error">The midnight viewer could not load. Reopen a trusted local copy.</p>,
+})));
+
 function money(amount: number | null) {
   if (amount === null) return 'Unavailable';
   return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD',
@@ -28,8 +32,9 @@ function saved(): Period | 'all' {
 }
 
 export function Profit() {
-  const [tool, setTool] = useState<'calculator' | 'markets' | 'exits' | 'ml' | 'competition'>('calculator');
+  const [tool, setTool] = useState<'calculator' | 'markets' | 'exits' | 'ml' | 'competition' | 'midnight'>('calculator');
   const [openedML, setOpenedML] = useState(false);
+  const [openedMidnight, setOpenedMidnight] = useState(false);
   const [openedCompetition, setOpenedCompetition] = useState(false);
   return <>
     <div className="page-heading">
@@ -52,6 +57,11 @@ export function Profit() {
         }}>
           <Icon name="switch" size={16}/> Competition
         </button>
+        <button aria-pressed={tool==='midnight'} onClick={() => {
+          setOpenedMidnight(true); setTool('midnight');
+        }}>
+          <Icon name="clock" size={16}/> Midnight
+        </button>
       </div>
     </div>
     <div hidden={tool!=='calculator'}>
@@ -65,6 +75,11 @@ export function Profit() {
     </div>
     <div hidden={tool!=='competition'}>
       {openedCompetition && <Suspense fallback={<p role="status">Opening the offline comparison…</p>}><CompetitionPanel/></Suspense>}
+    </div>
+    <div hidden={tool!=='midnight'}>
+      {openedMidnight && <Suspense fallback={<p role="status">Opening the midnight viewer…</p>}>
+        <MidnightPanel/>
+      </Suspense>}
     </div>
   </>;
 }

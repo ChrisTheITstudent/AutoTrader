@@ -1806,3 +1806,27 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Keep old refusals and the failed historical comparison. Retain AUD
   50 per independent account, every limit and zero credit. No new
   collection, autonomous learning, trading service or real funds.
+
+## 28 December 2026 - M13 read-only midnight chart
+
+- [Profit lab > Midnight](USER_GUIDE.md#inspect-the-midnight-chart)
+  displays eight verified histories and six withheld results from the
+  integrated exercise. The command-line report remained byte-identical
+  after the example generator was shared with the dashboard builder.
+- The builder reproduces all 257 records and checks each account
+  against M4 and M6. A separate test compares the exact saved file
+  and its digest. A changed file blocked the display in Chromium.
+- Linux Chromium checked all 14 selections at widths of 320, 390, 768,
+  1,100 and 1,440 pixels. Keyboard inspection matched the time and
+  equity for each record. Pointer and emulated touch checks passed.
+  Updated the ten earlier Profit lab screenshots and added two
+  examples of the midnight chart.
+- The tracker stopped protected reads when the user left Accounts.
+  The first test expected the code field to be visible immediately
+  on return. The tracker opens in Preview. The corrected check selected
+  Follow local and confirmed a blank code field. Pauses, restart and
+  expired access still required verified data and local access.
+- The production build and 79 frontend tests passed. No physical
+  mobile device or Windows runtime check. No new endpoint, permission,
+  collection, autonomous learning, operational trading or qualification.
+  All independent starting balances remain AUD 50.
