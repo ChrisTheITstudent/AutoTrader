@@ -1497,3 +1497,15 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   AUD 50, every safety threshold and the historical failure. No
   additional data, spending, activation, execution, autonomous
   learning, continuous optimisation or qualifying credit.
+
+## 27 December 2026 - M9 acceptance review
+
+- [M9-08](milestones/M9_ACCEPTANCE.md) maps the fixed search and
+  its limitations to M0. [PR #95](https://github.com/ChrisTheITstudent/AutoTrader/pull/95)
+  passed review and PR CI. The merged tree and all 21 changed files
+  matched the review. The reference abstained at every instant.
+  Repricing the same two-input choices under stress reversed the sign.
+- Closing documentation only. Explicit owner approval of the reviewed
+  revision and merge are required. Retain AUD 50, all restrictions,
+  historical evidence and the M4 failure. Neither the approved dashboard
+  design nor the 30-day learning requirement activates a new service.
