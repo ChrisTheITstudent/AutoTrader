@@ -11,6 +11,8 @@ The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean rever
 
 The [M8 machine learning study](docs/milestones/M8.md) tests forecasts on invented prices and checks how they respond when a pattern reverses. The simpler success-rate forecast had lower error than the challenger. The [M8 acceptance review](docs/milestones/M8_ACCEPTANCE.md) covers offline synthetic experiments only. The study cannot place orders or deploy a model.
 
+The [M9 offline comparison](docs/milestones/M9.md) tested six alternatives on fresh synthetic inputs. None beat the earlier success rate. A favourable hypothetical result turned negative when the same choices faced higher costs and longer delays. No model was promoted. [Simulation account tabs and qualification periods](docs/requirements/M0.md#simulation-accounts-and-qualification) are approved requirements for future work. Neither period has started.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)

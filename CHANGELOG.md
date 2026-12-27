@@ -1,5 +1,10 @@
 # Changelog
 
+## M9 autonomous optimisation (unreleased)
+
+- [Compare six alternatives](docs/milestones/M9.md) with a reference in a single explicitly invoked synthetic offline run. Preserve all validation losses, restore the locked decision and report hypothetical outcomes separately. Retain the reference. No promotion or continuous service.
+- Record the approved [simulation account dashboard and 30 learning days](docs/requirements/M0.md#simulation-accounts-and-qualification) before separate qualification. No changes to execution, risk controls, capital or permitted data.
+
 ## M8 machine learning engine (unreleased)
 
 - [Assess synthetic forecasts](docs/milestones/M8.md) against fixed comparisons under two cost assumptions. Verify timing, model restoration, input separation and error alerts. No trading integration or autonomous learning.
