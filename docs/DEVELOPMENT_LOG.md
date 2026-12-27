@@ -1570,7 +1570,7 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 ## 27 December 2026 - M12 synthetic multi-market comparison
 
 - Verified the [M11 merge and CI](https://github.com/ChrisTheITstudent/AutoTrader/pull/100#issuecomment-8119248737)
-  before opening the [M12 sprint](milestones/SPRINT.md#sprint-goal).
+  before opening the [M12 sprint](milestones/SPRINT.md#m12-goal).
 - Added the [catalogue and comparison](milestones/M12.md), seven
   scheduled observations, same-ticker venue isolation, distinct USD
   and USDT rates, whole and fractional quantities and decimal costs.
@@ -1662,3 +1662,23 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
 - Preserve every restriction, negative result, simulated AUD 50
   and zero credit. Closure requires Chris's approval of the reviewed
   closing revision. No later milestone starts automatically.
+
+## 28 December 2026 - M12.3 synthetic competition
+
+- Verified the [M12.2 merge](https://github.com/ChrisTheITstudent/AutoTrader/pull/106#issuecomment-8122052656)
+  and matching local tree. Retain all earlier studies and the failed
+  M4 historical comparison.
+- Added the reviewed registry, challenger retirement and rollback,
+  matched sequential replay, two custom rules and adaptive selection.
+  Rebuilt all 648 [synthetic outcomes](milestones/M12_3.md) from M4
+  ledgers. Independently checked selection, net amounts, fees,
+  drawdown and higher-cost sensitivity. Adaptive lost under both
+  profiles. The only positive baseline mean reversed at higher costs
+  for the same choices.
+- Reviewed [Competition](USER_GUIDE.md#compare-competing-models),
+  loss and forecast alerts, probability ranges, browser controls,
+  responsive layouts, refusal of missing and changed data and all
+  ten refreshed Profit lab screenshots. Retained the
+  [M13 requirements](milestones/M13_MONITORING.md). Windows first
+  use remains unverified. No new permission, service, data collection,
+  autonomous learning, model promotion or progress credit.

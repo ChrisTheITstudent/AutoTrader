@@ -1,0 +1,63 @@
+.competition { --against:#ffc478; --signal:#ff9b92 }
+.race-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.competition .replay {
+  background:#101a28; padding:10px 14px; margin:14px 0 18px;
+  border-radius:10px; border:1px solid var(--edge)
+}
+.competition .transport { flex:1 1 260px; max-width:580px }
+.competition .transport input { flex:1; min-width:48px }
+.competition .transport button:first-child { min-width:80px; color:var(--brand); background:#193537; border-color:#29534e }
+.competition .ml-tools .actions { max-width:100% }
+.competition .ml-tools label,.competition .ml-tools select { min-width:0; max-width:100% }
+.competition .hint,.competition .ml-reason { overflow-wrap:anywhere }
+.competition .ml-reason p:first-child { margin:0; color:var(--ink); font-size:13px }
+.competition .race-rank { background:#153432; color:var(--brand); font-size:13px; font-weight:600; padding:5px 11px; border-radius:7px }
+.race-key { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:18px; color:var(--sub); font-size:12px }
+.race-key span { display:inline-flex; gap:6px; align-items:center }
+.race-key span::before { content:""; width:16px; border-top:2px solid var(--brand) }
+.race-key .race-primary::before { border-top:2px dashed var(--against) }
+.race-key .race-zero::before { border-top:2px dotted var(--sub) }
+.race-key .race-alert::before,.race-plot .race-alert { width:6px; height:6px; background:var(--signal); border:none; border-radius:50% }
+.plot.race-plot { height:clamp(152px,30cqw,225px); margin:22px 12px 34px 49px; touch-action:pan-y }
+.race-plot i { color:var(--brand) }
+.race-plot .race-primary { color:var(--against) }
+.race-plot .race-alert { position:absolute; top:0; margin:-3px }
+.race-plot .crosshair { border-color:#7d93a9 }
+.competition .race-table th:first-child { z-index:1 }
+.race-table th button {
+  background:transparent; padding:0 5px; min-height:38px; justify-content:start; width:100%;
+  font-size:13px; border:none; text-align:left; gap:8px
+}
+.race-table th button span:first-child { font-size:12px; color:var(--sub); width:16px }
+.race-table th button small { display:block; font-size:11px; margin:1px 0 0 }
+.competition .race-table th,.competition .race-table td { padding-block:7px }
+.competition .race-diagnostics { margin-top:18px; grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr) }
+.race-window { display:flex; gap:6px; margin-top:16px }
+.race-window span {
+  flex:1; max-width:72px; text-align:center; padding:8px 0; border-radius:6px; background:var(--surface);
+  font-size:13px; font-weight:600
+}
+.race-window .flag { background:#432934; color:var(--signal); box-shadow:0 -3px var(--signal) inset }
+.race-bands { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:16px }
+.race-error-grid { display:grid; grid-template-columns:1fr 1fr 1.65fr; align-items:center; gap:12px }
+.race-bands>div,.race-error-grid>div { background:#0d1825; border:1px solid var(--edge); padding:12px; border-radius:8px }
+.race-bands small { display:block; margin-top:2px }
+.race-rate { display:flex; gap:2px; flex-wrap:wrap; justify-content:space-between; margin-top:10px; color:var(--sub); font-size:12px }
+.race-rate b { color:var(--ink); font-weight:550 }
+.race-meter { background:var(--edge); margin-top:5px; border-radius:3px; height:5px }
+.race-meter span { display:block; height:100%; background:var(--against); border-radius:inherit }
+.race-meter.observed span { background:var(--brand) }
+@container (max-width:805px) {
+  .race-error-grid { grid-template-columns:1fr 1fr }
+  .race-error-grid p { grid-column:1/-1 }
+}
+@container (max-width:480px) {
+  .race-bands,.race-error-grid { grid-template-columns:minmax(0,1fr) }
+  .plot.race-plot { margin-left:41px }
+  .race-plot .ylabel { right:calc(100% + 6px) }
+  .competition .race-table th,.competition .race-table td { padding-inline:4px }
+  .race-table th button { font-size:12px; padding:0; gap:3px }
+}
+@media (max-width:930px) {
+  .competition .race-diagnostics { grid-template-columns:minmax(0,1fr) }
+}

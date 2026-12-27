@@ -1,5 +1,11 @@
 # Changelog
 
+## M12.3 continuous model evaluation and adaptive intelligence (unreleased)
+
+- [Compare a fixed primary, challengers, benchmarks and an adaptive selector](docs/milestones/M12_3.md). Replay 36 new paired synthetic episodes under two cost profiles. Verify every outcome and recovery checkpoint.
+- [Inspect the chart and rankings](docs/USER_GUIDE.md#compare-competing-models) as results arrive. Separate open positions, completed sales, forecast errors and loss alerts. Update ten screenshots and the guides.
+- Keep AUD 50 per simulation, original failures, zero credit and all restrictions. No data collection, autonomous learning, model promotion or execution.
+
 ## M12.2 advanced machine learning and profitability (unreleased)
 
 - [Compare 16 synthetic accounts](docs/milestones/M12_2.md) on simultaneous BTC and ETH examples. Compare estimated gains, losses, sale timing, conditional probabilities, adverse costs and errors across four market conditions.
