@@ -5,7 +5,7 @@ for isolated tests. The prototype verifies an account value at two
 successive Brisbane midnights. It can do this because the synthetic
 market specifies every event in advance.
 
-**The existing simulator still withholds cross-day returns.** The
+**The point-only simulator still withholds cross-day returns.** The
 [historical M4 validation](M4_ACCEPTANCE.md#historical-result-and-decision)
 failed. That result still applies. M13 remains open. The forward trial
 has not started. The learning and paper qualification periods have
@@ -180,9 +180,11 @@ power loss or establish production durability.
 
 ## Limits and next decision
 
-The prototype runs separately. It leaves the M4 provider reconciler,
-M6 performance reader, settings, qualification logic and dashboard
-unchanged. The study cannot change a safety threshold.
+The original prototype remains a separate comparison. Chris approved
+[synthetic integration with M4 and M6](M13_INTEGRATION.md) after the
+study. The integrated exercise checks the journal against the original
+example. It leaves provider policy, settings, qualification logic and
+the dashboard unchanged. The study cannot change a safety threshold.
 
 | Control | Value for each independent simulated account |
 |---|---:|
@@ -192,11 +194,11 @@ unchanged. The study cannot change a safety threshold.
 | Stop for drawdown from the peak | 10% |
 | Exposure ceiling | 50% |
 
-**Do not integrate the prototype without a separate review and explicit
-owner approval.** The synthetic closing record gives no guarantee
-about an external provider.
+**Do not use synthetic evidence for an operational account.**
+The synthetic closing record gives no guarantee about an external
+provider.
 
-Before integration, specify how to do these tasks.
+Before any operational integration, specify how to do these tasks.
 
 1. Account for every change at the actual sources.
 2. Reconcile orders with unknown status.

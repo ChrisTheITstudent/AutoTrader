@@ -1,0 +1,122 @@
+# M13 - Verify two Brisbane midnights with M4 and M6
+
+Chris approved this integration for **synthetic data only**. The M4
+risk engine continues one account. M6 measures its performance from
+the verified risk journal. Each independent account starts with AUD 50.
+All safety limits remain in force. The [original controls](M13_BOUNDARY.md)
+still withhold returns. The [historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+remains failed.
+
+## Run the exercise
+
+Use the prepared Python 3.12 environment with the locked dependencies.
+The [demonstration](../../backend/scripts/midnight_integration.py)
+uses disposable SQLite databases in memory. It takes no arguments.
+See the [Windows walkthrough](../USER_GUIDE.md#check-the-integrated-midnight-results).
+
+1. Open the `backend` directory.
+2. Run the demonstration.
+
+   ```text
+   python -B -m scripts.midnight_integration
+   ```
+
+3. Check that `scope` is `synthetic_midnight_integration`.
+4. Check that `qualification_credit` is `false`.
+5. Compare the report with the results below.
+6. If a check fails, stop the exercise.
+7. Keep the original report for review.
+
+The eight entries in `cases` cover BTC and ETH, two cost profiles and
+full or partial purchases. Each account holds 0.060 units. A partial
+purchase cancels the remaining 0.001 units. No sale occurs. Realised
+profit is AUD 0.00000000. The [reference table](M13_PROTOTYPE.md#results)
+gives both closes and the estimated change after costs for each case.
+
+For the first BTC case, equity closes at AUD 50.04687459 and then
+AUD 49.80807890. The two-day change is AUD -0.19192110. This estimate
+cannot establish profitability.
+
+## What the journal proves
+
+The [M4 replay](../../backend/app/risk/midnight.py) reconstructs the
+opening journal and checks the account, order identity and limits.
+The same risk engine then processes the [synthetic event sequence](M13_PROTOTYPE.md#evidence-contract).
+It checks the first and last distinct times of each block of identical
+inputs. The first block overlaps record 7. M4 checks that value once
+more without posting a duplicate.
+
+| Record in a complete case | Meaning |
+|---|---|
+| 1 to 7 | The opening purchase settles. No order remains pending. |
+| 14 | At the first midnight, phase 0 uses the prior account and fresh pre-midnight prices. This close sets the next opening. |
+| 15 | At the same time, phase 1 applies the first new-day price. It can change the peak and trigger a stop. |
+| 21 | At the second midnight, phase 0 ends the comparison before any further price change. |
+
+The [M6 reader](../../backend/app/backtest/midnight.py) verifies the
+journal and receipt. It checks sequence, phase, unchanged holdings,
+both closes, daily openings and the peak. It divides each day's change
+by its opening value. It checks that both changes sum to the total
+change from AUD 50.
+
+M6 compares the result with the [original study](../../backend/app/midnight/study.py).
+The study calculates its own daily results and checks sale proceeds
+with separate fee arithmetic. Both paths share the event parser,
+synthetic schedule and M4 pricing functions. Agreement cannot detect
+all shared errors or prove that an external provider recorded every
+change. A manual stop overrides the comparison because the study has
+no operator input.
+
+## Refusals and recovery
+
+**Warning.** A completed journal can contain a refusal. Check
+`performance.complete` before using a result.
+
+All six entries in `refusals` withhold returns. A suspension, drawdown
+stop, emergency stop, unknown order, late close or missing final close
+leaves `days` empty and `net_aud` and `return_pct` null. An earlier
+verified close can remain visible. A missing final close can produce
+21 records because the last record documents the refusal.
+
+The [journal](../../backend/app/risk/journal.py) uses two distinct checks.
+
+| Operation | Required evidence |
+|---|---|
+| Resume an interrupted test | Supply the externally retained committed count as `expected_sequence`. M4 checks the original inputs, including the unread suffix, and replays every committed record before it appends. |
+| Measure performance | Supply the separately retained M4 receipt as `expected_receipt`. It binds the input manifest and replay result. A count alone cannot distinguish a final close from a manual stop at the same sequence. |
+
+The demonstration keeps the receipt in memory outside the database.
+It provides no durable external trust service.
+
+1. If the committed count is uncertain, stop recovery.
+2. Preserve the original evidence and the separate checkpoint.
+3. If a receipt or journal check fails, stop the comparison.
+4. Do not derive a replacement checkpoint from the suspect database.
+5. Do not resume a sealed journal.
+6. Do not replace an unavailable return with zero.
+
+## Verification and next decision
+
+The focused Linux Python 3.12 run passed 163 tests, including
+[restart](../../backend/tests/test_midnight_journal.py),
+[performance](../../backend/tests/test_midnight_performance.py) and
+[refusal checks](../../backend/tests/test_midnight_integration.py).
+Windows operation and physical power loss remain unverified.
+
+To repeat this check, run the following command from `backend` in
+the prepared Linux environment.
+
+```bash
+python -B -m pytest -o addopts='' -q tests/test_midnight*.py tests/test_m13_midnight.py tests/test_backtest_returns.py
+```
+
+The current format permits no further orders or fills after the
+opening. A proposed extension requires separate owner review. Carry
+order identity, remaining quantity and reservations across midnight.
+Test confirmed fills, cancellations, partial fills and unknown outcomes.
+An unknown outcome must block new exposure until reconciliation.
+
+M13 remains open. No exercise earns learning days, paper days or trades.
+No change to provider policy, collection, autonomous learning,
+operational paper trading, live trading or real-money execution is
+authorised.

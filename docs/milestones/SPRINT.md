@@ -1,5 +1,49 @@
 # AutoTrader sprint board
 
+**M13 sprint 4 | 28 December 2026, Brisbane | Synthetic midnight integration**
+
+## Sprint 4 goal
+
+Chris approved [integration with M4 and M6](M13_INTEGRATION.md) for
+synthetic data only. Verify the value of one continuing account at
+two Brisbane midnights. Keep the original [point observations](M13_BOUNDARY.md)
+as refusal controls and the [prototype](M13_PROTOTYPE.md) as a comparison.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-16. Risk journal | Engineering | Tested locally | Verify the seven opening records. Continue the same account. Process each close before any new-day price at the same time. Preserve peaks, suspensions and stops. |
+| M13-17. Performance | Engineering | Tested locally | Recheck the M4 journal in M6. Use the first close as the next opening. End at the second close. Compare both days and the total with the study. |
+| M13-18. Failure and recovery | Engineering | Tested locally | Reject late, incomplete or conflicting evidence. Distinguish an unknown order from a confirmed cancellation. Check the committed records after an interruption. Preserve all earlier refusals. |
+| M13-19. Handover | Project manager | Updated | Compare the [Windows walkthrough](../USER_GUIDE.md#check-the-integrated-midnight-results) with the synthetic report. Record tests and outstanding checks separately. |
+
+M13 remains open. Each independent account starts with AUD 50.
+Keep all safety thresholds. No new orders after the opening, provider
+policy changes, collection, autonomous learning, operational paper
+trading, broker connection, live trading or real funds. Every exercise
+earns zero qualification credit.
+
+### Additional local checks
+
+On Linux, 163 focused tests passed. A separate check covered all
+40 combinations of asset, order quantity, costs and price or safety
+path. Sixteen had complete evidence. The remaining 24 recorded a
+suspension or stop. All 440 single-record deletions withheld returns.
+
+At each reachable close and first new-day mark, a test writer exited
+before the journal insert, before commit or after commit. All 240
+SQLite restarts matched the reference receipt and performance result.
+This checks abrupt process exits. Physical power loss remains untested.
+
+## Verified in PR #112
+
+The [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/112#issuecomment-8130780341)
+confirms the [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/d6f63d653ea5baa39aa71d4e1885a36cf0070686).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52171414628)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52172424940)
+passed with 2,196 backend tests, 74 frontend tests and 19 PostgreSQL
+crash cases. The [writing targets](../DOCUMENTATION.md) apply to all
+new and revised guidance.
+
 **M13 sprint 3 | 28 December 2026, Brisbane | Synthetic midnight evidence**
 
 ## Sprint 3 goal
@@ -16,7 +60,7 @@ share a timestamp. Preserve the original recordings and failed M4 result.
 | M13-12. Recovery | Engineering | Merged in #111 | Compare restarted and uninterrupted histories across multiple midnights, open positions, partial fills, higher costs, suspensions and stops. Preserve the peak. |
 | M13-13. Returns | Engineering | Merged in #111 | Withhold affected returns when any required valuation or boundary is unverified. Keep the existing M4 and M6 controls unchanged. |
 | M13-14. Handover | Project manager | Updated | Check the [prototype guide](M13_PROTOTYPE.md) against `python -B -m scripts.midnight_demo` in the prepared backend. Distinguish illustrative results from qualification. |
-| M13-15. Integration | Chris | Unapproved | Review the study separately before any change to provider qualification, risk decisions or the performance reader. |
+| M13-15. Integration | Chris | Approved for sprint 4 | Integrate synthetic midnight evidence with M4 risk and M6 performance. Keep provider policy and operational permissions unchanged. |
 
 M13 remains open. The forward trial has not started. Keep AUD 50 per
 independent account and all safety limits. All synthetic results earn

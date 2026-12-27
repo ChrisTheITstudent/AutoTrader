@@ -259,6 +259,14 @@ class _Replay:
                 boundary, _ = _mark(
                     self.account, self.previous, self.rules, self.costs, self.used, self.sold
                 )
+        return self._apply(now, check, order, stop, market, reasons, valuation, boundary)
+
+    def _apply(
+        self, now: int, check: Observation | None, order: LimitDecision | None, stop: bool,
+        market: Market | None, reasons: list[str], valuation: Market | None,
+        boundary: Decimal | None,
+    ) -> Row:
+        """Apply one reconciled event. Only the input reader can establish a boundary."""
         if valuation is not None:
             # History never goes back to an earlier quote on the same venue.
             self.used = {
@@ -304,14 +312,12 @@ class _Replay:
                 return
 
 
-def run(
-    engine: Engine, segments: list[bytes],
-    observations: tuple[Observation, ...] | bytes | PublishedEvidence,
+def _prepare(
+    segments: list[bytes], observations: tuple[Observation, ...] | bytes | PublishedEvidence,
     orders: tuple[LimitDecision, ...], *, rules: dict[str, Rules], fx_tick: Decimal,
-    mode: journal.Mode, costs: Costs = DEFAULT_COSTS, stop_ms: int | None = None,
-    shutdown: Event | None = None,
-) -> Row:
-    """Replay a pinned offline scenario. No callback can authorise a fill."""
+    costs: Costs, stop_ms: int | None,
+) -> tuple[str, _Replay, Iterator[journal.Record]]:
+    """Build the same verified replay for the ordinary ledger and the M13 opening."""
     if not segments or sum(map(len, segments)) > MAX_ARCHIVE_BYTES or len(orders) > 10_000:
         raise ValueError("invalid risk replay size")
     segments = list(segments)
@@ -392,8 +398,22 @@ def run(
         fx_tick=fx_tick, costs=asdict(costs), stop_ms=stop_ms,
     ))
     worker = _Replay(history, rules, costs, fx_tick, policy)
+    return manifest, worker, worker.records(sorted(timeline), checks, plan, stop_ms)
+
+
+def run(
+    engine: Engine, segments: list[bytes],
+    observations: tuple[Observation, ...] | bytes | PublishedEvidence,
+    orders: tuple[LimitDecision, ...], *, rules: dict[str, Rules], fx_tick: Decimal,
+    mode: journal.Mode, costs: Costs = DEFAULT_COSTS, stop_ms: int | None = None,
+    shutdown: Event | None = None,
+) -> Row:
+    """Replay a pinned offline scenario. No callback can authorise a fill."""
+    manifest, worker, records = _prepare(
+        segments, observations, orders, rules=rules, fx_tick=fx_tick, costs=costs, stop_ms=stop_ms,
+    )
     result = journal.run(
-        engine, manifest, worker.state(), worker.records(sorted(timeline), checks, plan, stop_ms),
+        engine, manifest, worker.state(), records,
         mode=mode, shutdown=shutdown,
     )
     if result["status"] == "complete" and result["state"]["pending"] is not None:

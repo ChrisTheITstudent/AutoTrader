@@ -66,6 +66,12 @@ Do not use linked files. A digest inside the database cannot prove
 that someone did not restore an older copy. The [midnight study](docs/milestones/M13_PROTOTYPE.md)
 uses only temporary synthetic data. It cannot certify a restored account.
 
+The [integrated synthetic exercise](docs/milestones/M13_INTEGRATION.md)
+keeps its expected receipt outside the temporary database. A restored
+copy with the same record count can omit an emergency stop. Do not
+replace a trusted receipt with a new one from the restored copy.
+If verification fails, follow the [failure procedure](#if-evidence-verification-fails).
+
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
 secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)

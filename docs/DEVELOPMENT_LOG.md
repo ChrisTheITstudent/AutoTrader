@@ -1783,3 +1783,26 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   report entries. The Windows instructions still need an owner-host
   test. No settings, authorisations or software behaviour changed
   in this documentation revision.
+
+## 28 December 2026 - M13 synthetic midnight integration
+
+- Chris approved the [M4 and M6 integration](milestones/M13_INTEGRATION.md)
+  using synthetic evidence only. Continued the existing opening journal.
+  Rechecked M4 decisions against a separate receipt before M6 released
+  either daily result. The original prototype report remained byte-identical.
+- Review found that excluding an invalid closing record could hide the
+  missing boundary and the evidence error count in M6. Preserve both.
+  Withhold the current valuation and dependent returns.
+- A manual stop and a valid close can have the same record number.
+  Check the expected receipt against the verified journal. Test a
+  replacement at the same length and a rollback to a shorter copy.
+- A new test initially compared two decimal quantities as formatted
+  text. It now compares the exact numerical holding. The journal and
+  original recording remain unchanged.
+- [Local evidence](milestones/SPRINT.md#additional-local-checks)
+  includes 163 focused tests, 440 missing records and 240 abrupt
+  process exits. Ruff and strict mypy passed, including the Windows
+  type target. This does not verify Windows execution or real providers.
+- Keep old refusals and the failed historical comparison. Retain AUD
+  50 per independent account, every limit and zero credit. No new
+  collection, autonomous learning, trading service or real funds.

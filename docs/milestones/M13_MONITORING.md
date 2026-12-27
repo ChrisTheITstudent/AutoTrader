@@ -152,6 +152,13 @@ monitor must show the covered interval and distinguish an open lot's
 estimated exit value from realised cash. The study has no dashboard
 feed, qualification authority or access to a running account.
 
+The [synthetic M4 and M6 exercise](M13_INTEGRATION.md) processes the
+previous day's close before any new-day price with the same timestamp.
+A future chart must preserve that order. Show the first close as the
+next opening. Do not count a closing record as a fill or include a
+price after the final close in the result. The exercise supplies no
+data to the tracker.
+
 ## Checks before any future trial
 
 Use synthetic tests first. Switch tabs during activity, close the

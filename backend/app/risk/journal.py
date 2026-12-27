@@ -167,10 +167,15 @@ def run(
     *,
     mode: Mode,
     shutdown: Event | None = None,
+    expected_sequence: int | None = None,
 ) -> dict[str, Any]:
     """Consume canonical decisions in order. Each commit includes the complete next state."""
     if mode not in ("new", "resume", "verify") or not isinstance(records, Iterator):
         raise ValueError("invalid risk replay mode or source")
+    if expected_sequence is not None and (
+        mode != "resume" or type(expected_sequence) is not int or expected_sequence < 0
+    ):
+        raise ValueError("invalid external checkpoint")
     _object(manifest)
     _object(initial)
     with engine.begin() as db:
@@ -196,6 +201,8 @@ def run(
             if saved.manifest != manifest or saved.initial != initial:
                 raise ValueError("risk ledger input mismatch")
             count, state, stopped = _prefix(db, saved, records)
+            if expected_sequence is not None and count != expected_sequence:
+                raise ValueError("external checkpoint mismatch")
     if stopped and mode != "verify":
         raise JournalStopped("risk ledger sealed")
 
