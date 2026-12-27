@@ -1464,3 +1464,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   capital, existing limits and historical failure. No training service,
   model activation, new data, live execution, spending or learning
   between runs. M8 closure remains a separate owner decision.
+
+## 27 December 2026 - M8 acceptance review
+
+- [M8-08](milestones/M8_ACCEPTANCE.md) maps the study to M0.
+  [PR #93](https://github.com/ChrisTheITstudent/AutoTrader/pull/93)
+  passed review and PR CI. The merged tree matched all 18 reviewed
+  files. Separate calculations reproduced all 24 sets of fitted
+  weights and training counts. The simple earlier rate beat the
+  challenger on probability error under both cost assumptions.
+- Closing documentation only. M8 closes on explicit owner approval
+  and merge. Preserve AUD 50 simulated capital, every control and
+  the original historical evidence and failure. No activation,
+  autonomous learning, collection or approval to start M9.
