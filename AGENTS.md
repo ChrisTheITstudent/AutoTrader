@@ -25,3 +25,15 @@ available. Otherwise perform the same short planning review directly.
 
 This is a session role. No background account, timer or external service
 is required.
+
+## Milestone documentation
+
+At every milestone, refresh the [user guide](docs/USER_GUIDE.md) and
+affected technical guides against the version being delivered. Explain
+what the owner can do, what remains disabled and how this affects M13.
+Refresh changed screenshots using synthetic inputs. Check instructions,
+links, examples, faults and recovery. Record platform checks actually run
+and any outstanding owner-host checks. In the closing review, confirm
+the guides still match the reviewed implementation and update the
+handover, milestone status and development log. Carry the verified
+merge and main results into the next sprint.

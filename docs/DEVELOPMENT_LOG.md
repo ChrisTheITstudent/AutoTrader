@@ -1509,3 +1509,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   revision and merge are required. Retain AUD 50, all restrictions,
   historical evidence and the M4 failure. Neither the approved dashboard
   design nor the 30-day learning requirement activates a new service.
+
+## 27 December 2026 - M9 handover and M10 dashboard
+
+- [PR #96](milestones/SPRINT.md#verified-in-pr-96) closed M9. Updated
+  the [owner guide](USER_GUIDE.md#what-has-been-tested), M9 technical
+  handover and the development checklist for every milestone.
+- [M10](milestones/M10.md) displays three synthetic windows with
+  independent primary, challenger, stress, BTC, ETH and cash accounts.
+  The Learning tab preserves the M9 decision. All actual clocks and
+  trade credits remain zero. No market, broker or trading access.
+- Verified precision, 792 account marks, all 34 fills, projections,
+  account isolation, exports and replay behaviour. Fixed an opening
+  chart using the closing colour and added a five-second timeout for
+  stalled diagnostics. Tested both corrections in Chromium.
+- Refreshed the user walkthrough, nine screenshots and relevant guides.
+  Added a separate [M13 rehearsal](USER_GUIDE.md#how-i-would-use-this-in-m13).
+  Local checks passed 31 frontend and 1,899 backend tests. One local
+  PostgreSQL binary skip and the existing TestClient warning remain.
+  Windows first-use and forward evidence remain outstanding.

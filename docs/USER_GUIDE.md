@@ -1,18 +1,26 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M3 preview · 24 December 2026**
+**AutoTrader AI · M10 synthetic dashboard · 27 December 2026**
+
+Start with [your first comparison](#check-the-screen) if the dashboard
+is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
+No commands or setup are required for milestone approval.
 
 A dashboard is a page that brings information together. This one lets you
 check the practice settings, try a weekly calculation and open a saved
 example. AUD means Australian dollars. Paper means pretend money. The $50
 is a starting figure. You cannot deposit, withdraw or place orders here.
 
-If the dashboard is already open, [skip to your first check](#check-the-screen).
+
 The pictures show the real dashboard using offline examples. Your browser
 may use different file buttons. The Windows setup steps still need a
 first-use check on the owner's computer.
 
 ## Open a separate practice copy
+
+For **Accounts** and **Profit lab** alone, you can skip the backend
+in step 4. Go straight from step 3 to step 5. Only **Local system**
+requires the backend. These steps use the reviewed project on main.
 
 1. Finish any timed testing first. Leave its folder and results alone.
    Use the Windows PC with Python 3.12 and Node.js 22.15 already installed.
@@ -60,22 +68,177 @@ same folders. Leave all market settings at their defaults.
 
 ## Check the screen
 
-Under **Visible widgets**, tick only **configuration**. A widget is a
-section you can show or hide. Look for **PAPER RESEARCH**, **$50.00**,
-**Mode · paper**, **Market feed · Not connected** and **Learning · Disabled**.
-The feed is the flow of price updates. It is off for this exercise.
-If a safety setting differs or someone asks for an exchange password,
-stop. You need no trading account.
+Choose **Accounts**, then **Primary** and **Continuation**. Look for
+**Synthetic replay** and **Live trading off**. A replay steps through
+saved observations. It does not connect to an exchange. The first
+view shows the end of the example. Select the end button beside the
+slider if you are part way through.
 
-![Only configuration is selected. The starting figure is $50 and learning is disabled.](images/simple.webp)
+![Primary at the end of Continuation with AUD 50.1171 and all three qualification counters at zero.](images/accounts.webp)
 
-The page checks for updates about every three seconds. **Refresh** requests
-another check. Your browser can remember the tick boxes and chosen period.
-Hiding a section only changes what you see.
+Each tab below the heading shows one account or one separate study.
+On a narrow screen, swipe the row sideways. With a keyboard, use the
+left and right arrows on a tab. Use Home and End for the first and
+last tabs. The selected account and window are remembered locally.
+
+| Tab | What to look for |
+|---|---|
+| Primary | Momentum follows a recent price move. This is an example rule. It has no approval to trade. |
+| Challenger | Mean reversion tests the idea that a move may reverse. Compare it at the same time as Primary. |
+| Stress | Momentum rechecks decisions with higher fees and longer delays. It can skip an opportunity. |
+| BTC hold and ETH hold | Each buys one small position and keeps it. A higher estimated value is still subject to change. |
+| Cash | The unchanged AUD 50 is the comparison for doing nothing. |
+| Learning | A separate frozen M9 study. Its hypothetical outcomes do not enter a trading account. |
+
+## Compare the same period
+
+1. In **Continuation**, Primary finishes at **$50.1171** and Stress
+   at **$50.0773**. Challenger ends at **$49.7311**. Each started
+   with a separate copy of AUD 50 shared across its assets. Never
+   add the balances together.
+2. Press **Replay** and change tabs. The same point in time applies
+   to all six account histories. **Pause** or drag the slider to
+   inspect an earlier mark. The last button jumps to the close.
+   Each step is one recorded observation. These are not equal
+   intervals of real time. Reloading returns to the close.
+3. **Opening** shows the first 9.5 seconds. **Day** shows hourly
+   samples and the close. A line between points does not prove the
+   price was observed in between. The large figure is equity at
+   the replay slider, even when the chart shows only the opening.
+   Hover over the chart or focus it and use arrow keys for details.
+4. Read **Activity**. A fill is an executed part of a simulated
+   order. Expand the time for its reference. **Decisions** explains
+   why the rule entered or abstained. Buying and selling to close a
+   position makes one round trip. Four fills can mean two closed trades.
+5. Change the window to **Reversal**. Primary now ends at **$49.7491**.
+   The earlier gain of about 12 cents becomes a loss of about 25 cents
+   in this separate example. In **Mixed**, Stress skips both entries.
+   Compare the rows under **Compare accounts**. Each window starts
+   fresh. A good window alone does not establish profitability.
+
+**Account equity** adds cash and what the remaining assets might
+return if sold conservatively. **Realised P&L** means profit or loss
+on the portion already sold. For **BTC hold** in **Continuation**,
+equity is $50.1357 but realised profit is $0. The position is open.
+Fees have already been charged. Do not subtract them again.
+**Max drawdown** is the largest percentage fall from a previous
+peak. The full-period figure appears at the close.
+
+**Profit by period** uses completed trailing intervals. All fills in
+these examples occur near the start, so the last minute can show zero
+while the day is profitable or unprofitable. A full week is unavailable.
+For a hypothetical weekly calculation use **Profit lab** separately.
+
+## Make a layout for each account
+
+Select **Customise**. Use the arrows to move a widget. Select **Split**
+or **Full** to switch width. Adjacent split widgets share a row where
+space permits. Use the cross on a row to hide it and **Add** to restore
+it. One widget must remain. Set AUD decimal places and, on an account,
+activity rows. Press **Done**. Changes take effect immediately.
+
+![Per-account controls for moving, resizing and hiding widgets, with decimal places and activity rows.](images/custom.webp)
+
+Try moving **Qualification** above **Account equity** on Primary.
+Switch to Cash and back. Only Primary changed. **Reset layout** restores
+the current tab's original layout. It does not reset capital, records
+or stops. If the browser blocks storage, changes last for this session.
+Use the same browser profile and local address next time.
+
+**Export** saves a local JSON summary of the account through the
+selected mark. A fills CSV opens in a spreadsheet and is available
+only when a fill exists. Keep the account, version, window and journal
+reference together. Times on the dashboard use Brisbane time (AEST).
+The CSV uses UTC. These synthetic exports are for practice only and
+are unsuitable for tax reporting. They cannot be loaded as profit
+reports or used to advance qualification.
+
+## Explore the learning study
+
+Choose **Learning**. The six account tabs still show the selected
+M7 window. The study uses a different set of invented examples.
+It compares the simple earlier success rate with six alternatives.
+A smaller forecast error is better. None beat the simple reference.
+
+![The frozen M9 learning study shows 192 examples and the effect of higher costs.](images/learn.webp)
+
+Read **Cost sensitivity** from the top down. First compare the exact
+same choices with extra costs and delay. Then look at what happens
+if the model is fitted again and chooses different opportunities.
+**Model history** shows the changing influence of price and order
+book information across earlier training periods. No training starts
+when you open this tab.
+
+## How I would use this in M13
+
+**Today you can practise the workflow.** M13 would require separate
+authorisation for forward observation and learning. Its purpose is to
+test a frozen strategy against real-time market conditions using
+simulated money. Orders and fills would still be simulations. This
+dashboard currently reads invented records only. Leaving it open
+earns no days, trades or performance evidence.
+
+1. **Learn first.** After separate authorisation, check that the
+   designated learning run has the right account, version and
+   evidence source. Review coverage, outages and risk events.
+   Require at least 30 accepted learning days. A running computer
+   alone does not establish evidence. Coverage and outage rules
+   must be defined before starting.
+2. **Freeze a candidate.** Identify the primary strategy and version
+   before seeing its forward results. Keep its settings fixed.
+   Start its paper record from zero qualifying days and trades,
+   with AUD 50 simulated. Leave experiments on separate tabs.
+   A materially changed candidate needs fresh forward evidence.
+3. **Check the same window regularly.** Compare Primary with Cash,
+   BTC hold, ETH hold, Challenger and Stress. Review realised profit,
+   unsold positions, drawdown, costs, rejections, missed opportunities,
+   stops and missing data. Keep losing versions. If a record cannot
+   be reconciled after a restart, preserve the evidence and leave
+   trading blocked. Never top up, combine runs or force trades.
+4. **Review both counters.** The frozen version needs at least 60
+   further paper days **and** 500 legitimate simulated trades.
+   Learning and qualification cannot overlap. Use **Explore the M13
+   timeline** or the **M13 guide** at the foot of Accounts. These
+   example days have no effect on real counters.
+
+![The M13 illustration at day 90 has 30 learning days, 60 paper days and 480 trades.](images/timeline.webp)
+
+| Example | What you would do |
+|---|---|
+| Day 30 | Check the learning evidence before freezing a version. Paper qualification has accumulated nothing. |
+| Day 90 | The time minimum is satisfied, but 480 trades leave 20 outstanding. Continue observing without forcing activity. |
+| Day 95 | This illustration reaches 500 trades. Review costs, benchmark performance and every other gate. No account switches to live. |
+
+The example excludes a duplicate, a pending order, another account's
+trade and a different version. These counts are illustrative. There
+is no deadline for reaching 500. Your actual timeline could be longer.
+
+**Before any live decision**, require positive net performance after
+costs and profit factor of at least 1.3. Profit factor divides total
+gains by the magnitude of total losses. No recorded loss can leave
+the ratio undefined. Check performance in different market conditions,
+including higher costs and unseen periods. Review drawdown, recovery,
+security, audit evidence and the [full requirements](requirements/M0.md#provisional-live-gate).
+An explicit owner decision is always required. Ninety days is the
+earliest possible review. It is never a promise of live trading or profit.
+
+## Check the local services
+
+Choose **Local system**. This optional page reads the local backend.
+Under **Visible widgets**, tick only **configuration**. Look for
+**$50.00**, **Mode · paper**, **Market feed · Not connected** and
+**Learning · Disabled**. Stop if settings differ or an exchange password
+is requested. Keep market collection disabled.
+
+![The local configuration shows paper mode, AUD 50 and disabled learning.](images/simple.webp)
+
+Only this page polls the local API, about every three seconds.
+**Refresh** requests another check. The configuration and diagnostic
+widgets have separate visibility settings from the account layouts.
 
 ## Try a weekly calculation
 
-1. Tick **profit**, then choose **Week**.
+1. Choose **Profit lab**, then **Week**.
 2. In **Gross profit or loss ($)** enter **7.00**. Gross means before costs.
 3. In **All trading costs ($)** enter **2.50**. Count each cost once.
 4. Read **Potential**. The net amount left after costs is **$4.50**.
@@ -90,7 +253,7 @@ week. There is no evidence to expect this. The goal changes no controls.
 
 ## Read a practice result
 
-1. Choose **All** and reload the browser page to clear the amounts.
+1. Choose **All** and reload to clear the amounts. Reopen **Profit lab**.
 2. Under **Replay results**, click **Choose File**. A replay works
    through recorded events again. Open the extracted **docs** folder,
    then **examples** and [practice-profit.json](examples/practice-profit.json).
@@ -117,6 +280,8 @@ file. Reports stay in this browser tab.
 
 ## Explore the other sections
 
+In **Local system**, use **Visible widgets** to select these sections.
+
 - **markets** shows plans. A market is where buyers and sellers meet.
 - **audit** lists events the app recorded. UTC is a shared clock.
   Add 10 hours for Brisbane, moving to the next day if necessary.
@@ -139,18 +304,39 @@ can cost money too. These all affect how much is left.
 
 ## If a warning appears
 
-![API unavailable in red above the controls while the previous $50 value is still visible.](images/warning.webp)
+![Local system hides earlier values when its API is unavailable.](images/warning.webp)
 
-**API unavailable** means the page could not retrieve everything it needed
-from the background program. Old numbers can remain on screen. Check the
-first window. If it stopped, restart its last command in **backend**, then
-select **Refresh**. If the page itself will not open, check the second
-window and the address. If the problem stays, keep the error text private
-and remove personal details before asking for help.
+**API unavailable** means the dashboard could not refresh the
+diagnostics. It hides the previous values. Check the backend window
+and restart its last command if needed, or return to **Accounts**.
+An API outage does not change the bundled records.
+
+**Unable to verify local examples** means an evidence check failed.
+Stop and use a fresh reviewed copy at the local address above. Do not
+edit a checksum or paste in replacement figures. Keep private records
+out of screenshots and messages.
+
+## What has been tested
+
+| Milestone | How to interpret the result |
+|---|---|
+| [M3 paper accounting](milestones/M3_PROFIT.md) | Practise reading results after fees. The initial AUD 50 is simulated. |
+| [M4 risk controls](milestones/M4_ACCEPTANCE.md#historical-result-and-decision) | The synthetic safety checks passed. The historical comparison failed and remains excluded. |
+| [M5 observations](milestones/M5.md) | Several indicators can use the same price. They do not each count as independent evidence. |
+| [M6 backtesting](milestones/M6.md) | A replay shows what happened on a fixed path, including rejected requests. |
+| [M7 comparisons](milestones/M7.md) | Two rules lost overall across the test periods. Check losing periods alongside winning ones. |
+| [M8 forecasts](milestones/M8.md) | A forecast estimates the chance of a gain. It cannot tell you how large a loss will be. |
+| [M9 optimisation](milestones/M9.md) | All six alternatives failed to improve on the simple forecast. No model was activated. |
+
+In M9 the same 24 hypothetical choices gained about 22 cents under
+standard assumptions and lost about 25 cents when costs and delays
+increased. Those amounts never entered an account. None of these
+exercises started the 30-day learning period or earned qualification
+credit.
 
 ## Read a separate Windows check
 
-You can skip this section when exploring the practice dashboard.
+This section explains older reports only. Do not start a new collection.
 A Windows check is a separate 30-minute test of your computer and
 the price feeds. It also runs a practice exercise with AUD 50 in
 simulated money. Keep the computer awake and online until the report
@@ -184,7 +370,7 @@ does not predict a profit or give permission to trade real money.
 
 ## Stop safely
 
-Close the practice tab. In each of the two PowerShell windows you opened
+Close the practice tab. In each PowerShell window you opened
 for this guide, hold **Ctrl** and press **C**. If asked to terminate the
 job, type **Y** and press Enter. Wait for the prompt, then close the windows.
-Closing a browser tab alone leaves both programs running.
+Closing a browser tab alone leaves the local programs running.

@@ -11,7 +11,9 @@ The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean rever
 
 The [M8 machine learning study](docs/milestones/M8.md) tests forecasts on invented prices and checks how they respond when a pattern reverses. The simpler success-rate forecast had lower error than the challenger. The [M8 acceptance review](docs/milestones/M8_ACCEPTANCE.md) covers offline synthetic experiments only. The study cannot place orders or deploy a model.
 
-The [M9 offline comparison](docs/milestones/M9.md) tested six alternatives on fresh synthetic inputs. None beat the earlier success rate. A favourable hypothetical result turned negative when the same choices faced higher costs and longer delays. The [M9 acceptance review](docs/milestones/M9_ACCEPTANCE.md) covers synthetic offline optimisation only. No model was promoted. [Simulation account tabs and qualification periods](docs/requirements/M0.md#simulation-accounts-and-qualification) are approved requirements for future work. Neither period has started.
+The [M9 offline comparison](docs/milestones/M9.md) tested six alternatives on fresh synthetic inputs. None beat the earlier success rate. A favourable hypothetical result turned negative when the same choices faced higher costs and longer delays. The [M9 acceptance review](docs/milestones/M9_ACCEPTANCE.md) covers synthetic offline optimisation only. No model was promoted. [Qualification periods](docs/requirements/M0.md#simulation-accounts-and-qualification) remain separate from offline research.
+
+The [customisable simulation dashboard](docs/milestones/M10.md) shows six synchronised synthetic accounts and a separate Learning tab. Try the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) to see why time alone cannot qualify a candidate. No clocks have started. The current scope permits synthetic data only. Leave all collectors off. Older provider procedures below are historical reference only.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 

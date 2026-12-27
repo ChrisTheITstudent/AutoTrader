@@ -36,7 +36,7 @@ and no account earned or lost money.
 
 ## Evidence against M0
 
-The [sprint](SPRINT.md#sprint-goal) covers automated comparison and
+The [sprint](SPRINT.md#m9-sprint-1-goal) covers automated comparison and
 validation within the [synthetic offline scope](../requirements/M0.md#trading-and-learning).
 
 | Work | Evidence | Boundary |

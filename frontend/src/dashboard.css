@@ -1,0 +1,193 @@
+:root {
+  --brand:#60e0c6; --ink:#eef4fa; --sub:#a1afc1; --edge:#273549; --panel:#121e2d;
+  --bg:#0a121e; --surface:#182638; --red:#ff948e;
+  font:14px/1.48 "Inter","Segoe UI",Arial,sans-serif;
+  letter-spacing:.003em; color:var(--ink); background:var(--bg); font-variant-numeric:tabular-nums;
+}
+body:has(dialog[open]) { overflow:hidden }
+.shell { max-width:1380px; padding:0 clamp(16px,4vw,65px); margin:0 auto }
+main.shell { padding-block:32px 42px }
+svg { flex-shrink:0 }
+button,select,input { color:inherit; font:inherit; accent-color:var(--brand) }
+button,.picker { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid #344357;
+  border-radius:8px; font-weight:550; font-size:13px; padding:0 14px; min-height:38px; background:var(--surface) }
+button:hover:not(:disabled),.picker:hover { background:#20344a; border-color:#57728d }
+button:disabled { opacity:.45; cursor:default }
+button.primary { background:var(--brand); border-color:var(--brand); color:#042521; font-weight:650 }
+button.primary:hover:not(:disabled) { background:#99f4df; border-color:#99f4df }
+:focus-visible,button:focus-visible,input:focus-visible { outline:2px solid #88cdff; outline-offset:3px }
+summary { cursor:pointer; color:var(--sub); font-size:13px }
+summary:hover { color:var(--brand) }
+code { display:block; white-space:normal; font-size:12px; line-height:1.6; color:var(--sub); margin:8px 0 }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(26px,2.8vw,36px); font-weight:620; line-height:1.2; letter-spacing:-.04em }
+h2 { display:flex; align-items:center; gap:9px; font-size:17px; font-weight:610; letter-spacing:-.018em }
+h2 svg { color:var(--brand) }
+h3 { font-size:21px; font-weight:600; letter-spacing:-.02em; margin-top:18px }
+p { margin-top:14px; color:var(--sub); line-height:1.55 }
+.error { color:#ffafa6 }
+.bar { display:block; background:#0f1927; border-bottom:1px solid var(--edge) }
+.bar .shell,.page-heading,.actions,.card-head,.replay,.transport,.restore,.options,footer {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap
+}
+.bar .shell { gap:clamp(18px,4vw,64px) }
+.logo,nav,.lock,.overline { display:flex; gap:9px; align-items:center }
+.logo { font-size:20px; font-weight:680; letter-spacing:-.7px }
+.logo em { font-style:normal; color:var(--brand); margin-left:-5px }
+nav { align-self:stretch; gap:24px }
+nav button,nav button:hover:not(:disabled) { border:0; border-bottom:2px solid transparent; color:var(--sub); background:none; padding:0 3px; min-height:66px; border-radius:0; font-size:14px }
+nav button[aria-current],nav button:hover:not(:disabled) { border-color:var(--brand); color:var(--brand) }
+.lock { margin-left:auto; font-weight:540; font-size:13px; gap:6px; color:#bac9da }
+.lock svg { color:var(--brand) }
+.overline { color:var(--brand); text-transform:uppercase; letter-spacing:.135em; font-size:11px; font-weight:650; margin:0 0 8px }
+.overline i { height:7px; width:7px; border-radius:50%; background:currentColor; box-shadow:0 0 0 4px #193c3a; margin-left:4px }
+.overline span,.sep { color:#566d83; margin:0 4px }
+.actions,.restore { justify-content:flex-start; gap:8px }
+.picker { gap:5px; padding-right:9px }
+select { background:var(--surface); border:1px solid #344357; border-radius:6px; padding:6px; cursor:pointer }
+.picker select { border:0; padding:0 5px; height:36px; background:transparent }
+option { background:var(--panel); color:var(--ink) }
+.accounts { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin-top:24px; padding:5px;
+  border:1px solid var(--edge); border-radius:13px; background:#0f1927 }
+.accounts button { justify-content:flex-start; gap:12px; text-align:left; border:1px solid transparent;
+  padding:10px clamp(6px,1.1vw,18px); color:#d6e0ee; line-height:1.4; background:none; font-size:14px }
+.accounts svg { color:#93a7c0 }
+.accounts [aria-selected=true] { border:1px solid #37766e; color:#82f4da; background:#153432 }
+.accounts [aria-selected=true] svg,.accounts [aria-selected=true] small { color:var(--brand) }
+.accounts small { display:block; font-size:13px; color:var(--sub); margin-top:2px; font-weight:450 }
+.replay { margin:16px 2px; font-size:13px; color:var(--sub) }
+.replay b { color:var(--ink); font-size:14px }
+.transport { gap:8px }
+.transport button { background:transparent; min-height:30px; font-size:12px; padding:2px 8px; color:var(--ink) }
+.transport input,.ruler input { cursor:pointer; height:16px; width:130px; accent-color:var(--brand) }
+.mono { font-size:12px; font-family:ui-monospace,Consolas,monospace }
+.tiles { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:18px; align-items:stretch }
+.card, .profit[aria-label], .system section,dialog { border:1px solid var(--edge); border-radius:14px; background:var(--panel); padding:clamp(17px,2vw,26px); min-width:0 }
+.card { container-type:inline-size }
+.card.full { grid-column:1/-1 }
+.card-head { margin-bottom:16px; gap:8px }
+.switcher { display:flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:8px; background:#0b1521 }
+.switcher button { background:none; border:0; min-height:26px; padding:3px 11px; color:var(--sub); font-size:12px; border-radius:6px }
+.switcher button[aria-pressed=true], .editor button[aria-pressed=true],.restore [aria-pressed=true] { color:var(--brand); background:#1c3c40 }
+.badge { font-size:12px; font-weight:550; color:#f6cd8b; background:#372f23; padding:4px 9px; border-radius:6px; white-space:nowrap }
+.hero { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.hero strong { font-size:clamp(30px,5.4cqw,40px); line-height:1.12; font-weight:600; letter-spacing:-.045em; overflow-wrap:anywhere }
+.delta { background:#143738; border-radius:6px; font-weight:600; font-size:13px; padding:4px 8px }
+.up { color:var(--brand) }
+.down { color:var(--red) }
+.delta.down { background:#382734 }
+.caption, .card small { color:var(--sub); font-size:12px; font-weight:400; margin-top:6px; line-height:1.5 }
+.plot { position:relative; height:clamp(130px,24cqw,188px); margin:26px 18px 38px 62px; cursor:crosshair }
+.plot svg { height:100%; width:100%; overflow:visible }
+.plot i { position:absolute; margin:-5px; border-radius:100%; box-shadow:0 0 0 4px #ffffff1c; width:10px; height:10px; background:currentColor; border:2px solid #112130 }
+.xlabel,.ylabel { position:absolute; line-height:16px; font-size:11px; white-space:nowrap; color:var(--sub); pointer-events:none }
+.ylabel { right:calc(100% + 12px); transform:translateY(-50%) }
+.xlabel { bottom:-26px; transform:translateX(-50%) }
+.crosshair { position:absolute; height:100%; top:0; border-left:1px dashed var(--sub); pointer-events:none }
+.crosshair b { position:absolute; top:35%; left:6px; background:#07121e; color:var(--ink); font-weight:500; padding:6px 8px; border-radius:5px; white-space:nowrap; font-size:12px; z-index:1 }
+.crosshair b.left { left:auto; right:6px }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); margin-top:17px; gap:12px; padding-top:18px; border-top:1px solid var(--edge); font-size:13px; color:var(--sub) }
+.stats b { display:block; font-weight:580; font-size:17px; margin-top:3px; letter-spacing:-.02em; overflow-wrap:anywhere }
+.stats b:not(.up,.down) { color:var(--ink) }
+.tracks { display:flex; flex-direction:column; gap:22px; margin:28px 0 20px }
+.tracks>div>div { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:14px }
+.tracks strong { font-weight:530 }
+.tracks span { font-size:13px; color:var(--sub) }
+.tracks b { color:var(--ink) }
+.tracks small { display:block }
+progress { display:block; width:100%; height:6px; margin-top:11px; background:#2b3b51; border:none; border-radius:8px; overflow:hidden }
+progress::-webkit-progress-bar { background:#2b3b51 }
+.hint { display:flex; gap:10px; font-size:13px; align-items:flex-start; background:var(--surface); color:#c7d6e8; padding:13px; margin:20px 0 12px; border-radius:9px }
+.hint svg { color:#94bffa; margin-top:1px }
+button.link,button.link:hover:not(:disabled) { background:transparent; border:none; color:var(--brand); min-height:30px; padding:4px 0; font-size:13px }
+button.link:hover:not(:disabled) { text-decoration:underline }
+.card .scroll { margin:0 -5px; max-width:calc(100% + 10px) }
+.card table { font-size:13px; white-space:nowrap }
+.card th,.card td { padding:12px 10px; border-bottom:1px solid var(--edge); vertical-align:middle }
+.card th { color:var(--sub); font-weight:500; background:#152333; font-size:12px }
+.card th:not(:first-child),.card td:not(:first-child) { text-align:right }
+.card tr:last-child td { border-bottom:none }
+.card .chosen { background:#122d31 }
+.side { display:inline-block; min-width:42px; padding:2px 7px; border-radius:5px; text-align:center; font-size:12px; text-transform:capitalize }
+.side.buy { background:#173a38; color:var(--brand) }
+.side.sell { background:#392936; color:#ffaaa5 }
+.facts { display:block; font-size:14px; margin:12px 0 0 }
+.facts>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin:0; padding:10px 0; border-top:1px solid var(--edge) }
+.facts dt,.options,.card p,footer { color:var(--sub) }
+.facts dd { font-weight:540 }
+.card details:not(td details) { margin-top:10px }
+footer { margin:18px 0; font-size:13px }
+dialog { color:var(--ink); width:min(520px,94vw); max-height:90dvh; box-shadow:0 14px 80px #0007; overscroll-behavior:contain }
+dialog::backdrop { background:#030b15be; backdrop-filter:blur(3px) }
+dialog .card-head button { padding:6px; min-height:30px }
+dialog p { font-size:14px; margin:12px 0 18px }
+.editor>div { border-top:1px solid var(--edge); padding:7px 0; display:flex; align-items:center; gap:6px }
+.editor strong { margin-right:auto; font-size:13px; font-weight:500 }
+.editor button { min-height:30px; padding:3px 6px; font-size:12px }
+.editor .width { min-width:48px }
+.options,.restore { margin:16px 0; font-size:13px }
+.ruler { margin:10px 0; display:grid; font-weight:600 }
+.ruler input { width:100% }
+main .profit[aria-label], main .system .notice { margin-top:20px }
+.system fieldset,.system section { min-width:0; max-width:100% }
+.system code { max-width:600px }
+.system h3 { margin-bottom:8px; font-size:17px }
+.system .amount { font-size:26px }
+@container (max-width:510px) {
+  .stats { grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); font-size:12px }
+  .stats b { font-size:15px }
+  .crosshair b { white-space:normal; min-width:100px }
+  .plot { margin-right:12px }
+}
+@media(max-width:1100px) {
+  .accounts button { gap:6px; font-size:13px }
+  .accounts button svg { display:none }
+  .accounts button { justify-content:center }
+  .tiles { grid-template-columns:minmax(0,1.6fr) minmax(305px,1fr) }
+}
+@media(max-width:880px) {
+  .tiles { grid-template-columns:minmax(0,1fr); gap:14px }
+  .bar .shell { gap:16px }
+  nav { gap:8px }
+  .accounts { display:flex; overflow-x:auto; scroll-padding:6px }
+  .accounts button { min-width:108px }
+  .actions { flex-wrap:wrap }
+  .page-heading { align-items:flex-start }
+  .replay { gap:8px }
+}
+@media(max-width:740px) {
+  .shell { padding-inline:16px }
+  main.shell { padding-block:20px }
+  .bar .shell { padding-top:12px; gap:6px }
+  nav { order:3; width:100%; justify-content:space-between }
+  nav button,nav button:hover:not(:disabled) { font-size:13px; min-height:44px; gap:6px }
+  .lock { font-size:12px }
+  .logo { font-size:17px }
+  .logo svg { width:27px; height:27px }
+  .accounts { margin-top:16px }
+  .accounts button { min-width:99px; padding:7px 9px }
+  .transport { width:100%; gap:6px }
+  .transport input { flex:1; min-width:30px; width:40px }
+  .transport button { padding:2px 5px; gap:3px }
+  .transport .mono { font-size:11px }
+  .actions button,.picker { font-size:12px; padding:0 9px; gap:5px }
+  .picker { padding-right:4px }
+  .card { padding:17px }
+  h2 { font-size:16px }
+  .card-head { margin-bottom:14px }
+  .tracks { margin-top:20px }
+  .stats { gap:10px }
+}
+@media(max-width:430px) {
+  nav svg,.actions button svg,.picker svg { display:none }
+  .editor>div { gap:4px }
+  .editor button { padding:3px }
+  .editor strong { font-size:12px }
+  .shell { padding-inline:11px }
+  .actions { gap:5px }
+  .card { padding:14px }
+  .actions button,.picker,.picker select { font-size:12px; padding-inline:5px }
+  .actions button { padding-inline:9px }
+  .plot { margin-left:55px }
+  .card-head { gap:4px }
+}

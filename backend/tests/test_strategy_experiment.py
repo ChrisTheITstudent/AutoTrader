@@ -4,6 +4,7 @@ import json
 import socket
 from dataclasses import replace
 from decimal import ROUND_FLOOR, Context, Decimal, Inexact, localcontext
+from pathlib import Path
 
 import pytest
 
@@ -13,6 +14,7 @@ from app.paper.history import encode
 from app.strategies import experiment, run, verify
 from app.strategies.fixtures import FIRST, HOLD_MS, MATURITY_MS, schedule
 from app.strategies.simulation import alternative, benchmark, choose, sample, strategy
+from scripts.dashboard_demo import project
 from scripts.strategy_demo import PIN, summary
 
 
@@ -28,6 +30,11 @@ def report():
             raw = run()
     assert sha(raw) == PIN
     return raw
+
+
+def test_dashboard_matches_the_rebuilt_synthetic_evidence(report):
+    ledger = Path(__file__).resolve().parents[2] / "frontend" / "src" / "ledger.json"
+    assert ledger.read_text(encoding="ascii").encode("ascii") == project(report)
 
 
 def test_clock_eligibility_and_full_audit(report):

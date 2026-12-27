@@ -1,5 +1,11 @@
 # Changelog
 
+## M10 customisable dashboard (unreleased)
+
+- [Explore six independent accounts and a separate learning study](docs/milestones/M10.md) with synchronised replay, local layouts, conservative marks, fills, risk limits and AUD exports. The dashboard checks the bundled evidence before use.
+- [Practise M13 qualification](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) with an isolated example. All synthetic credits stay zero. Keep AUD 50 simulated starting capital and all controls.
+- Refresh the M9 owner handover, user guide, screenshots and technical guidance. Repeat the guide review at every milestone.
+
 ## M9 autonomous optimisation (unreleased)
 
 - [Compare six alternatives](docs/milestones/M9.md) with a reference in a single explicitly invoked synthetic offline run. Preserve all validation losses, restore the locked decision and report hypothetical outcomes separately. Retain the reference. No promotion or continuous service.

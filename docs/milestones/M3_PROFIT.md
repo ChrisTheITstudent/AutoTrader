@@ -1,6 +1,13 @@
 # Reading the paper profit widget
 
-In Visible widgets, select **profit**. Select All, Minute, Hour or Week.
+In the [M10 dashboard](M10.md), open **Profit lab**. This standalone
+calculator is separate from the account tabs and their qualification
+counters. Use [the included practice file](../examples/practice-profit.json)
+for M10. A dashboard export cannot be imported as a profit report.
+The historical procedures below describe earlier tools and do not
+authorise new collection or historical revalidation.
+
+Select All, Minute, Hour or Week.
 The browser remembers visibility and period. It keeps reports and estimates
 in memory only. No broker data, order submission or change to learning is
 involved. The panel works even if the market API is offline.
