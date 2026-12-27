@@ -17,6 +17,7 @@ orders, train a model or access a broker account.
 | Watch the six accounts change | Open [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Choose **Preview** to compare balances, trades and charts without a backend. |
 | Keep a replay running when you close the browser | Use the [local publisher](docs/milestones/M13.md) with **Follow local**. It stops at the end of the example. |
 | Compare the two midnight results | Follow the [Windows exercise](docs/USER_GUIDE.md#compare-the-two-midnight-results). Check which results have enough evidence. |
+| Inspect the day change on a chart | Open [Profit lab > Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart). Compare records 14 and 15 at the same Brisbane time. No backend is required. |
 | Check two daily results for one continuing account | Run the [synthetic risk and performance check](docs/USER_GUIDE.md#check-the-integrated-midnight-results). Inspect the missing-close example. |
 | Check the qualification requirements | Read the [M13 walkthrough](docs/USER_GUIDE.md#how-i-would-use-this-in-m13) and the [tracking and chart plan](docs/milestones/M13_MONITORING.md). |
 
@@ -168,6 +169,7 @@ The dashboard displays saved reports. Separate tests check simulated fills.
 
 | Dashboard view | What to compare | Evidence limits |
 |---|---|---|
+| [Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart) | [M13](docs/milestones/M13_INTEGRATION.md) compares eight complete histories and six withheld results. Inspect the previous close and the next price in sequence. | Each example uses a separate synthetic account. No sale occurs. The chart earns no credit. |
 | [Compare markets](docs/USER_GUIDE.md#compare-markets) | [M12](docs/milestones/M12.md) compares costs for crypto, US and ASX shares, an ETF, foreign exchange and a commodity. Each row uses one quantity and the same AUD 50. | The [M12 review](docs/milestones/M12_ACCEPTANCE.md) explains the 49 rows. No funds move. |
 | [Exit lab](docs/USER_GUIDE.md#compare-exits) | [M12.1](docs/milestones/M12_1.md) compares eight policies on the same purchases. Inspect each sale, its earlier estimate and a missed limit. | The [exit review](docs/milestones/M12_1_ACCEPTANCE.md) shows the effect of a missed sale and a single rising price path. No rule or model is active. |
 | [ML lab](docs/USER_GUIDE.md#compare-machine-learning-accounts) | [M12.2](docs/milestones/M12_2.md) compares predictions and outcomes across 16 accounts under changing conditions. Each episode starts at AUD 50. The simple reference had the smallest forecast errors. | The [machine learning review](docs/milestones/M12_2_ACCEPTANCE.md) explains two XGBoost comparisons, excluded dependencies and why a positive average did not establish profitability. |

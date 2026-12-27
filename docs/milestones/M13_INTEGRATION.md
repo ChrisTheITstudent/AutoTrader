@@ -95,6 +95,22 @@ It provides no durable external trust service.
 5. Do not resume a sealed journal.
 6. Do not replace an unavailable return with zero.
 
+## Display the verified results
+
+[Profit lab > Midnight](../USER_GUIDE.md#inspect-the-midnight-chart)
+uses a saved copy of the same 14 examples. The [builder](../../backend/scripts/midnight_dashboard.py)
+runs the risk and performance checks and replays the journal again.
+It selects the exact account values for each record. The
+[reproduction test](../../backend/tests/test_midnight_dashboard.py)
+compares the complete output with the bundled file and its digest.
+
+The [reader](../../frontend/src/midnight.ts) checks the digest before
+parsing the file. The [chart](../../frontend/src/MidnightChart.tsx)
+uses record order. A missing value breaks the line. The time on a
+refusal is the expected time of the record. It cannot prove when a
+missing event occurred. The [result panel](../../frontend/src/MidnightPanel.tsx)
+shows a verified two-day result or the reason for withholding it.
+
 ## Verification and next decision
 
 The focused Linux Python 3.12 run passed 163 tests, including
@@ -120,3 +136,29 @@ M13 remains open. No exercise earns learning days, paper days or trades.
 No change to provider policy, collection, autonomous learning,
 operational paper trading, live trading or real-money execution is
 authorised.
+
+## Proposed order tests for owner review
+
+**No approval is implied.** The current replay can verify a settled
+purchase and reject a pending or unknown order. It cannot determine
+how a later fill changes cash, fees and exposure across midnight.
+The [owner protocol](../../CONTRIBUTING.md) reserves changes to the
+risk architecture for Chris.
+
+The proposed next step is a separate version of the synthetic event
+format and risk replay. Keep the fixed-position version and its
+refusal tests as controls. The extension would cover the following
+scenarios.
+
+| Case | Required result |
+|---|---|
+| A purchase remains pending at midnight | Preserve the original order, reservation and available cash. Recheck all controls before any simulated fill. |
+| A sale settles after midnight | Carry the holding through the close. Apply the confirmed sale, fees and realised result to the new day exactly once. |
+| A partial fill precedes cancellation | Reconcile the filled and cancelled quantities with the original request. Keep unresolved quantities separate. |
+| A reply is missing, late or contradictory | Block new exposure. Withhold dependent returns. Never infer a cancellation from silence. |
+| The process stops during settlement | Reopen from independently retained evidence. Check the journal, balances, fees, remaining exposure and stop state against uninterrupted replay. |
+| A safety control activates | Retain its effect across a restart. A new day cannot clear a terminal stop. |
+
+Use invented events only. No new provider permissions, connectivity,
+account service, learning or real funds. Keep AUD 50 per independent
+account and all existing controls. These tests would earn no credit.

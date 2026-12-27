@@ -16,6 +16,7 @@ may differ. The Windows setup still needs a first check on the owner's PC.
 | To do this | Use this section |
 |---|---|
 | Compare balances and inspect trades | [Follow the synthetic tracker](#follow-the-synthetic-tracker) |
+| Inspect the daily close on a chart | [Profit lab > Midnight](#inspect-the-midnight-chart) |
 | See why a daily result can be unavailable | [Compare the two midnight results](#compare-the-two-midnight-results) |
 | Practise the learning and qualification checks | [How I would use this in M13](#how-i-would-use-this-in-m13) |
 | Compare a changing selection with a fixed strategy | [Competition](#compare-competing-models) |
@@ -348,7 +349,61 @@ in **backend**. Run this command. You do not need a server or access code.
 The study leaves account balances, clocks, limits and settings in
 your application unchanged.
 
+### Inspect the midnight chart
+
+Use **Profit lab > Midnight** to see how a price update can change
+your account value at the start of a new day. The chart uses saved
+synthetic examples. It needs only the dashboard. No account code,
+local publisher or market feed is required.
+
+1. Open **Profit lab**.
+2. Select **Midnight**.
+3. Under **Example**, select **BTC · Full fill · Baseline**.
+4. Select **14 · Day 1 close**.
+
+The account value is AUD 50.04687459. The yellow diamond shows the
+value at Brisbane midnight, before the first price update of day two.
+
+![The first closing value and the two-day result for a synthetic Bitcoin holding.](images/midnight.webp)
+
+5. Select **15 · New-day price**.
+
+The time stays the same. The value drops to AUD 49.77759396. That
+change belongs to day two. Look at **Daily balances**. The opening
+value for day two still matches the close for day one.
+
+6. Select **21 · Day 2 close**.
+7. Compare **Two-day change** with **Realised profit**.
+
+The estimated value fell by AUD 0.19192110 across the two days.
+The account still holds 0.060 BTC. No sale occurred, so realised
+profit is zero. Each example starts with its own AUD 50.
+
+**Explore the other examples.** Tap a point or use the left and
+right arrow keys on the chart. Home and End move to the first and
+last records. Horizontal spacing follows the record numbers. Equal
+gaps on the chart can represent different amounts of time.
+
+Select **BTC · Missing close**. The last value is **Unavailable**.
+The first close remains visible. **Withheld** means there is
+insufficient evidence for the full result, or a safety control
+ended the comparison. Do not enter zero for a missing result.
+
+![The missing final record leaves a gap and prevents a two-day result.](images/midnight-missing.webp)
+
+The example list includes eight complete accounts and six cases
+with withheld results. Try a partial purchase, higher fees, a late
+record or an emergency stop. Changing examples cannot change
+**Accounts > Tracker** or earn qualification credit.
+
+**If the evidence check fails, stop the exercise.** Keep the original
+files. Use a separate copy of the reviewed revision. Do not change
+the verification value to make a file load.
+
 ### Check the integrated midnight results
+
+This optional technical check rebuilds the examples behind the chart.
+You can use the chart without running this command.
 
 The [integrated exercise](milestones/M13_INTEGRATION.md) checks whether
 the risk engine and the performance report agree. It uses the same

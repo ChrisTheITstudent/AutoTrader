@@ -2,6 +2,7 @@
 
 import json
 import sys
+from collections.abc import Iterator
 from dataclasses import asdict
 from decimal import Decimal
 from itertools import product
@@ -36,16 +37,15 @@ def _case(plan: Plan, records: Tape, *, expected: bool) -> Row:
     )
 
 
-def demo() -> Row:
-    cases = []
+def examples() -> Iterator[tuple[str, Plan, Tape]]:
+    """A blank fault name identifies each ordinary account."""
     for asset, partial, stress in product((BTC, ETH), (False, True), (False, True)):
         plan = Plan(asset, partial, stress)
-        cases.append(_case(plan, record(plan), expected=True))
+        yield "", plan, record(plan)
 
-    refusals = {}
     for path in ("suspension", "drawdown", "emergency"):
         plan = Plan(path=path)
-        refusals[path] = _case(plan, record(plan), expected=False)
+        yield path, plan, record(plan)
 
     plan = Plan(partial=True)
     full = record(plan)
@@ -59,7 +59,17 @@ def demo() -> Row:
         ("late_close", (*full[:first], wire(late), *full[first+1:])),
         ("missing_close", full[:-1]),
     ):
-        refusals[fault] = _case(plan, tape, expected=False)
+        yield fault, plan, tape
+
+
+def demo() -> Row:
+    cases, refusals = [], {}
+    for fault, plan, records in examples():
+        result = _case(plan, records, expected=not fault)
+        if fault:
+            refusals[fault] = result
+        else:
+            cases.append(result)
     return dict(
         scope="synthetic_midnight_integration", initial_aud="50.00",
         qualification_credit=False, cases=cases, refusals=refusals,

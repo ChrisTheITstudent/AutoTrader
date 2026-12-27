@@ -72,6 +72,12 @@ copy with the same record count can omit an emergency stop. Do not
 replace a trusted receipt with a new one from the restored copy.
 If verification fails, follow the [failure procedure](#if-evidence-verification-fails).
 
+The [Midnight chart](docs/USER_GUIDE.md#inspect-the-midnight-chart)
+checks the bundled synthetic file before it displays any values. This
+check cannot detect replacement of the file and the application together.
+Use only a trusted checkout. If verification fails, keep the original
+files. Do not replace the expected digest to make the check pass.
+
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
 secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)

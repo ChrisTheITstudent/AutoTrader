@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 midnight dashboard (unreleased)
+
+- Open [Profit lab > Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart) to inspect the verified close before the first price of the next day. Use the keyboard, pointer or touch.
+- Compare eight fixed synthetic results with six failures. Show gaps, preserve earlier closes and keep realised profit separate from an estimated sale.
+- Refresh the Profit lab screenshots. No new data source, endpoint, model, order or qualification credit.
+
 ## M13 synthetic midnight integration (unreleased)
 
 - [Verify two daily balances](docs/USER_GUIDE.md#check-the-integrated-midnight-results) through M4 and M6. Record the previous close before a price update with the same timestamp.
