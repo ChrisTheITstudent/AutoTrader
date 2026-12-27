@@ -17,7 +17,7 @@ any account, learning state or safety setting.
 | M10-05. Explain qualification | Engineering | Synthetic checks passed | Zero credits in every account. Demonstrate a separate illustrative M13 timeline that excludes duplicates, other versions and orders. |
 | M10-06. Preserve isolation | Engineering | Browser checks passed | No background account calls. Separate the local API and profit lab. Suppress stale diagnostics after failure and timeout. |
 | M10-07. Refresh guides | Engineering | Updated | Verify [owner guidance](../USER_GUIDE.md), screenshots and [technical checks](M10.md). Record future guide review in the development protocol. Windows first-use remains unverified. |
-| M10-08. Review | Project manager and Chris | Pending | Map the results and limitations to M0. Explicit owner approval of the reviewed closing commit is required. |
+| M10-08. Review | Project manager and Chris | [Reviewed for owner decision](M10_ACCEPTANCE.md) | Acceptance covers the synthetic offline dashboard only. Chris must approve the reviewed closing commit before merge. |
 
 **Sprint improvement.** Following [M9](#m9-sprint-1-results), show
 the cost change on identical choices before a separately fitted case.
@@ -36,6 +36,19 @@ controls, layout persistence, independent records, AUD exports,
 qualification examples, profit reports, timeouts and API recovery.
 The local synthetic suite verifies the projections against the original
 experiments. See [reproduction](M10.md#reproduction-and-checks).
+
+The [implementation in PR #97](https://github.com/ChrisTheITstudent/AutoTrader/pull/97)
+merged with the reviewed tree. The [acceptance review](M10_ACCEPTANCE.md)
+checks all eight items and links the results. The user and technical
+guides cover the current screens, troubleshooting, the M13 example and
+the limits of synthetic evidence. Every qualification counter stays zero.
+
+**Handover.** After owner approval, verify the closing merge and
+record its main checks on the PR. Carry that record into the next
+sprint. For a future reliability review, repeat the stalled-request
+test alongside the disconnected-service test. Keep access local.
+There is no remote authentication. Windows first-use remains unverified.
+M11 and M13 each require a separate start decision.
 
 ## Verified in PR #96
 
@@ -89,8 +102,8 @@ existing label checks. No candidate qualified for deployment.
 
 [PR #95](https://github.com/ChrisTheITstudent/AutoTrader/pull/95)
 merged with the reviewed tree. The [acceptance review](M9_ACCEPTANCE.md)
-records the evidence and restrictions. Chris retains the decision.
-Only the approved merge closes M9. M10 implementation remains pending.
+records the evidence and restrictions. Chris subsequently approved
+the [M9 closure](#verified-in-pr-96). M10 had a separate start decision.
 
 **Handover.** Compare costs twice when choices can differ. Show
 the result on the same choices first, then show the separately

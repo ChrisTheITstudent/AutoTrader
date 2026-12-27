@@ -1528,3 +1528,18 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   Local checks passed 31 frontend and 1,899 backend tests. One local
   PostgreSQL binary skip and the existing TestClient warning remain.
   Windows first-use and forward evidence remain outstanding.
+
+## 27 December 2026 - M10 acceptance review
+
+- Verified the [implementation](https://github.com/ChrisTheITstudent/AutoTrader/pull/97)
+  against the reviewed revision. PR CI passed 1,900 backend tests
+  (including 19 PostgreSQL crash cases) and 31 frontend tests.
+  The build, audits and Compose checks passed.
+- Rechecked the [user guide](USER_GUIDE.md), screenshots, [technical
+  notes](milestones/M10.md) and M13 instructions. The [acceptance
+  review](milestones/M10_ACCEPTANCE.md) records limits and follow-up.
+  Refresh affected guides again at each subsequent milestone.
+- Closure requires Chris's approval and merge of the reviewed revision.
+  Synthetic display only. Retain AUD 50, every safety control, prior
+  losses and the failed M4 comparison. No qualification credit,
+  observations, execution, training or broker access.
