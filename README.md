@@ -19,6 +19,8 @@ The [M10 acceptance review](docs/milestones/M10_ACCEPTANCE.md) records what was 
 
 [M11 local reliability and security](docs/milestones/M11.md) adds temporary access codes for Local system, checked audit records, a recovery rehearsal and automatic handling of interrupted checks. The [M13 tracking and chart plan](docs/milestones/M13_MONITORING.md) remains a future requirement. No trial has started.
 
+The [M11 acceptance review](docs/milestones/M11_ACCEPTANCE.md) explains the scope of each local check and the remaining production limits.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)

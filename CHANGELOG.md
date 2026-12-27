@@ -5,6 +5,7 @@
 - [Protect local diagnostics](docs/milestones/M11.md) with a temporary code. Hide stale results on disconnect, timeout, invalid data and failed audit. Retain offline Accounts and Profit lab.
 - Isolate new practice storage, verify the lifecycle audit chain and rehearse restoring stopped ledgers from synthetic SQLite backups. Preserve the earlier historical failure and all safeguards.
 - [Update the Windows guide](docs/USER_GUIDE.md) and record [automatic tracking and charts](docs/milestones/M13_MONITORING.md) as future M13 requirements. No new collection or execution.
+- [Limit M11 acceptance](docs/milestones/M11_ACCEPTANCE.md) to synthetic offline reliability and security on owner-approved merge. Keep the AUD 50 starting capital, every safety control and zero qualification credit.
 
 ## M10 customisable dashboard (unreleased)
 
