@@ -27,6 +27,8 @@ The [M12 acceptance review](docs/milestones/M12_ACCEPTANCE.md) explains the 49 c
 
 [M12.1 intelligent exit management](docs/milestones/M12_1.md) compares eight exit policies on the same synthetic purchases. In **Profit lab > Exit lab**, [inspect why a rule sold](docs/USER_GUIDE.md#compare-exits), compare the earlier estimate with the fill and explore a missed limit. No rule or model is active. Simulated AUD 50 and all controls remain unchanged.
 
+The [M12.1 acceptance review](docs/milestones/M12_1_ACCEPTANCE.md) shows how a missed sale and a single rising path can change the conclusion.
+
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 
 ## Quick start (Windows PowerShell; Python 3.12/3.13, Node 22.12+ (22 LTS), Git)
