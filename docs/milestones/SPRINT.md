@@ -1,8 +1,36 @@
 # AutoTrader sprint board
 
-**M12.1 sprint 1 | Started 27 December 2026, Brisbane | Intelligent exit management**
+**M12.2 sprint 1 | Started 28 December 2026, Brisbane | Advanced machine learning and profitability**
 
 ## Sprint goal
+
+Determine whether a frozen forecast improves simulated decisions after
+fees and delays. Use the same evidence and AUD 50 for independent
+accounts. Preserve the [M4 constraints](M4_ACCEPTANCE.md), historical
+failure, prior experiment results and [future M13 tracking](M13_MONITORING.md).
+
+| Work | Owner | State | Evidence |
+|---|---|---|---|
+| M12.2-01. Models | Engineering | Evaluated locally | [Forecasts](M12_2.md#accounts-and-decisions) include the earlier logistic method, trees, two networks, ensemble and a one-time error correction. Evaluate optional packages separately. |
+| M12.2-02. Decisions | Engineering | Reproduced | Pair BTC and ETH, choose cash or a fixed lot and compare sale times with an offline policy that reviews the open position. Verify 432 synthetic ledgers. |
+| M12.2-03. Evidence | Engineering | Checked | Verify time separation, strength of evidence, deterioration, abstentions, missed limits, higher costs, independent arithmetic and loss of individual examples. |
+| M12.2-04. Recovery | Engineering | Tested | Carry forward M12.1. Interrupt pending sales, reopen SQLite and verify unknown outcomes leave visible gaps while confirmed fills post once. |
+| M12.2-05. Dashboard and guides | Project manager | Updated | Review [ML lab](../USER_GUIDE.md#compare-machine-learning-accounts), explanations, comparison chart, errors, eight screenshots, reproducibility and M13 controls. |
+| M12.2-06. Acceptance | Chris and engineering | Pending | Recheck implementation, CI and main, then submit a separate closing revision for the owner's decision. |
+
+## Verified in PR #104
+
+Chris approved [M12.1](M12_1_ACCEPTANCE.md) at
+`be80c4c0eeb414038156c04bf07d48906c72fe0e`.
+The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/104#issuecomment-8120817279)
+confirms [main](https://github.com/ChrisTheITstudent/AutoTrader/commit/da90076917776d19f3d27e51a8c00bd319ed8862).
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52110152345)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52111004670)
+passed with 2,021 backend and 47 frontend tests.
+
+**M12.1 sprint 1 | Started 27 December 2026, Brisbane | Intelligent exit management**
+
+## M12.1 goal
 
 Explain when and why a simulated sale is requested, how much it
 realises and what happens when it cannot fill. Compare the same

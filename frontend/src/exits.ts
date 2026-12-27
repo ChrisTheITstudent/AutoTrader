@@ -1,5 +1,4 @@
 import { check, freeze } from './bundle';
-import raw from './exits.json?raw';
 
 type Amount = string | null;
 type Policy = 'Fixed 2s' | 'Adaptive target' | 'Trailing' | 'Reversal' | 'Net edge' | 'Hybrid' | 'Frozen model' | 'Hold';
@@ -33,9 +32,10 @@ export type Study = { source: string; version: number; initial: string; credit: 
 const pin = '32bfaba1cc744caaed05e47d54548bf3dfcda77d213a68c3d5c0311394c781b1';
 
 // Only the reviewed local study. Never parse an uploaded file or obtain live inputs.
-export async function exitStudy(text = raw): Promise<Study> {
-  await check(text, pin);
-  const data: Study = JSON.parse(text);
+export async function exitStudy(text?: string): Promise<Study> {
+  const source = text ?? (await import('./exits.json?raw')).default;
+  await check(source, pin);
+  const data: Study = JSON.parse(source);
   if (data.source !== 'synthetic' || data.version !== 1 || data.initial !== '50.00' || data.credit !== 0)
     throw Error('Unexpected exit study');
   freeze(data);

@@ -20,6 +20,18 @@ loader, training route, execution control or external connection.
 If verification fails, restore a trusted project copy separately.
 Preserve the original files and keep all collection disabled.
 
+[ML lab](docs/milestones/M12_2.md) rebuilds its own invented paths
+and bounded models in memory. Only the reviewed results are loaded
+by the dashboard. There is no deserialisation of model files,
+background training, import, trading route or upload. Keep the
+separate CPU experiment in its own disposable Linux environment.
+Require the wheel hashes, dependency audit and environment check.
+The [initial LightGBM audit](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52114404109)
+failed on CVE-2026-92786. Keep this package excluded pending a
+reviewed fix. The Python CatBoost distribution was excluded because its
+plotting dependencies introduce an [unpatched Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+Reassess before introducing a dependency. Do not weaken the audit.
+
 ## Historical provider notes
 
 The adapters below are disabled. Treat every external payload as untrusted. Exclude credentials, account details and raw payloads from logs. These notes grant no permission to collect data.
