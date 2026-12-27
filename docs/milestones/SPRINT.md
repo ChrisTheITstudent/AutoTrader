@@ -18,7 +18,7 @@ simulated account actually gained or lost after costs.
 | M7-05. Compare like periods | Engineering | Synthetic checks passed | Separate practice from later test days. Compare each rule with cash and a feasible passive purchase under baseline and increased costs. Withhold unsupported comparisons. |
 | M7-06. Account for outcomes | Engineering | Synthetic checks passed | Reconcile net AUD equity, remaining inventory, costs, daily returns, loss days and observed drawdown. Keep hypothetical alternatives separate from posted results. |
 | M7-07. Verify evidence | Engineering | Synthetic checks passed | Rebuild the report, detect altered or missing evidence and check calculations independently. Explain sampling gaps, shared inputs and uncertainty. |
-| M7-08. Review the milestone | Project manager and Chris | Open | Map results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
+| M7-08. Review the milestone | Project manager and Chris | [Reviewed for owner decision](M7_ACCEPTANCE.md) | Map results and limitations to [M0](../requirements/M0.md#trading-and-learning). Record failures and skipped checks. Chris must explicitly approve the reviewed closing revision before merge. |
 
 **Sprint improvement.** In [M6](#m6-sprint-1-results), an earlier provider
 check could not establish validity at midnight. Check the lifetime of
@@ -49,12 +49,18 @@ now records entry and exit reviews separately, checks for changes to
 nested inputs and honours an emergency stop tied with an exit request.
 The [fault tests](../../backend/tests/test_strategy_faults.py) include
 loss and exposure refusals, failed fills, uncertainty, suspension and
-permanent stops. No limit changed. Engineering owns integration evidence.
-Chris retains the milestone decision.
+permanent stops. No limit changed.
+
+All 74 focused tests passed. [PR #91](https://github.com/ChrisTheITstudent/AutoTrader/pull/91)
+merged with the reviewed tree. The [M7-08 review](M7_ACCEPTANCE.md)
+records the test coverage, remaining gaps and loss results against M0.
+Only Chris can approve the closing revision. M7 closes on that
+approved merge. M8 remains unstarted.
 
 **Handover.** For any later evaluation, store the decision before attaching
 an outcome. Test the complete earlier record after changing a later event.
-Treat unobserved outcomes and unfilled exits as unavailable.
+Treat unobserved outcomes and unfilled exits as unavailable. Verify
+each written comparison against the underlying figures, including ties.
 
 ## Verified in PR #90
 

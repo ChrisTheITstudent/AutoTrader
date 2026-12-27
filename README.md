@@ -7,7 +7,7 @@ The [sampling comparison](docs/milestones/M5.md#sampling-and-recovery) shows whe
 
 The [M6 acceptance review](docs/milestones/M6_ACCEPTANCE.md) limits the decision to synthetic offline simulation. The [M6 backtest](docs/milestones/M6.md) compares fixed synthetic requests with holding cash and a simulated BTC purchase. It shows how fees and execution delays change the result and when the evidence is insufficient.
 
-The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean reversion against cash and passive BTC and ETH holdings. It uses synthetic data. Both rules lost more than they gained on the test trades.
+The [M7 offline comparison](docs/milestones/M7.md) tests momentum and mean reversion against cash and passive BTC and ETH holdings. Both rules lost more than they gained on the test trades. The [M7 acceptance review](docs/milestones/M7_ACCEPTANCE.md) covers synthetic comparisons only. Neither rule qualifies for activation.
 
 **First visit?** Follow the [Windows practice dashboard guide](docs/USER_GUIDE.md) to open the dashboard, try the included example and stop safely.
 

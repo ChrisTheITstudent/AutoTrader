@@ -1434,3 +1434,16 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   altered decimal settings. Ruff and native and Windows-target typing
   passed. See the PR for the complete suite, skipped checks and review.
   M7 closure requires a separate owner decision.
+
+## 27 December 2026 - M7 acceptance review
+
+- [M7-08](milestones/M7_ACCEPTANCE.md) compares the evidence with M0.
+  [PR #91](https://github.com/ChrisTheITstudent/AutoTrader/pull/91)
+  passed review and PR CI. The merged tree matched the reviewed files.
+  Checked the guide against all 30 scored daily results and 16 summary
+  figures. Mean reversion beat both passive holdings on the baseline
+  reversal day. Neither rule covered its losses across all test days.
+- Closing documentation only. M7 closes on explicit owner approval
+  and merge. Retain AUD 50 simulated capital, all existing controls,
+  the original historical evidence and failed M4 comparison. No
+  activation, learning, new collection or permission to start M8.
