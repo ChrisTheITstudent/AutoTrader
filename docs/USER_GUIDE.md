@@ -2,6 +2,7 @@
 
 **AutoTrader AI · M13 synthetic account tracker · 28 December 2026**
 
+Try the [midnight comparison](#compare-the-two-midnight-results) for a two-day accounting example.
 Try the [synthetic tracker](#follow-the-synthetic-tracker) to watch six accounts change.
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
@@ -279,6 +280,35 @@ A completed replay can still have no valid daily profit figure. Treat
 an unavailable result as unknown. Never enter zero, reset a limit or
 start a new account to fill the gap. The three Tracker windows each
 begin with AUD 50. They cannot form a single three-day track record.
+
+### Compare the two midnight results
+
+The optional [midnight study](milestones/M13_PROTOTYPE.md) compares
+two ways of recording a simulated account. It is separate from the
+dashboard. After setup step 4, open PowerShell in **backend** and run
+the following command. The study needs no running server or access code.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.midnight_demo
+~~~
+
+1. Find the first entry under **cases**. It starts with AUD 50 and
+   holds 0.060 simulated BTC. **point_control** shows the earlier
+   recorder's result. Its last value was AUD 50.04687459. It could
+   not verify the change of day, so **return_pct** is empty (`null`).
+2. Look under **shadow** for the separate study. The invented source
+   supplies a complete history through two midnights. The first
+   close matches the earlier value. The second is AUD 49.80807890.
+   The estimated two-day loss is AUD 0.19192110. No sale took place.
+3. Compare the higher-cost case and the ETH cases. A partial purchase
+   cancels its unfilled portion. Only the filled units remain in the
+   account. A positive estimate on an open holding is still subject
+   to change.
+4. Check **refusals**. Missing evidence, a suspension or a stop
+   prevents a return. An earlier verified close can remain visible.
+   Never fill in an unavailable result with zero.
+5. Check **qualification_credit** is false. The study changes no
+   balances, clocks, limits or settings in your application.
 
 ## How I would use this in M13
 

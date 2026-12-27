@@ -78,7 +78,11 @@ account or add balances from separate runs.
 
 The [owner protocol](../../CONTRIBUTING.md) reserves material changes
 to provider qualification or risk architecture for explicit approval.
-The following is a proposal for a synthetic-only investigation.
+Chris approved the isolated prototype and tests on 28 December 2026.
+See the [two-day study and results](M13_PROTOTYPE.md). The original
+control still refuses unverified returns. Integration remains unapproved.
+
+The approved investigation has three parts.
 
 1. Retain the current point-only behaviour as the control and preserve
    existing recordings byte for byte. Separately model a versioned
@@ -98,8 +102,8 @@ The following is a proposal for a synthetic-only investigation.
    partial fills, higher costs and stops. Keep prior peaks, suspensions
    and terminal stops. Show the result for review only.
 
-Approval would cover an isolated offline prototype and tests. It
-would leave the existing reconciler, performance reader, controls, thresholds,
+Approval covers an isolated offline prototype and tests. It
+leaves the existing reconciler, performance reader, controls, thresholds,
 provider policy and qualification counters unchanged. Integrating
 a new evidence format or changing the risk decision requires a
 separate review. Collection, autonomous learning, a paper service,

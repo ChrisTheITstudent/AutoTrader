@@ -1,5 +1,38 @@
 # AutoTrader sprint board
 
+**M13 sprint 3 | 28 December 2026, Brisbane | Synthetic midnight evidence**
+
+## Sprint 3 goal
+
+Chris approved the [isolated prototype and tests](M13_BOUNDARY.md#decision-reserved-for-chris)
+proposed in PR #110. Compare the original point observations with an
+ordered record of every relevant change in a synthetic run. Check the
+value immediately before the first new-day event, even when events
+share a timestamp. Preserve the original recordings and failed M4 result.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-11. Continuity | Engineering | Tested locally | Bind provider decisions, sequences, BTC and ETH depth, AUD conversion, account version and order reconciliation to one run. Refuse gaps, stale or late evidence, contradictions and ambiguous ordering. |
+| M13-12. Recovery | Engineering | Tested locally | Compare restarted and uninterrupted histories across multiple midnights, open positions, partial fills, higher costs, suspensions and stops. Preserve the peak. |
+| M13-13. Returns | Engineering | Tested locally | Withhold affected returns when any required valuation or boundary is unverified. Keep the existing M4 and M6 controls unchanged. |
+| M13-14. Handover | Project manager | Updated | Check the [prototype guide](M13_PROTOTYPE.md) against `python -B -m scripts.midnight_demo` in the prepared backend. Distinguish illustrative results from qualification. |
+| M13-15. Integration | Chris | Unapproved | Review the study separately before any change to provider qualification, risk decisions or the performance reader. |
+
+M13 remains open. The forward trial has not started. Keep AUD 50 per
+independent account and all safety limits. All synthetic results earn
+zero days and trades. No new collection, autonomous learning, paper
+service, broker connection, live trading or real funds.
+
+## Verified in PR #110
+
+The [integration record](https://github.com/ChrisTheITstudent/AutoTrader/pull/110#issuecomment-8129709771)
+confirms the [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/c354091bd09cee7b29ec353b6bfe3cea1587951d).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52164961338)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52165765273)
+passed with 2,118 backend tests, 74 frontend tests and 19 PostgreSQL
+crash cases. All 16 [midnight controls](M13_BOUNDARY.md) withheld
+cross-day performance. Retain these refusals alongside the new study.
+
 **M13 sprint 2 | 28 December 2026, Brisbane | Day boundary and restart evidence**
 
 ## Sprint 2 goal
@@ -14,7 +47,7 @@ the boundary. Preserve all M4 decisions and withhold unsupported returns.
 | M13-07. Recovery | Engineering | Tested locally | [16 cases](M13_BOUNDARY.md#reproduce-the-interruption-tests), each with two lost replies and a rollback. Match every prefix, balance, peak and final journal. |
 | M13-08. Cross-day readiness | Engineering | Blocked for forward use | The previous recorded decision expires before the boundary. All cases withhold returns. New purchases cannot proceed on unsupported evidence. |
 | M13-09. Guidance | Project manager | Updated | Explain why the display can advance while performance remains unavailable. No change to a screen or safety policy. |
-| M13-10. Evidence design | Chris | Decision pending | [Isolated synthetic proposal](M13_BOUNDARY.md#decision-reserved-for-chris). No operational changes or activation. |
+| M13-10. Evidence design | Chris | Approved for sprint 3 only | [Isolated synthetic prototype and tests](M13_BOUNDARY.md#decision-reserved-for-chris). No operational changes or activation. |
 
 The [tracker PR](https://github.com/ChrisTheITstudent/AutoTrader/pull/109)
 merged at [a269704](https://github.com/ChrisTheITstudent/AutoTrader/commit/a26970478bce24dc2186c26746ac6b6d62681ecb).

@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 isolated midnight evidence prototype (unreleased)
+
+- [Compare eight synthetic accounts](docs/milestones/M13_PROTOTYPE.md) with short point-only controls. Check two Brisbane midnights, BTC and ETH positions, partial purchases and higher costs.
+- Recheck the exact prefix after interrupted writes. Withhold returns after a gap, conflicting evidence, suspension or stop. Retain earlier verified safety events even if later data is damaged.
+- Preserve the existing M4 and M6 decisions. Keep M13 open, no trial and zero credit. No new data, autonomous learning or execution.
+
 ## M13 synthetic tracker and qualification rehearsal (unreleased)
 
 - [Follow six independent synthetic accounts](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Compare equity, net profit and drawdown. Inspect confirmed fills, holdings, gaps and stop drills.
