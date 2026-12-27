@@ -1,9 +1,10 @@
 # Your first practice session on Windows
 
-**AutoTrader AI · M12.1 synthetic exit comparisons · 27 December 2026**
+**AutoTrader AI · M12.2 synthetic machine learning comparison · 27 December 2026**
 
 Start with [your first comparison](#check-the-screen) if the dashboard
 is open. For a future paper trial, see [how to use the tabs in M13](#how-i-would-use-this-in-m13).
+Try [ML lab](#compare-machine-learning-accounts) to compare predicted and realised outcomes across 16 independent accounts.
 Try [Exit lab](#compare-exits) to see why a rule requests a sale and what it earns after costs.
 Use [Compare markets](#compare-markets) to explore the six market categories.
 The [M12 review](milestones/M12_ACCEPTANCE.md#what-the-49-rows-mean)
@@ -405,6 +406,76 @@ If **The exit study could not be verified** appears, use a fresh
 reviewed project copy. Leave the original records alone. All progress
 counters stay at zero.
 
+## Compare machine learning accounts
+
+Choose **Profit lab > ML lab**. The controls are **Account**, **Costs**
+and **Episode**. Switch accounts without changing the episode to see
+what each would have done with the same information. Each of the 24
+episodes starts with a fresh simulated AUD 50 for each account.
+Never add the balances together. No service, API key, upload or
+learning period is required.
+
+1. Start on **Ensemble**, **Baseline**, episode **1**. This model
+   averages six forecasts. It considered ETH and stayed in cash.
+   **Net if taken** shows a hypothetical loss. The account result is
+   $0.00 because the trade was skipped.
+2. Select episode **11** with the menu, chart or arrow keys. The
+   forecast was a gain of about 9.20 cents with an estimated 91.75%
+   chance of a gain if the sale filled. The rule requested a BTC sale
+   six seconds after the buy request. It **lost 20.62 cents** after
+   costs when the price direction reversed.
+3. Read the explanation. Replacing the latest price move with zero
+   reduces this forecast by about 4.90 cents for the same asset and
+   sale time. That shows what influenced the prediction. It cannot
+   tell us what caused the price to change.
+
+![Episode 11 shows a positive forecast and a completed losing sale.](images/ml-lab.webp)
+
+4. Select **Stress** and episode **6**. Fees and minimum delays are
+   higher. The sale missed its price limit, leaving 0.060 BTC open.
+   The 5.76 cents shown are an estimated gain if the position could
+   be sold at the last mark. No sale completed.
+5. Stay on Stress and select **Leaf boost**, episode **11**. The
+   displayed 100% estimate still produced a loss of about 22.58 cents.
+   Gain, loss and probability estimates can disagree. Even an extreme
+   estimate gives no certainty.
+6. Compare **Ensemble**, **Corrected**, **Prior** and **Cash**.
+   Corrected used earlier mistakes to adjust its forecast once.
+   Prior uses the earlier win rate and typical amounts. Cash avoids
+   entering altogether. None of these accounts learns while you watch.
+
+![Stress episode 6 leaves an open BTC position after the simulated sale did not fill.](images/ml-stress.webp)
+
+### Read the ML comparison
+
+- Each bar is a separate episode. Gold marks show forecasts, diamonds
+  show skipped alternatives and striped bars show open estimates.
+  **Gap to best result** uses hindsight. The model could
+  never use it when deciding.
+- **Forecast checks** show where errors grew. An error alert is
+  informational. It cannot train or activate a new model.
+- **Learning from earlier errors** compares an original forecast and
+  a corrected one. A smaller average prediction error can still
+  produce a larger financial loss.
+- In **Account results**, check **Sold** and **Open** before **Mean
+  net**. Wins include estimated gains on open positions. Fees have
+  already been deducted. For example, **Logistic** on **Baseline**
+  has a small positive mean only because episode 6 includes an open
+  gain of about 7.66 cents. Its three completed sales together lost
+  about 5.34 cents. **Fixed choices** keeps the original
+  decisions and applies the selected costs. Scroll sideways to see
+  the scores on a small screen.
+- The [study guide](milestones/M12_2.md) explains the model names,
+  scoring and assumptions. This small synthetic experiment gives
+  no evidence that the system is ready for real funds.
+
+If **The ML study could not be verified** appears, reopen a trusted,
+matching project copy and leave the original records alone. Do not
+edit the digest. You can still use the other tools. For a future
+[M13 trial](#how-i-would-use-this-in-m13), check the model version,
+data freshness and unresolved orders before comparing accounts.
+Only reconciled fills can establish realised profit.
+
 ## Try a weekly calculation
 
 1. Choose **Profit lab**, then **Calculator** and **Week**.
@@ -517,6 +588,7 @@ out of screenshots and messages.
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 | [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
 | [M12.1 exit comparison](milestones/M12_1.md) | Eight rules compared on invented price paths under two cost assumptions. One missed sale per selling rule in each set. No rule activated. |
+| [M12.2 machine learning](milestones/M12_2.md) | The simple forecast had the smallest average error across both cost profiles. The only positive mean depended on an unsold position. No model qualified. |
 
 In M9 the same 24 hypothetical choices gained about 22 cents under
 standard assumptions and lost about 25 cents when costs and delays

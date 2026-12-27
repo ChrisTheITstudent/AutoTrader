@@ -1628,3 +1628,22 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   [M13 handover](milestones/M13_MONITORING.md#inspect-a-simulated-exit).
   Keep all restrictions, AUD 50, original evidence and zero credit.
   Owner approval and a verified closing merge are required.
+
+## 28 December 2026 - M12.2 advanced ML and profitability
+
+- Rechecked [M12.1 integration](milestones/SPRINT.md#verified-in-pr-104).
+  Chris approved offline synthetic development and comparison.
+- Built [16 independent account comparisons](milestones/M12_2.md)
+  with matched earlier inputs, explicit abstention, alternative
+  durations and a frozen policy. Compared earlier-error correction,
+  market reversals and higher costs. Rebuilt all 432 ledgers and
+  768 policy results. The only positive dashboard mean depended on
+  an unsold position. No model is promoted.
+- Tested pending-sale restarts on SQLite. Preserved missing marks
+  when an order was uncertain and verified a confirmed fill once.
+  Checked the [ML lab guide](USER_GUIDE.md#compare-machine-learning-accounts),
+  keyboard and pointer controls, narrow displays and eight screenshots.
+  Windows first use remains unverified.
+- Retain all controls, historical failures, simulated AUD 50 and
+  zero qualification credit. No automatic learning, collection,
+  live trading or later milestone starts.

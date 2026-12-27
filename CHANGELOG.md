@@ -1,5 +1,11 @@
 # Changelog
 
+## M12.2 advanced machine learning and profitability (unreleased)
+
+- [Compare 16 synthetic accounts](docs/milestones/M12_2.md) on simultaneous BTC and ETH examples. Compare estimated gains, losses, sale timing, conditional probabilities, adverse costs and errors across four market conditions.
+- [Inspect the dashboard](docs/USER_GUIDE.md#compare-machine-learning-accounts), explain predictions, compare frozen and corrected models and separate open marks from completed trades. Verify pending sale recovery.
+- Update guides and eight screenshots. Preserve AUD 50, all thresholds, historical failures, zero credit and future M13 requirements. No model promotion.
+
 ## M12.1 intelligent exit management (unreleased)
 
 - [Compare eight rules](docs/milestones/M12_1.md) including adaptive targets, trailing floors, reversals, net waiting value and frozen offline forecasts. Reproduce delayed fills and missed sales under two cost profiles.

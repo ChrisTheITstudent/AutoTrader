@@ -1,0 +1,33 @@
+# Optional synthetic ML experiment for CPython 3.12 on x86_64 Linux with glibc >= 2.28.
+# Use a fresh, separate environment and require a passing dependency audit.
+# Install with --require-hashes --only-binary=:all: and run pip check before use.
+# Keep this file out of application, development and release environments.
+# Select CPU execution explicitly. The LightGBM wheel also supports GPU execution.
+# Each SHA-256 below is from the named wheel's PyPI Release files entry.
+
+# Experiment libraries
+# https://pypi.org/project/xgboost-cpu/3.3.0/#files
+# xgboost_cpu-3.3.0-py3-none-manylinux_2_28_x86_64.whl
+xgboost-cpu==3.3.0 \
+    --hash=sha256:04faff7816f887e89ab1e28161c2644f8830f631fa257d509054063c421a40c1
+
+# https://pypi.org/project/lightgbm/4.7.0/#files
+# lightgbm-4.7.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+lightgbm==4.7.0 \
+    --hash=sha256:d23e922acd891e77212e4d0fbcee9ba973c96dee479491341d05ba595357ebb7
+
+# Runtime dependencies of the libraries above
+# https://pypi.org/project/narwhals/2.31.0/#files
+# narwhals-2.31.0-py3-none-any.whl
+narwhals==2.31.0 \
+    --hash=sha256:0c24d825592f8dee23e9fc869d7a129456481f6e7708def3091d04f68efafde6
+
+# https://pypi.org/project/numpy/2.5.5/#files
+# numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507
+
+# https://pypi.org/project/scipy/1.18.1/#files
+# scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+scipy==1.18.1 \
+    --hash=sha256:f55fa87b6c612ecd6b058f167c53231b1d14e412efe361d3d6e38b3631c73218

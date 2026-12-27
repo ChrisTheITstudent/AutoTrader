@@ -20,6 +20,16 @@ loader, training route, execution control or external connection.
 If verification fails, restore a trusted project copy separately.
 Preserve the original files and keep all collection disabled.
 
+[ML lab](docs/milestones/M12_2.md) rebuilds its own invented paths
+and bounded models in memory. Only the reviewed results are loaded
+by the dashboard. There is no deserialisation of model files,
+background training, import, trading route or upload. Keep the
+separate CPU experiment in its own disposable Linux environment.
+Require the wheel hashes, dependency audit and environment check.
+The Python CatBoost distribution was excluded at review because its
+plotting dependencies introduce an [unpatched Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+Reassess before introducing a dependency. Do not weaken the audit.
+
 ## Historical provider notes
 
 The adapters below are disabled. Treat every external payload as untrusted. Exclude credentials, account details and raw payloads from logs. These notes grant no permission to collect data.

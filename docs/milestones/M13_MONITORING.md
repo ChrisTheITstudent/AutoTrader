@@ -3,8 +3,9 @@
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
 This is a future design for a separately authorised paper trial. M10
 replays fixed synthetic records. M11 checks only the private local
-service. Profit lab illustrates [market costs](M12.md) and
-[exit comparisons](M12_1.md) on synthetic data. M13 has not started.
+service. Profit lab illustrates [market costs](M12.md),
+[exit choices](M12_1.md) and [machine learning](M12_2.md) on
+synthetic data. M13 has not started.
 An updating display grants no authority to place orders, train a
 model or collect data.
 
@@ -28,6 +29,13 @@ model or collect data.
   changing model weights and forecast accuracy separate from account
   returns. Mark trading metrics inapplicable to a study without a
   ledger. Cash and passive accounts keep their own histories.
+
+For a future authorised model account, link a forecast to its version,
+asset, decision time and intended sale time. Compare it with a verified
+outcome only when the evidence is complete. Show the number of missing
+outcomes alongside forecast errors. Keep the hypothetical result of a
+skipped proposal out of profit and trade counts. The [ML lab examples](../USER_GUIDE.md#compare-machine-learning-accounts)
+restart at AUD 50 each episode and cannot supply ongoing account history.
 
 ## Chart behaviour
 
@@ -54,10 +62,11 @@ estimated benefit of waiting when the rule uses one. Keep estimates
 separate from the account's realised result.
 
 Mark the request and each confirmed fill at their own times. Explain
-refusals, stops and remaining quantities. If a price or conversion
-goes missing, leave a gap in the affected chart and keep the open
-quantity visible. Reconcile pending requests before showing a position
-as closed after restart. The [offline example](../USER_GUIDE.md#compare-exits)
+refusals, stops and remaining quantities. If a price, conversion rate
+or order status goes missing, leave a gap in the affected chart and
+keep the open quantity visible. Reconcile pending requests before
+showing a position as closed after restart. Count a confirmed fill
+once even if the first reply was lost. The [offline example](../USER_GUIDE.md#compare-exits)
 can show what happened after a sale. A current decision must never
 display a later peak as though it were already known.
 

@@ -1,0 +1,50 @@
+name: Synthetic CPU comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ml-comparison.yml"
+      - "backend/app/ml_lab/**"
+      - "backend/scripts/ml_*.py"
+      - "backend/requirements-ml-linux.lock"
+      - "frontend/src/ml.json"
+  pull_request:
+    paths:
+      - ".github/workflows/ml-comparison.yml"
+      - "backend/app/ml_lab/**"
+      - "backend/scripts/ml_*.py"
+      - "backend/requirements-ml-linux.lock"
+      - "frontend/src/ml.json"
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      AUTOTRADER_MARKET_DATA_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify isolated requirements before using optional engines
+        run: |
+          python -m venv "$RUNNER_TEMP/ml"
+          source "$RUNNER_TEMP/ml/bin/activate"
+          python -m pip install --require-hashes -r requirements-dev.lock
+          pip-audit --require-hashes -r requirements-ml-linux.lock
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-ml-linux.lock
+          python -m pip check
+      - name: Match CPU decisions with independent synthetic ledgers
+        run: |
+          source "$RUNNER_TEMP/ml/bin/activate"
+          python -B -m scripts.ml_native

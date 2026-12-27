@@ -1,9 +1,14 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ExitPanel } from './ExitPanel';
 import { Icon } from './Icon';
 import { MarketPanel } from './MarketPanel';
 import { parseReport, periods, rate, scenario, weeklyGoal } from './profit';
 import type { Period, Report } from './profit';
+import './ml.css';
+
+const MLPanel = lazy(() => import('./MLPanel').catch(()=>({
+  default: ()=><p role="alert" className="error">The ML viewer could not load. Reopen a trusted local copy.</p>,
+})));
 
 function money(amount: number | null) {
   if (amount === null) return 'Unavailable';
@@ -19,7 +24,8 @@ function saved(): Period | 'all' {
 }
 
 export function Profit() {
-  const [tool, setTool] = useState<'calculator' | 'markets' | 'exits'>('calculator');
+  const [tool, setTool] = useState<'calculator' | 'markets' | 'exits' | 'ml'>('calculator');
+  const [openedML, setOpenedML] = useState(false);
   return <>
     <div className="page-heading">
       <h1>Profit lab</h1>
@@ -33,6 +39,9 @@ export function Profit() {
         <button aria-pressed={tool==='exits'} onClick={() => setTool('exits')}>
           <Icon name="target" size={16}/> Exit lab
         </button>
+        <button aria-pressed={tool==='ml'} onClick={() => { setOpenedML(true); setTool('ml'); }}>
+          <Icon name="learning" size={16}/> ML lab
+        </button>
       </div>
     </div>
     <div hidden={tool!=='calculator'}>
@@ -41,6 +50,9 @@ export function Profit() {
     </div>
     <div hidden={tool!=='markets'}><MarketPanel/></div>
     <div hidden={tool!=='exits'}><ExitPanel/></div>
+    <div hidden={tool!=='ml'}>
+      {openedML && <Suspense fallback={<p role="status">Opening the offline ML viewer…</p>}><MLPanel/></Suspense>}
+    </div>
   </>;
 }
 
