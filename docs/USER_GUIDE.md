@@ -2,6 +2,90 @@
 
 **M13 · 28 December 2026**
 
+## Compare forecasts in Horizon lab
+
+Use Horizon lab to compare ten forecast periods from five seconds
+to four hours. It reads the original paper accounts and rebuilds
+research from verified prices. A forecast in this lab cannot change
+the running simulator, submit orders or earn qualification credit.
+
+**Warning.** Keep both terminals and their codes private. Never enter
+an exchange password or an API key. Keep your original simulator open.
+Closing the lab cannot stop the simulator.
+
+1. Check for at least 2 GiB of free disk space. Use the reviewed
+   **Lab** command in a second local PowerShell window. See the
+   [setup checks](milestones/M13_1.md#protect-the-active-run).
+2. Wait for **Horizon lab only**. Type `http://127.0.0.1:8766/` in
+   your browser address bar. Check the port before entering the code.
+3. Enter the code from the **lab** terminal. Select **Open lab**.
+   Do not use your paper dashboard code. The lab code changes hourly.
+4. Wait for the lab to verify the saved history. A long history can
+   take several minutes. Check **Following** and the latest time.
+   **Paused** or **Stale** means you are looking at earlier evidence.
+5. Select **Baseline** or **Stress**. Select an account and a history
+   range. The three-line chart stays visible across tabs. It shows
+   the selected account’s latest net worth, available AUD and asset
+   value. A separate profit chart in **Accounts** makes small changes
+   easier to see. A gap breaks the line. Earlier points are sampled.
+6. Select **Learning**. Choose a market, horizon and model. The lab
+   grades this choice independently of the account shown above.
+7. Select **Lock** when you leave the screen. Press **Ctrl+C** once
+   in the **lab** terminal to close only the companion.
+
+The three lab examples below use invented prices. Your results will differ.
+
+![Forecast and error charts with the condition, horizon and model comparisons.](images/horizon-learning.webp)
+
+### Read the learning results
+
+**Next target** counts down to the next example due, including warm-up.
+A forecast needs a later valid observation. On a regular two-second feed,
+the five-second forecast normally has a six-second result. The lab
+does not invent a price between samples. The cursor under the two
+charts shows the actual elapsed time. Use the arrow keys on the slider
+to inspect the last 32 scored predictions. Choose **Latest** to resume.
+
+- **Predicted vs actual** compares net returns after estimated costs.
+  One basis point (bp) is 0.01%. A result of 20 bp means 0.20%.
+- **Learning progress** compares the model’s average error with an
+  unchanged-price estimate that includes the same costs. Lower is
+  better. A falling error can also mean quieter price movements.
+- **Opportunities by market condition** counts profitable outcomes
+  the model identified or missed. A false signal predicts a gain when
+  the outcome is zero or negative. If every outcome is unprofitable,
+  always waiting also scores 100%. Compare the return on positive
+  signals with the result of leaving the funds in cash.
+- **Compare horizons** shows results for one market and model. Check
+  how many forecasts were scored before comparing errors. With regular two-second prices,
+  the first four-hour score takes just over eight hours from the start
+  of usable history. A gap can delay it further.
+  Different periods overlap and can share prices. A dash means unavailable.
+
+### Check results, costs and health
+
+- **Accounts** ranks the original simulator’s accounts by net profit
+  after estimated exit costs. Check the selected account’s reasons below
+  the table. A wait, a blocked request and a missing price have different
+  meanings. A forecast never guarantees a fill.
+- **Costs** compares the same fill times, quantities and prices under
+  different fee assumptions. Maker pricing assumes the same fills were
+  possible. The immediate USDT estimate excludes currency conversion
+  at both ends. The account comparison includes the cost of starting
+  with AUD and valuing any remaining USDT. Retaining USDT adds currency
+  exposure. Check fees and fills alongside net results.
+- **Health** shows the recorded time span, missed intervals, eligibility,
+  lab uptime, ledger size and free disk space. Preserve the original
+  folder if a check fails. Never reset a balance to resume a run.
+
+![The selected account with the profit chart and original account rankings.](images/horizon-accounts.webp)
+
+![Matched fee assumptions and retained USDT estimates for the same fills.](images/horizon-costs.webp)
+
+If the lab reports an error, preserve the original files. Check the
+[recovery instructions](milestones/M13_1.md#protect-the-active-run).
+Do not run a second copy of the paper simulator.
+
 ## Follow paper accounts on live prices
 
 Choose **Paper accounts** to see what each strategy would buy or sell
@@ -16,6 +100,7 @@ an exchange. It cannot qualify a strategy for real trading.
 
 | If you want to… | Use… |
 |---|---|
+| Compare forecast periods on the current run | [Horizon lab](#compare-forecasts-in-horizon-lab) |
 | See accounts change as prices arrive | [Open Paper accounts](#open-paper-accounts) |
 | Inspect the original 30-minute recording | [Account replay](#compare-the-recorded-session) |
 | Practise with invented data | [The offline dashboard](#your-first-practice-session-on-windows) |
@@ -158,8 +243,8 @@ change while the simulator is off. It cannot recover missed observations.
 1. In the simulator's PowerShell window, press **Ctrl+C** once.
 2. Wait for **Paused. Account history and database digests saved. No qualification credit.**
 3. Wait for the PowerShell prompt before closing the window.
-4. To resume, repeat the [Windows procedure](milestones/M13_FORWARD.md)
-   with the same reviewed version and Windows user account.
+4. To resume later, use the [pinned resume procedure](milestones/M13_FORWARD.md#resume-the-original-version)
+   with the original Windows user account. Keep the original checkout.
 5. Check the run identifier, start time and account history.
 
 The simulator checks the saved history before reconnecting. It marks

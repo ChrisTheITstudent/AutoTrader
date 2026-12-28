@@ -1,5 +1,11 @@
 # Changelog
 
+## M13.1 - Horizon lab (unreleased)
+
+- Follow the original M13 ledger from a second private dashboard. Preserve the writer, model updates, account history and thresholds.
+- Compare BTC and ETH forecasts from five seconds to four hours. Show false signals, missed gains, reference forecasts and after-cost returns.
+- Add longer account charts, health checks, rankings, decision counts and [fee and currency comparisons](docs/milestones/M13_1.md#matched-costs). All new estimates are research only.
+
 ## M13 forward research on Windows (unreleased)
 
 - Add the [owner-started simulator](docs/milestones/M13_FORWARD.md) with ongoing public observation, twelve separate AUD 50 accounts per cost profile and delayed research updates.

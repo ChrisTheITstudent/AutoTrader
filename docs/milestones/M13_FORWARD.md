@@ -3,13 +3,14 @@
 **28 December 2026, Brisbane. M13 remains open.** Chris approved a
 separate owner-started Windows process for ongoing public observation,
 operational paper trading and automatic research learning. This is the
-first implementation. Engineering used synthetic prices only. Native
-Windows operation with these providers, endurance, performance and
-qualification remain unverified.
+first implementation. Engineering used synthetic prices only.
+Chris observed live updates, benchmark purchases and research scores
+on Windows. Endurance, recovery and qualification remain unverified.
+Use [Horizon lab](M13_1.md) alongside the original session.
 
 [Illustrated instructions](../USER_GUIDE.md#follow-paper-accounts-on-live-prices) |
 [Security](../../SECURITY.md#forward-simulation) |
-[Current sprint](SPRINT.md#sprint-11-goal) |
+[Current sprint](SPRINT.md#sprint-12-goal) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
 ## Start and stop on Windows
@@ -39,13 +40,31 @@ Never supply an exchange key. Never expose the local port to a network.
    decision. Compare the **Trades** and **Learning** tabs separately.
 7. Press **Ctrl+C** once in the original window to pause. Wait for
    confirmation that the account history and database digests were
-   saved. Keep the complete folder. Use the same verified command to
-   resume. A stop, lost file or failed check requires review.
+   saved. Keep the complete folder. For a later restart, use the
+   [resume procedure](#resume-the-original-version). A stop, lost file
+   or failed check requires review.
 
 For an emergency, follow the [permanent stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently).
 Do not delete, move, patch or replace any part of the saved run.
 An emergency prevents further processing. It does not simulate a sale.
 If a code leaks, stop the process and preserve the local evidence.
+
+## Resume the original version
+
+**Warning.** Use this procedure only after a confirmed clean pause.
+Keep the original Forward checkout and the entire run folder. Never
+fetch into the checkout, change the stored revision or clear a stop.
+
+1. Check that the original writer has exited. Close the lab first.
+2. Use the original Windows profile. Check that port 8765 is free.
+3. Use **Resume After Pause** from the M13.1 handover. It requires the
+   saved local checkout of `df318627e1a421d64ba4dbb1771986f0cb44507c`.
+   The original start command will reject a newer main revision.
+4. Wait for the new isolated copy of the same launcher to check the
+   run history. If any check fails, preserve all files for review.
+5. Check the same run identifier and start time. Check continuity of
+   previous fills, balances and model updates. Expect a visible gap.
+   New prices can change net worth. A pause cannot earn missing credit.
 
 ## Components and boundaries
 
@@ -179,8 +198,7 @@ stop on the other holding. Linux Chromium checks covered 320 to
 invented data. The Windows lease and socket behaviour were simulated.
 
 Check the PR handover for the reviewed revision and hosted checks.
-The next acceptance evidence is a supervised Windows start, a clean
-pause and a verified resume on the same run. Record only the stage,
+The next acceptance evidence is a future clean pause and a verified resume on the same run. Record only the stage,
 counts and observed behaviour. Do not upload codes, databases or
 screenshots containing private session details. Preserve the earlier
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision).

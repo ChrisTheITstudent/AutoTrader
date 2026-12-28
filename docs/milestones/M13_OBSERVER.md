@@ -1,5 +1,8 @@
 # M13 - Market watch on Windows
 
+[Horizon lab](M13_1.md) reads the separate forward ledger. It cannot
+use this observation or grant permission to repeat it.
+
 This observation is complete. Only the [separate forward session](M13_FORWARD.md)
 can collect further public prices. Never clear the original marker.
 

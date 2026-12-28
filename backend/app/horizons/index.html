@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Horizon lab · AutoTrader AI</title>
+  <link rel="stylesheet" href="/lab.css">
+  <script defer src="/lab.js"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>AutoTrader <b>AI</b></div>
+  <span class="badge">Simulated funds</span>
+  <button id="lock" hidden>Lock</button>
+</div></header>
+<main class="wrap">
+  <section class="panel" id="access">
+    <div class="kicker">Private companion</div>
+    <h1>Horizon lab</h1>
+    <p>Compare forecasts from five seconds to four hours with the outcomes recorded by your paper simulator.</p>
+    <label for="code">Lab code</label>
+    <input id="code" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
+           placeholder="Paste the 43-character code" aria-describedby="hint">
+    <p id="hint">Use the code from the lab terminal. Keep it private. Never enter an exchange key or the paper dashboard code.</p>
+    <button id="connect">Open lab</button>
+    <p id="error" role="alert"></p>
+    <noscript>This dashboard requires JavaScript.</noscript>
+  </section>
+  <p class="panel" id="message" role="status" hidden></p>
+  <div id="dashboard" hidden>
+    <div class="row" id="intro">
+      <div><div class="kicker" id="source"></div>
+        <h1>Horizon lab</h1>
+        <p>Read-only research on independent AUD 50 accounts. New forecasts cannot trigger orders.</p>
+      </div>
+      <div class="controls">
+        <label>Cost profile<select id="profile"><option>Baseline</option><option>Stress</option></select></label>
+        <label>Account<select id="account"></select></label>
+        <label>History<select id="range"><option value="240">4 minutes</option>
+          <option value="1800">30 minutes</option><option value="3600" selected>1 hour</option>
+          <option value="14400">4 hours</option><option value="86400">24 hours</option></select></label>
+      </div>
+    </div>
+    <section id="tracker" class="panel" aria-label="Selected account, latest values in Australian dollars">
+      <div>
+        <div class="row"><h2 id="selected"></h2><span id="state" role="status"></span></div>
+        <dl>
+          <div class="mint"><dt>Net worth</dt><dd id="worth"></dd></div>
+          <div class="blue"><dt>Available AUD</dt><dd id="available"></dd></div>
+          <div class="gold"><dt>Asset value</dt><dd id="assets"></dd></div>
+        </dl>
+        <p id="stamp"></p>
+      </div>
+      <canvas id="balance" aria-label="Three account values over time in AUD" role="img"></canvas>
+    </section>
+    <nav aria-label="Research views">
+      <button data-view="learning" aria-pressed="true">Learning</button>
+      <button data-view="accounts">Accounts</button>
+      <button data-view="costs">Costs</button>
+      <button data-view="health">Health</button>
+    </nav>
+    <section id="learning">
+      <div class="row heading">
+        <div><h2>Forecast performance</h2><p id="horizonNote"></p></div>
+        <div class="controls">
+          <label>Market<select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option></select></label>
+          <label>Horizon<select id="seconds"></select></label>
+          <label>Model<select id="model"></select></label>
+        </div>
+      </div>
+      <dl class="panel stats" id="activity"></dl>
+      <p class="notice" id="evidence"></p>
+      <div class="pair">
+        <article class="panel">
+          <h3>Predicted vs actual</h3>
+          <p>Net return after costs · basis points</p>
+          <div id="forecastLegend" class="legend"></div>
+          <canvas id="forecast" aria-label="Forecast and later net return in basis points" role="img"></canvas>
+        </article>
+        <article class="panel">
+          <h3>Learning progress</h3>
+          <p>Cumulative mean absolute error · lower is better</p>
+          <div id="errorLegend" class="legend"></div>
+          <canvas id="progress" aria-label="Model error compared with unchanged prices" role="img"></canvas>
+        </article>
+      </div>
+      <div class="scrub">
+        <strong id="inspectTime"></strong>
+        <input id="inspect" type="range" min="0" value="0" max="0" aria-label="Inspect scored forecasts">
+        <button id="follow">Latest</button>
+      </div>
+      <p>Inspect the latest 32 scored forecasts. Times show when outcomes arrived. Windows overlap.
+        Flat assumes unchanged prices and pays the same costs. One basis point (bp) is 0.01%.</p>
+      <article class="panel">
+        <h3>Opportunities by market condition</h3>
+        <p>A positive forecast is a signal. A positive outcome is an opportunity. These estimates assume a purchase and a later sale at quoted prices.</p>
+        <div class="scroll" id="conditions" tabindex="0" role="region" aria-label="Opportunities by condition"></div>
+        <p id="cash"></p>
+      </article>
+      <article class="panel">
+        <h3>Compare horizons</h3>
+        <p id="researchNote"></p>
+        <div class="scroll" id="horizons" tabindex="0" role="region" aria-label="Compare all ten horizons"></div>
+      </article>
+      <article class="panel">
+        <h3>Compare models</h3>
+        <p>Each model sees the same outcomes. The ensemble averages the three individual forecasts.</p>
+        <div class="scroll" id="models" tabindex="0" role="region" aria-label="Compare learning models"></div>
+      </article>
+    </section>
+    <section id="accounts" hidden>
+      <div class="heading"><h2>Account performance</h2>
+        <p>These balances come from the original simulator. Changing the lab horizon does not change a trade.</p></div>
+      <article class="panel">
+        <div class="row"><h3 id="pnlTitle"></h3><strong id="net"></strong></div>
+        <p id="pnlNote"></p>
+        <canvas id="profit" aria-label="Selected account net profit or loss in AUD" role="img"></canvas>
+        <div class="scrub">
+          <strong id="pointTime"></strong>
+          <input id="cursor" type="range" min="0" value="0" max="0" aria-label="Inspect account net worth">
+          <button id="reset">Latest</button>
+        </div>
+        <p id="point"></p>
+      </article>
+      <article class="panel">
+        <h3>Profit leaderboard · AUD</h3>
+        <p>Ranked by latest after-cost profit, including open positions at estimated sale proceeds. Ties share a rank. Unavailable results stay unranked.</p>
+        <div class="scroll" id="standings" tabindex="0" role="region" aria-label="Account profitability"></div>
+      </article>
+      <article class="panel">
+        <h3 id="reasonTitle"></h3>
+        <p id="decision"></p>
+        <div class="scroll" id="reasons" tabindex="0" role="region" aria-label="Decision reasons"></div>
+      </article>
+    </section>
+    <section id="costs" hidden>
+      <div class="heading"><h2>Cost experiments</h2>
+        <p id="costNote"></p></div>
+      <div id="costResults"></div>
+    </section>
+    <section id="health" hidden>
+      <div class="heading"><h2>Session health</h2>
+        <p id="run"></p></div>
+      <article class="panel">
+        <h3>Observation coverage</h3>
+        <dl class="stats" id="coverage"></dl>
+        <p id="healthNote"></p>
+      </article>
+      <article class="panel">
+        <h3>Time and storage</h3>
+        <dl class="stats" id="resources"></dl>
+        <p>The recorded span includes pauses. The lab rebuilds its results when you open a new session.
+          Preserve the original files. Check available space before a long run.</p>
+      </article>
+    </section>
+    <div class="row gate">
+      <strong>Research only</strong>
+      <span>Learning days 0 / 30</span><span>Paper days 0 / 60</span>
+      <span>Qualifying trades 0 / 500</span><span class="gold">Real trading disabled</span>
+    </div>
+  </div>
+  <footer>Brisbane time (AEST) · Private local view · Closing the lab does not stop the paper simulator.</footer>
+</main>
+</body>
+</html>

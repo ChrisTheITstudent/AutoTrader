@@ -1,5 +1,39 @@
 # AutoTrader sprint board
 
+**M13 sprint 12 | 28 December 2026, Brisbane | Parallel forecast comparison**
+
+## Sprint 12 goal
+
+Chris approved [M13.1](M13_1.md). Preserve the current run, its
+learning history, independent AUD 50 balances and all controls.
+[Open the lab](../USER_GUIDE.md#compare-forecasts-in-horizon-lab)
+in a second window. Do not interrupt a valid run to test recovery.
+
+| Work | Owner | State and acceptance |
+|---|---|---|
+| M13-50. Follow the original journal | Engineering | Synthetic replay, changed events, interruptions, stops and read-only access checked. Keep the original pin. |
+| M13-51. Compare outcomes | Engineering | Compare ten periods, three models and ensemble, both profiles and markets. Test delayed scores and missed gains. |
+| M13-52. Separate cost effects | Engineering | Check matched fills, alternate fees, frequency and conversion exposure. Never route new orders. |
+| M13-53. Track results | Engineering | Lab charts, health, decision reasons and illustrated procedures checked with synthetic inputs. |
+| M13-54. Check coexistence | Chris | Pending. Compare the run and one account at the same time. Watch age, gaps and disk space. Keep codes private. |
+| M13-55. Verify continuity | Engineering and Chris | Pending. Measure resource use and catch-up. Check the same history after a future clean pause. Keep the M4 failure. |
+
+Carry observed storage growth and actual catch-up time into the next
+review. Check continuity before interpreting a forecast score. Neither
+M13 nor M13.1 closes here. All qualification counters stay at zero.
+
+## Verified in PR #120
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/120#pullrequestreview-6525861598)
+covered `0558bd47534086738c43bdf7021d0dcde67ba413`.
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52222289845)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52223539847)
+passed on the first attempt with 2,716 backend tests, 97 frontend
+tests and 19 database crashes each. The [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/120#issuecomment-8139169080)
+pins the active writer to `df318627e1a421d64ba4dbb1771986f0cb44507c`.
+The owner observed the dashboard and research updates on Windows.
+The original run remains separate. Native recovery is pending.
+
 **M13 sprint 11 | 28 December 2026, Brisbane | Forward research**
 
 ## Sprint 11 goal
