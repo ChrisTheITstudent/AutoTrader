@@ -1,10 +1,32 @@
-# Your first practice session on Windows
+# AutoTrader AI on Windows
 
-**AutoTrader AI · M13 synthetic account tracker · 28 December 2026**
+**M13 · 28 December 2026**
 
-**Owner testing will start with live market data.** The [readiness
-guide](milestones/M13_OWNER.md) describes the remaining work. The
-instructions below are for offline engineering checks. No owner
+## Your first test with live prices
+
+Use [Market watch](milestones/M13_OBSERVER.md) for the one approved
+session. It shows Bitcoin and Ether prices in USDT and the value of
+one USDT in Australian dollars. You can inspect all three charts at
+the same time. Each chart shows gaps, the source and the age of its
+latest price. The screen below uses invented values for illustration.
+
+![Market watch with the three charts and their individual coverage counts.](images/market-watch.webp)
+
+**Warning.** The session runs for up to 30 minutes from the terminal.
+Closing or locking the page does not stop it.
+
+1. Follow the [Windows start procedure](milestones/M13_OBSERVER.md#start-the-approved-session).
+2. Check the [owner checklist](milestones/M13_OWNER.md#what-to-look-for-during-the-session).
+3. To stop early, press **Ctrl+C** in the terminal.
+4. Keep the [local result](milestones/M13_OBSERVER.md#stop-and-check-the-result) private.
+
+A live price cannot tell you whether a simulated sale would fill.
+Market watch has no accounts, profit calculation, learning or orders.
+See [what remains before the forward simulation](milestones/M13_OWNER.md).
+
+## Your first practice session on Windows
+
+The remaining examples are offline engineering checks. No owner
 replay test is required.
 
 **Start with [Accounts > Tracker > Preview](#follow-the-synthetic-tracker).**
