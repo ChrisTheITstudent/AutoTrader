@@ -1,5 +1,21 @@
 # Security policy
 
+## Private recording study
+
+Use only the [reviewed offline procedure](docs/milestones/M13_REPLAY.md)
+on the original trusted PC. Leave the marker, the sampled observations,
+the receipt and the database intact. Do not share the HTML. It contains
+account histories. Never open a replacement report from another source.
+The original digest covers the sample stream. The database has no
+independent original digest. Current checks cannot establish past custody.
+
+The comparison runs after dependency installation. A separate child
+restricts network, process, database and write operations. This guard
+cannot isolate hostile native code. The report embeds its data, permits
+only its own hashed script and style, and has no remote connection.
+Do not connect the replay to collectors or a broker. The prior Windows
+observation permission is used. Its original limits follow.
+
 ## One approved M13 observation
 
 The [Windows observation](docs/milestones/M13_OBSERVER.md) uses an

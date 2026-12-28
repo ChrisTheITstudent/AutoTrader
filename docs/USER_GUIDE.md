@@ -2,10 +2,50 @@
 
 **M13 · 28 December 2026**
 
+## Compare the recorded session
+
+Chris saw live prices in the approved Windows session. Do not start a
+second session. When PowerShell finishes, follow the [private replay
+procedure](milestones/M13_REPLAY.md#run-the-private-comparison-on-windows).
+The new **Account replay** opens on your computer. It reads a closed
+recording. Pressing **Play** repeats the history. It cannot collect prices.
+
+![Account replay with three balance lines and independent accounts. These are invented prices.](images/account-replay.webp)
+
+1. Compare **Intervals sampled**, **All three prices available** and
+   **Eligible paired observations**. A displayed price alone cannot
+   support a simulated purchase.
+2. Select an account. Keep **Cash** as a comparison first. All twelve
+   accounts start separately at AUD 50. Use **Play** or move the time
+   control to inspect the same instant across accounts.
+3. Watch the three AUD lines as you read the details. **Available AUD**
+   is cash you can spend. **Asset value** estimates how much selling
+   the holding would return after costs. **Net worth** includes both
+   and any cash reserved for a pending purchase. For example, with
+   AUD 40 available, AUD 2 reserved and AUD 8.05 in assets, net worth
+   is AUD 50.05 and the estimated gain is five cents.
+4. Open **Decisions** to see why an account waited or a request failed.
+   Open **Trades** for later estimated fills, charges and cash changes.
+   An open holding has no realised sale profit.
+5. Open **Final comparison**. Compare **Baseline** with **Stress**.
+   The second profile has higher fees and a longer minimum delay.
+   Do not subtract fees twice. Do not rank provisional results.
+6. Open **Model results** to check how many forecasts were scored,
+   discarded or still pending. Correctly predicting direction does
+   not guarantee a profitable fill. A new replay starts the research
+   models again. It cannot change a deployed rule.
+
+The estimates use the [saved quotes and research assumptions](milestones/M13_REPLAY.md#account-and-cost-assumptions).
+The two markets are the first supported pair. We have no recorded
+evidence that other markets perform worse. This replay earns no
+learning days, paper days or qualifying trades.
+
 ## Your first test with live prices
 
-Use [Market watch](milestones/M13_OBSERVER.md) for the one approved
-session. It shows Bitcoin and Ether prices in USDT and the value of
+**The single permission is used.** The instructions below describe
+the original session. Do not run its start command again.
+
+[Market watch](milestones/M13_OBSERVER.md) is the original display. It shows Bitcoin and Ether prices in USDT and the value of
 one USDT in Australian dollars. You can inspect all three charts at
 the same time. Each chart shows gaps, the source and the age of its
 latest price. The screen below uses invented values for illustration.
@@ -15,7 +55,7 @@ latest price. The screen below uses invented values for illustration.
 **Warning.** The session runs for up to 30 minutes from the terminal.
 Closing or locking the page does not stop it.
 
-1. Follow the [Windows start procedure](milestones/M13_OBSERVER.md#start-the-approved-session).
+1. Keep the [original Windows procedure](milestones/M13_OBSERVER.md#start-the-approved-session) for reference only.
 2. Check the [owner checklist](milestones/M13_OWNER.md#what-to-look-for-during-the-session).
 3. To stop early, press **Ctrl+C** in the terminal.
 4. Keep the [local result](milestones/M13_OBSERVER.md#stop-and-check-the-result) private.
@@ -233,7 +273,14 @@ when you open this tab.
 
 Select **Accounts > Tracker**. The top row shows the latest balance
 for each of the six accounts. Select one account to see its details.
-Each account starts with its own AUD 50. **Learning** shows a separate
+The compact chart shows available AUD, total net worth and estimated
+asset proceeds together. Check the selected account and time. During
+a missing market update, known cash can remain visible while asset and
+total values are unavailable. Select an earlier point on the compact
+chart to inspect it. Select **Return to latest** to resume. On narrow
+or short screens this practice chart scrolls with the page so that
+controls stay accessible. Each account starts with its own AUD 50.
+**Learning** shows a separate
 study. It has no trading history.
 
 Use **Preview** to control playback in your browser. Use **Follow local**

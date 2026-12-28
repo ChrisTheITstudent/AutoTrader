@@ -1,5 +1,37 @@
 # AutoTrader sprint board
 
+**M13 sprint 10 | 28 December 2026, Brisbane | Compare a saved observation**
+
+## Sprint 10 goal
+
+Chris confirmed that prices appeared on Windows and approved private
+replay followed by development of incremental account comparison.
+The one-use permission is consumed. Keep all [safety limits](M13_REPLAY.md#account-and-cost-assumptions).
+No collection, forward simulation, autonomous learning or real execution.
+
+| Work | Owner | Evidence and next step |
+|---|---|---|
+| M13-41. Verify the recording | Engineering | Read the closed files without changes. Recheck the receipt, coverage and evidence at each observed instant. Refuse changed or ambiguous inputs. |
+| M13-42. Compare accounts | Engineering | Test independent AUD 50 balances and risk checks. Check costs, refusals, missing marks and delayed scoring on synthetic observations. |
+| M13-43. Inspect results | Engineering | Test the three balance lines, account switching, charts, comparison profiles, details and gaps in a browser. |
+| M13-44. Establish owner evidence | Chris | Use the [local review](M13_REPLAY.md) after the session closes. Final coverage and account outcomes remain unknown. Keep source files private. |
+
+The next improvement is to bind any future database digest at close
+alongside the sampled history. That cannot authenticate a past file.
+No new observation, onboarding of another market, promotion or
+operating decision follows from a replay. M13 stays open. All
+qualifying days and trades remain at zero.
+
+## Verified in PR #118
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/118#pullrequestreview-6525047042)
+covered [527b993](https://github.com/ChrisTheITstudent/AutoTrader/commit/527b993bca6072333c506848a7f79976094ec2be).
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52204024862)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52204792847)
+verified 2,440 backend and 93 frontend tests. The main backend
+needed a retry after timeout. See the [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/118#issuecomment-8136277611)
+for the original scope and limitations.
+
 **M13 sprint 9 | 28 December 2026, Brisbane | Observe public prices on Windows**
 
 ## Sprint 9 goal

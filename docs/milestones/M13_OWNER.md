@@ -4,7 +4,12 @@
 You can check whether live BTC, ETH and AUD prices reach the screen,
 how often they arrive and what happens when an update is missing.
 The session cannot trade, train a model or measure trading profit.
-You do not need to install or test a replay.
+Chris confirmed that prices were visible. Do not repeat the session.
+Use [Account replay](../USER_GUIDE.md#compare-the-recorded-session)
+after the saved observation closes. The replay estimates the trades
+each research account could have made. Its three-line chart follows
+available cash, asset proceeds and total net worth. It cannot verify
+actual fills or continue the feed.
 
 ## What is ready?
 
@@ -12,8 +17,9 @@ You do not need to install or test a replay.
 |---|---|
 | Owner decision | Approved for development and one local session of up to 30 minutes. Only Chris can start it. |
 | Engineering checks | Use synthetic inputs to check the charts, warnings, isolation and shutdown. See the [sprint board](SPRINT.md#sprint-9-goal) and [observation guide](M13_OBSERVER.md) for verification evidence. |
-| Windows observation | No result recorded. A successful software test cannot confirm that a provider is available from your PC. |
-| Learning and simulated trading | Disabled for this test. No account starts, no money moves and no qualifying day or trade accrues. |
+| Windows observation | Prices visible. Final counts and the private replay remain unverified. |
+| Private comparison | Development approved. Twelve separate AUD 50 ledgers and delayed research updates work on synthetic fixtures. Check the [recording](M13_REPLAY.md) locally. |
+| Forward operation | Disabled. Only the separate offline comparison can estimate transactions and update temporary research state. No money moves and no qualifying day or trade accrues. |
 
 ## What to look for during the session
 
@@ -86,7 +92,7 @@ continuous account and one unchanged candidate.
 | Restart | Verify the previous checkpoint, holdings, fees, reservations and stops before resuming. Withhold results when records conflict. A repeated delivery must count once. |
 | Freeze | Record the chosen version and settings before the trial period. Keep the changing research account separate. Start fresh evidence after a material change. |
 
-These are proposed tests. They do not define a production sampling
+These are proposed operational tests. They do not define a production sampling
 rate or permit any learning, collection, strategy activation or
 operational simulation. Every synthetic rehearsal earns zero credit.
 
