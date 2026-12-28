@@ -1,5 +1,61 @@
 # AutoTrader sprint board
 
+**M13 sprint 8 | 28 December 2026, Brisbane | Continue a reconciled account once**
+
+## Sprint 8 goal
+
+Chris approved a [single synthetic continuation](M13_CONTINUATION.md)
+after a verified late fill or cancellation. Carry the confirmed
+balance into the next interval without repeating an execution or
+assuming the earlier gap was covered. Keep the two earlier journals
+and the original withheld result intact.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-33. Verify the handover | Engineering | Tested locally | Match the account, order and both receipts. Refuse missing, altered, conflicting or sealed evidence. |
+| M13-34. Continue once | Engineering | Tested locally | Preserve cash, quantity, charges, cost basis and risk history. Require fresh evidence for a new valuation. Never issue a new order or repair an earlier performance gap. |
+| M13-35. Verify recovery | Engineering | Tested locally | Test restart around confirmation and continuation. A retry must not duplicate the posting, create a second continuation in the same history or clear a stop. |
+| M13-36. Owner readiness | Project manager | Updated | [Separate practice from an operational trial](M13_OWNER.md). Give Chris observable checks, outstanding evidence and the limits of each view. |
+
+Use five observations 500 ms apart after the statement. Cover
+32 examples across two assets and both cost profiles. Check fills
+and cancellations with ordinary, missing and emergency evidence.
+Include suspension and drawdown on held positions. Only a complete
+ordinary example can show the change between new marks.
+
+The [original historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+remains failed. Preserve AUD 50 per independent account and all
+safety thresholds. No active rule, additional collection, autonomous
+learning, operational paper trading, broker access, live trading or
+real funds. The forward trial has not started. All credits stay zero.
+M13 remains open.
+
+Chris wants owner testing to begin with live prices. Engineering owns
+all replay checks. The [next decision for Chris](M13_OWNER.md#next-decision-for-chris)
+concerns an isolated, read-only price display. Keep access to public
+feeds disabled pending approval. For each future test, record the
+last verified observation beside the first gap for each source and
+version. Distinguish a resumed run from a new candidate.
+
+## Verified in PR #116
+
+The [review](https://github.com/ChrisTheITstudent/AutoTrader/pull/116#pullrequestreview-6524421520)
+covered [a7aaa9a](https://github.com/ChrisTheITstudent/AutoTrader/commit/a7aaa9a3797c57cbd024f9d62014041046b36745).
+The [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/116#issuecomment-8133468378)
+records the [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/051d084273e3bfea12428a39313b98670d0abeea).
+The [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52188157800)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52189167170)
+passed on the first attempt. Each verified 2,361 backend tests, 90
+frontend tests and 19 PostgreSQL crash cases. The local run passed
+2,360 backend tests and skipped one because the PostgreSQL server
+binaries were unavailable.
+
+The interruption checks covered 48 posting or checkpoint failures
+and 48 conflict writes with explicit redelivery. An interrupted
+write can leave no evidence of the attempted operation. In sprint 8,
+check what was committed before restarting. Never infer a successful
+handover from the absence of an error.
+
 **M13 sprint 7 | 28 December 2026, Brisbane | Evidence available at decision time**
 
 ## Sprint 7 goal
@@ -23,8 +79,8 @@ activation, provider changes, new collection, autonomous learning,
 operational paper trading, broker access, live trading or real funds.
 M13 remains open. The forward trial has not started.
 
-The [next decision](M13_LATE.md#next-decision) belongs to Chris.
-A verified explanation of a balance cannot authorise a new order.
+Chris approved [one synthetic continuation](M13_CONTINUATION.md)
+for sprint 8. A verified balance cannot authorise a new order.
 The [alignment check](M13_ADAPTIVE.md#moving-the-dip-relative-to-the-clock)
 reversed the apparent advantage of faster trailing reviews. In a
 continuation study, vary the time of the late reply relative to the
@@ -1332,4 +1388,4 @@ owner rerun or strategy qualification is needed for this handover.
 - At session start, the project manager checks this board against [progress](PROGRESS.md) and the [development log](../DEVELOPMENT_LOG.md). Keep one acceptance item as the main priority. Progress independent work while tests run.
 - After each result, update the evidence link and status. At the end of a work session, record the next action. Carry unresolved items forward with an owner and a reason. End the sprint with a decision and one improvement for the next cycle.
 - Keep [Kraken timing](M3_KRAKEN_OBSERVATION.md) and [additional trade comparisons](M3_REFERENCE_OBSERVATION.md) observational. The first trade comparison timed out. The complete second trial had just one Gate-only ETH match in 900 samples. Defer new experiments unless they address a named blocker. No live execution, active learning, new costs or changes to provider qualification or risk limits.
-- Follow the [development protocol](../../CONTRIBUTING.md). Review each change, check the unchanged commit and base, require all three automated checks and verify main after merging. Chris retains all consequential approvals and milestone closure.
+- Follow the [development protocol](../../CONTRIBUTING.md). Review each change, check the unchanged commit and base, require all four automated checks and verify main after merging. Chris retains all consequential approvals and milestone closure.

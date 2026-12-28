@@ -1925,3 +1925,36 @@ A separate 120-second Linux follow-up failed the smoke gate. Both quote feeds we
   process changed. Retain AUD 50 per account, all thresholds, blocked
   exposure and zero credit. The next material risk decision concerns
   [continuation after a late reply](milestones/M13_LATE.md#next-decision).
+
+## 28 December 2026 - M13 first verified interval after a late reply
+
+- Verified [PR #116](https://github.com/ChrisTheITstudent/AutoTrader/pull/116#issuecomment-8133468378)
+  and the merged tree before starting [sprint 8](milestones/SPRINT.md#sprint-8-goal).
+  Chris approved continuation on synthetic evidence after reconciliation.
+- Added a [single continuation](milestones/M13_CONTINUATION.md).
+  M4 verifies the original unresolved order and one confirmed posting.
+  M6 checks the retained balance and new valuations. A separate claim
+  rejects a second history in the same exercise directory. The original
+  two journals and the earlier unavailable result stay intact.
+- Rebuilt all 32 cases and matched the dashboard file byte for byte.
+  Of 112 observations, 40 belong to the eight complete cases. Keep
+  the change unavailable for 24 interrupted examples. The original
+  [M4 comparison](milestones/M4_ACCEPTANCE.md#historical-result-and-decision)
+  remains failed.
+- All 20 new Python tests passed. Corrected a missing valuation on a
+  cash-only path and distinguished a manual stop from a scheduled stop
+  at the same sequence. Checked for journal changes during verification.
+  A separate Linux probe forced 30 abrupt exits across five observations,
+  both outcomes and three write stages. All SQLite integrity checks,
+  exact restarts and prior receipts matched. This cannot prove recovery
+  from physical power loss or replacement of an entire exercise.
+- Ruff, Linux and Windows type checks, 93 frontend tests and the
+  production build passed. Linux Chromium inspected all 112 records
+  at widths of 320, 390, 768, 1,100 and 1,440 pixels. Altered evidence
+  was withheld. Updated the screenshots, guides and [owner testing
+  requirements](milestones/M13_OWNER.md). Windows runtime remains
+  unverified. No personal replay test is needed.
+- The owner wants live market data for the first dashboard test.
+  Recorded a separate read-only proposal. No collection, new trading
+  rule, autonomous learning, operational simulation, trading access,
+  real funds or credit. AUD 50 per account and all limits remain.

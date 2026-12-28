@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { ContinuationPanel } from './ContinuationPanel';
 import { Icon } from './Icon';
 import { lateReplies } from './late';
-import { orders, paths, type OrderCase, type OrderData, type OrderPoint } from './orders';
+import { aud, brisbane, orders, paths, type OrderCase, type OrderData, type OrderPoint } from './orders';
 import './order-panel.css';
 
 const events = {
@@ -16,13 +17,6 @@ const reasons = {
   drawdown: 'The fall from peak equity triggered the 10% stop. The sale remains unresolved.',
   suspension: 'The 2% daily loss limit suspended the account. The sale remains unresolved.',
 };
-
-// Keep the original decimal places, including fractions of a cent in fees.
-function aud(value: string | null) {
-  if (value === null) return 'Unavailable';
-  if (Number(value) === 0) return '$0.00';
-  return value.startsWith('-') ? '-$' + value.slice(1) : '$' + value;
-}
 
 function orderName(point: OrderPoint) {
   if (!point.order) return 'No order yet';
@@ -55,18 +49,13 @@ export function OrderRecord({item, point}: {item: OrderCase; point: OrderPoint})
   </div>;
 }
 
-// Simulated Brisbane time is UTC+10 regardless of the computer clock.
-function brisbane(at: number) {
-  return new Date(at + 36_000_000).toISOString().slice(11,23);
-}
-
 type Replies = Awaited<ReturnType<typeof lateReplies>>;
 
 export function LateComparison({replies}: {replies: Replies}) {
   const first = replies[0]!;
   return <>
     <p className="caption">Two separate simulations of the same order. Never add their balances.
-      The original order stays unresolved. Both simulations remain blocked. Equity and return are unavailable.</p>
+      The original order stays unresolved. Equity and return are unavailable for the original six seconds.</p>
     <dl className="late-times">
       <div><dt>Effective · AEST</dt><dd>{brisbane(first.effective_ms)}</dd></div>
       <div><dt>Received · AEST</dt><dd>{brisbane(first.received_ms)}</dd></div>
@@ -94,7 +83,10 @@ function VerifiedReplies({item}: {item: OrderCase}) {
     return () => { active = false; };
   }, [item]);
   if (failed) return <p role="alert" className="error">The later evidence could not be verified. Reopen a trusted local copy.</p>;
-  return replies ? <LateComparison replies={replies}/> : <p role="status">Checking the later evidence…</p>;
+  return replies ? <>
+    <LateComparison replies={replies}/>
+    <ContinuationPanel replies={replies}/>
+  </> : <p role="status">Checking the later evidence…</p>;
 }
 
 export function LaterEvidence({item, point}: {item: OrderCase; point: OrderPoint}) {

@@ -91,6 +91,12 @@ conflict, stop the comparison. Do not copy a result to another
 account. Do not clear a seal. The [exit comparison](docs/milestones/M13_ADAPTIVE.md)
 reads only a verified synthetic file. Do not use it to activate a rule.
 
+The [continuation exercise](docs/milestones/M13_CONTINUATION.md#recovery-checks)
+uses one trusted directory. Keep all three journals and the claim
+together. Do not replace files or reset a claim after interruption.
+Keep the [proposed live price display](docs/milestones/M13_OWNER.md)
+separate from the practice service. Do not enable any collector.
+
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
 secret handling and account reconciliation. The [M13 monitoring plan](docs/milestones/M13_MONITORING.md)

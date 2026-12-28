@@ -37,3 +37,15 @@ export async function orders(text?: string): Promise<OrderData> {
   freeze(data);
   return data;
 }
+
+// Keep the original decimal places, including fractions of a cent in fees.
+export function aud(value: string | null) {
+  if (value === null) return 'Unavailable';
+  if (Number(value) === 0) return '$0.00';
+  return value.startsWith('-') ? '-$' + value.slice(1) : '$' + value;
+}
+
+// Simulated Brisbane time is UTC+10 regardless of the computer clock.
+export function brisbane(at: number) {
+  return new Date(at + 36_000_000).toISOString().slice(11,23);
+}

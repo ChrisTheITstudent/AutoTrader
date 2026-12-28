@@ -9,6 +9,10 @@ simulated money has not started. No account has earned learning days,
 paper trading days or qualifying trades. The dashboard cannot place
 orders, train a model or access a broker account.
 
+[Readiness for owner testing](docs/milestones/M13_OWNER.md) explains
+why live prices require a separate observation path. The owner will
+test with live data. The examples below are for engineering checks.
+
 ## Start here
 
 | What you want to do | Where to go |
@@ -20,6 +24,7 @@ orders, train a model or access a broker account.
 | Inspect the day change on a chart | Open [Profit lab > Midnight](docs/USER_GUIDE.md#inspect-the-midnight-chart). Compare records 14 and 15 at the same Brisbane time. No backend is required. |
 | Follow a purchase or sale through midnight | Use [Midnight > Orders](docs/USER_GUIDE.md#follow-an-order-across-midnight). Check reserved cash and the confirmed result. |
 | See what a late order reply can explain | Inspect [Later evidence](docs/USER_GUIDE.md#inspect-a-late-reply). The original result stays unavailable. |
+| See the account after a confirmed reply | Inspect the [next interval](docs/USER_GUIDE.md#inspect-the-next-interval). A new valuation cannot fill an earlier gap. |
 | Compare exit checks every 500 ms, 1 s or 2 s | Open [Adaptive exit comparison](docs/USER_GUIDE.md#compare-exit-review-times) in Exit lab. Check both gains and missed sales. |
 | Check whether a tighter trailing exit helps | Compare [matched pullbacks](docs/milestones/M13_TRAILING.md) after costs. No setting changed. |
 | Check two daily results for one continuing account | Run the [synthetic risk and performance check](docs/USER_GUIDE.md#check-the-integrated-midnight-results). Inspect the missing-close example. |

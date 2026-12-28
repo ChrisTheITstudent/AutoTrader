@@ -1,7 +1,8 @@
 import { check, freeze } from './bundle';
 import type { OrderCase } from './orders';
 
-type Reply = {
+export type Reply = {
+  receipt: string; basis_aud: string;
   asset: string; stress: boolean; parent: string; original_reserved_aud: string;
   source: 'synthetic'; original: 'unresolved'; status: 'filled' | 'cancelled';
   effective_ms: number; received_ms: number; confirmed_ms: number;

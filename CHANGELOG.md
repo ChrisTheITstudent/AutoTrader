@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 account continuation (unreleased)
+
+- Carry one verified synthetic fill or cancellation into a [separate interval](docs/milestones/M13_CONTINUATION.md). Reject a second continuation within the same history. Preserve the earlier gap and all controls.
+- Inspect the [next interval](docs/USER_GUIDE.md#inspect-the-next-interval) on a chart. Withhold the change on missing evidence, a suspension or a stop.
+- Record the [conditions for owner testing with live prices](docs/milestones/M13_OWNER.md). All collectors remain off.
+
 ## M13 late replies and exit timing (unreleased)
 
 - [Compare a late fill with a venue cancellation](docs/milestones/M13_LATE.md). Preserve the original order, check both receipts and block conflicting submissions. Keep the original interval unavailable.

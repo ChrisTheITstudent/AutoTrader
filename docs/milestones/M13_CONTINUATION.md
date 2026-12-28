@@ -1,0 +1,105 @@
+# M13 - The first interval after a verified reply
+
+[Dashboard example](../USER_GUIDE.md#inspect-the-next-interval) |
+[Earlier evidence](M13_LATE.md) |
+[Owner readiness](M13_OWNER.md)
+
+Chris approved a synthetic continuation after a verified late order
+reply. The original six seconds still have no return. A reply can
+explain the holdings. Only fresh evidence can establish their value.
+No order can use the carried balance.
+
+## Three records for one simulated account
+
+| Brisbane time | Evidence | What it permits |
+|---|---|---|
+| 00:00:00.000 | The original purchase has no answer. | Preserve the reservation and the unavailable result in `source.db`. |
+| 00:00:02.500 | The late answer describes a fill or a cancellation. | Check the order, quantities, costs and effective time against the original receipt. |
+| 00:00:03.000 | The statement agrees with the answer in `late.db`. | Carry the verified cash, quantity, cost basis, realised amount and fees once. Preserve the risk opening balance and peak. Equity is unknown. |
+| 00:00:03.500 to 00:00:05.500 | Up to five new observations, 500 ms apart. | Verify each valuation in `continuation.db`. Withhold the change on a gap, suspension or stop. |
+
+The [case definition](../../backend/app/midnight/continuation.py)
+fixes the asset, cost profile, two earlier receipts, outcome, times
+and price path. The [risk reader](../../backend/app/risk/continuation.py)
+replays both journals before accepting an account. It requires the
+original unresolved purchase and one confirmed, blocked posting.
+It rejects a sealed record or a conflicting answer. It uses the
+existing risk engine with no requests and fresh synthetic market
+depth and AUD evidence. Even a cash-only account needs complete
+observations. A scheduled stop takes effect when prices are missing.
+
+The [performance reader](../../backend/app/backtest/continuation.py)
+requires all three receipts. It checks the earlier gap and each
+unchanged holding. It calculates the proceeds of a hypothetical sale
+from the bid, quantity, conversion and costs. It checks equity, peak
+and the risk response at each observation. Only a complete interval
+has a change, calculated as final equity less first fresh equity.
+No sale takes place. No result earns qualification credit.
+
+## Expected evidence
+
+Each of BTC and ETH has a baseline and a higher cost example.
+Each has five fill paths and three cancellation paths. Independent
+exercises start with AUD 50. Never combine them.
+
+| Example | Cases | Last record | Result |
+|---|---:|---:|---|
+| Ordinary | 8 | 5 | The change is available. A cancellation leaves AUD 50 unchanged. |
+| Missing evidence | 8 | 3 | Equity and change are unavailable. |
+| Emergency stop during missing evidence | 8 | 3 | The stop remains in force. Equity and change are unavailable. |
+| Daily suspension | 4 | 3 | Equity reaches the 2% daily loss limit. No change is shown. |
+| Drawdown stop | 4 | 3 | Equity falls at least 10% from the peak, even though it exceeds AUD 49. No change is shown. |
+
+The 32 cases contain 112 records. In the ordinary baseline BTC fill,
+the account holds 0.060 BTC and AUD 40.98199100. Equity moves from
+AUD 49.95711438 to AUD 50.22639501. The estimated change is
+AUD 0.26928063. The change excludes the earlier gap and differs
+from the gain over the initial AUD 50. It cannot establish a daily
+return or profitability.
+
+## Recovery checks
+
+The risk reader reserves one child with an exclusive
+`continuation.claim` in the same trusted directory. It binds the
+source receipt to the new manifest. A fresh start cannot replace
+a claim. A restart requires the expected sequence from outside the
+child. Verification checks the exact saved records, including a
+manual stop at the same sequence as a planned stop. It rechecks
+both ancestors, the claim, file identities and SQLite change
+counters during the final read.
+
+**Warning.** An incorrect restart can repeat a posting or hide a stop.
+
+1. If verification fails, stop the exercise.
+2. Keep all three journals, their associated files and the claim together.
+3. Keep the original receipts and checkpoint.
+4. Do not replace a file while a connection is open.
+5. Do not delete a claim to restart a failed history.
+6. If a claim has no verified checkpoint, leave the history blocked.
+7. Do not clear a stop or infer a missing observation.
+
+These checks apply within one trusted exercise directory. They
+cannot authenticate copied histories, prevent rollback, detect
+every earlier file replacement or commit three databases atomically.
+They do not establish physical power loss recovery. The [failed
+historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+remains failed.
+
+## Reproduce offline
+
+Use the locked Python 3.12 development environment in `backend`.
+The [generator](../../backend/scripts/continuation.py) uses new
+temporary SQLite databases. It accepts no file or provider arguments.
+The second command compares all generated bytes with the [dashboard
+evidence](../../frontend/src/continuation.json) after line-ending
+normalisation. It can take several minutes.
+
+```shell
+python -B -m pytest -q tests/test_continuation.py tests/test_continuation_recovery.py
+python -B -c "from pathlib import Path; from scripts.continuation import snapshot; import sys; sys.exit(snapshot() != Path('../frontend/src/continuation.json').read_bytes().replace(b'\r\n', b'\n'))"
+```
+
+An exit code of zero indicates a match. The [dashboard reader](../../frontend/src/continuation.ts)
+also checks a pinned digest and matches the earlier receipts and
+amounts. A verified build is required. No dashboard control resumes
+a journal, starts a feed, changes a rule or trains a model.
