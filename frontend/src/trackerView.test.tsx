@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { evidence, money, snapshot, start, titles, units, type Day, type LedgerId } from './replay';
 import { closedStats, observed, posted } from './trackerMath';
 import { TrackerView } from './TrackerView';
+import { balances, TrackerBalance } from './TrackerBalance';
 import { TrackerChart } from './TrackerChart';
 
 const drill = (day:Day, index:number) => render(<TrackerView day={day} index={index}
@@ -62,8 +63,12 @@ test('gaps break both chart paths, hide all six marks and preserve fill evidence
   expect(after).toContain('Scheduled exit after 2 s');
   expect(after.match(/class="tv-gap"/g)).toHaveLength(2);
   const paths = after.match(/<path [^>]* d="[^"]+"/g) ?? [];
-  expect(paths).toHaveLength(2);
-  for (const path of paths) expect(path.match(/M/g)).toHaveLength(2);
+  // Both comparison lines and the two market-dependent balance lines break.
+  // The remaining cash line is backed by the posting journal during a gap.
+  expect(paths).toHaveLength(5);
+  expect(paths.filter(p => p.includes('tv-balance-cash'))).toHaveLength(1);
+  for (const path of paths)
+    expect(path.match(/M/g)).toHaveLength(path.includes('tv-balance-cash') ? 1 : 2);
   const s = snapshot(day, 'primary', 8);
   const marks = observed(s, [6, 7]);
   expect(marks[6]).toBeNull();
@@ -124,4 +129,62 @@ test('changing unseen prices, decisions, confirmations and end-of-day outcomes l
     }
     expect(drill(copy, index)).toBe(drill(day, index));
   }
+});
+
+test('all six balance histories reconcile to the checked account at every observation', async () => {
+  for (const day of (await evidence()).windows) for (const a of day.accounts) {
+    const id = a.id as LedgerId;
+    const points = balances(snapshot(day, id, day.times.length-1), []);
+    expect(points).toHaveLength(day.times.length);
+    expect(points[0]).toEqual({worth:start, cash:start, asset:0});
+    points.forEach((point, i) => {
+      const s = snapshot(day, id, i);
+      expect(point).toEqual({cash:s.cash, worth:s.equity, asset:s.inventory});
+      expect(point.cash + point.asset!).toBe(point.worth);
+      for (const value of Object.values(point)) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(start*6/5);
+      }
+    });
+  }
+});
+
+test('a historical balance point uses its posted amounts while new samples arrive', async () => {
+  const day = (await evidence()).windows[0]!;
+  for (const index of [5, 8, 18]) {
+    const html = render(<TrackerBalance selected={snapshot(day, 'primary', index)} cursor={4}
+      status="following" gaps={[]} halted={false} inspect={() => undefined}/>);
+    expect(html).toContain('Historical · 00:00:02.000 AEST');
+    expect(html).toContain('Net worth $49.9571 · Available AUD $40.9811 · Asset value $8.9760');
+    expect(html).toContain('Return to latest');
+    expect(html).toContain('Observation 5 of '+(index+1));
+  }
+});
+
+test('preview and Follow local expose one shared AUD scale and separate overlapping series', async () => {
+  const day = (await evidence()).windows[0]!;
+  for (const status of ['preview','following','complete'] as const) {
+    const index = status === 'complete' ? 43 : 0;
+    const html = render(<TrackerView day={day} index={index} status={status} gaps={[]} stops={[]}/>);
+    const head = html.split('</section>')[0]!;
+    expect(head).toContain('aria-label="Account value in AUD"');
+    expect(head).toContain('aria-label="Inspect account value"');
+    expect(head.match(/<path class="tv-balance-/g)).toHaveLength(3);
+    expect(head).toMatch(/>\$60<.*>\$30<.*>\$0</);
+    expect(head).toContain('Asset value $0.0000');
+    expect(head).toContain('Latest');
+    expect(head).not.toContain('Return to latest');
+    if (!index) expect(head).toContain('Net worth $50.0000 · Available AUD $50.0000');
+  }
+});
+
+test('gaps hide market estimates and never substitute zero or the preceding mark', async () => {
+  const day = (await evidence()).windows[0]!;
+  const html = drill(day, 7).split('</section>')[0]!;
+  expect(html).toContain('Net worth Unavailable · Available AUD $40.9811 · Asset value Unavailable');
+  expect(html).toContain('Market gap');
+  expect(html).not.toMatch(/\$50\.0639|NaN|Infinity/);
+  const recovered = drill(day, 8).split('</section>')[0]!;
+  expect(recovered).toContain('Net worth $50.0630 · Available AUD $50.0630 · Asset value $0.0000');
+  expect(drill(day, 16).split('</section>')[0]).toContain('Drill halted');
 });

@@ -72,3 +72,70 @@
   .tv-times { margin:11px 0 6px; font-size:11px }
   .tv-mark b { font-size:8px }
 }
+
+.tv-balance {
+  background:var(--panel); border:1px solid #34475d; border-radius:14px;
+  padding:14px 20px; box-shadow:0 6px 18px #0003; min-width:0;
+}
+.tv-balance-head,.tv-balance-axis {
+  display:flex; align-items:center; flex-wrap:wrap; gap:3px 12px;
+  font-size:12px; color:var(--sub);
+}
+.tv-balance-head { min-height:30px }
+.tv-balance-head h2 { color:var(--ink) }
+.tv-balance-head b,.tv-balance-time[data-history=true] { color:#ffce84 }
+.tv-balance-time { margin-left:auto; color:var(--ink); font-weight:550 }
+.tv-balance-head button { min-height:29px; padding:2px 10px; font-size:12px }
+.tv-balance-body {
+  display:grid; grid-template-columns:minmax(220px,22%) minmax(0,1fr);
+  gap:10px 22px; margin:8px 0;
+}
+.tv-balance dl { display:grid; grid-template-columns:1fr; gap:0; margin:0 }
+.tv-balance dl div { display:flex; align-items:center; justify-content:space-between; gap:4px }
+.tv-balance-worth { color:#60e0c6 }
+.tv-balance-cash { color:#b1b6ff }
+.tv-balance-asset { color:#ffce84 }
+.tv-balance dt { display:flex; align-items:center; gap:7px; font-size:13px; color:inherit }
+.tv-balance dt::before { content:""; width:20px; border-top:3px solid; flex-shrink:0 }
+.tv-balance-cash dt::before { border-top-style:dashed }
+.tv-balance-asset dt::before { border-top-style:dotted }
+.tv-balance dd { font-size:clamp(16px,1.5cqw,19px); font-weight:600; letter-spacing:-.025em }
+.tv-balance-plot { height:92px; position:relative; margin:9px 7px 25px 42px }
+.tv-balance-plot > span {
+  position:absolute; right:calc(100% + 10px); transform:translateY(-50%); font-size:12px; color:var(--sub);
+}
+.tv-balance-plot svg { display:block; width:100%; height:100%; overflow:visible }
+.tv-balance-plot path,.tv-balance-plot line { vector-effect:non-scaling-stroke }
+.tv-balance-plot i {
+  position:absolute; width:6px; height:6px; transform:translate(-50%,-50%);
+  border-radius:50%; background:currentColor;
+}
+.tv-balance-plot i.tv-balance-worth { width:11px; height:11px }
+.tv-balance-plot input {
+  position:absolute; inset:0 -8px; width:calc(100% + 16px); height:100%; margin:0;
+  cursor:crosshair; opacity:0;
+}
+.tv-balance-plot input:disabled { cursor:default }
+.tv-balance-plot:has(input:focus-visible) { outline:2px solid #88cdff; outline-offset:5px }
+.tv-balance-axis { margin-top:9px; justify-content:space-between; font-size:11px }
+@media(min-height:720px) {
+  .tv-balance { position:sticky; top:6px; z-index:2 }
+  .tv :is(button,select,input,summary,[tabindex]) { scroll-margin-top:250px }
+}
+@container (max-width:690px) {
+  .tv-balance { padding:10px 12px; position:static }
+  .tv-balance-head { gap:3px 8px }
+  .tv-balance-time { margin-left:0 }
+  .tv-balance-body { grid-template-columns:minmax(0,1fr) }
+  .tv-balance dl { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+  .tv-balance dl div { flex-direction:column; align-items:start; gap:2px }
+  .tv-balance dt { font-size:12px; gap:4px; flex-wrap:wrap }
+  .tv-balance dt::before { width:14px }
+  .tv-balance dd { font-size:clamp(13px,4cqw,17px) }
+  .tv-balance-plot { margin-left:34px }
+  .tv .tv-balance ~ * :is(button,select,input,summary,[tabindex]) { scroll-margin-top:8px }
+}
+@container (max-width:390px) {
+  .tv-balance dt { flex-direction:column; align-items:start; font-size:11px }
+  .tv-balance dd { font-size:13px }
+}

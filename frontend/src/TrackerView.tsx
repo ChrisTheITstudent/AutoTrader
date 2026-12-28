@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Facts, Risk } from './Panels';
 import { money, rules, snapshot, stamp, start, titles, type Day, type LedgerId, type Snapshot } from './replay';
+import { TrackerBalance } from './TrackerBalance';
 import { TrackerChart } from './TrackerChart';
 import { closedStats, observed, percent, posted, signed } from './trackerMath';
 import './trackerView.css';
@@ -118,6 +119,8 @@ export function TrackerView({day, index, gaps, stops, status}:TrackerProps) {
   };
   const inspect = (i:number | null) => setPinned(i === null || i === index ? null : {window:day.id, mark:i});
   return <div className="tv">
+    {!stale && <TrackerBalance selected={latest} cursor={cursor} gaps={gaps}
+      halted={halted} status={status} inspect={inspect}/>}
     <div className="tv-tools">
       <h2>Account overview</h2>
       <span>{stale ? 'Stale · last record' : 'Latest record'} · {stamp(latest.elapsed)} AEST

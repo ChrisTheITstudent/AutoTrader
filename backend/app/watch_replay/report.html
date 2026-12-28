@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Account replay · AutoTrader AI</title>
+<style>
+:root {
+  color-scheme:dark;
+  --bg:#0a121e; --panel:#121e2d; --line:#2a3a50; --light:#eef4fa; --muted:#aab8cb;
+  --mint:#60e0c6; --purple:#b1b6ff; --amber:#ffce84; --red:#ff9a91;
+  font:14px/1.46 "Inter","Segoe UI",Arial,sans-serif;
+  color:var(--light); background:var(--bg); font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body,h1,h2,h3,p,dl,dd { margin:0 }
+.wrap { width:min(1320px,94%); margin:auto }
+.row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px }
+header { border-bottom:1px solid var(--line) }
+header .row { padding:14px 0 }
+.brand { margin-right:auto; font-size:18px; font-weight:700; letter-spacing:-.5px }
+.brand span,.up,.eyebrow { color:var(--mint) }
+.down { color:var(--red) }
+.warn { color:var(--amber) }
+.logo {
+  display:inline-block; width:30px; height:30px; vertical-align:middle; margin-right:10px;
+  background:var(--mint); border-radius:8px;
+}
+.logo::before {
+  content:""; display:block; width:5px; height:16px; margin:7px auto; transform:skew(-19deg);
+  background:#042521; box-shadow:7px 4px 0 -1px #042521,-7px 4px 0 -1px #042521;
+}
+.badge,.eyebrow { font-size:11px; letter-spacing:.1em; font-weight:700; text-transform:uppercase }
+.badge { color:var(--amber); border:1px solid #5d4932; background:#2e271f; border-radius:20px; padding:5px 11px }
+main { padding:25px 0 }
+h1 { letter-spacing:-.04em; font-size:clamp(28px,3vw,38px); line-height:1.15; margin:3px 0 7px }
+h2 { font-size:18px; letter-spacing:-.025em }
+h3 { font-size:16px }
+p,.hint,dt,footer { color:var(--muted); font-size:13px }
+strong { color:var(--light) }
+small { font-size:12px }
+select,button,input { font:inherit; min-width:0; max-width:100%; accent-color:var(--mint); color:inherit }
+select,button {
+  min-height:37px; border:1px solid #3c506b; border-radius:8px; background:#182638;
+  padding:7px 11px; cursor:pointer; font-weight:600;
+}
+select { padding-right:6px; font-size:13px }
+button:enabled:hover,select:hover { border-color:var(--mint); background:#21334a }
+button:disabled { opacity:.55; cursor:default }
+:focus-visible { outline:3px solid #83cbff; outline-offset:2px }
+.panel { border:1px solid var(--line); background:var(--panel); border-radius:14px; min-width:0 }
+html { scroll-padding-top:150px }
+#tracker {
+  position:sticky; top:0; z-index:2; display:grid; grid-template-columns:405px minmax(0,1fr);
+  align-items:center; gap:16px; margin-top:17px; padding:10px 18px; background:#0e1c2b;
+  box-shadow:0 7px 16px #050a1366; border-color:#365169;
+}
+#tracker .row { gap:5px; font-size:12px; color:var(--muted); flex-wrap:nowrap }
+#trackTime { flex-shrink:0 }
+#trackAccount { color:var(--light); font-weight:650; font-size:14px; overflow-wrap:anywhere }
+#trackPlay { padding:2px 8px; min-height:27px; font-size:12px; color:var(--mint); min-width:56px }
+#tracker dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:4px 0 }
+#tracker dt { font-size:12px; color:inherit }
+#tracker dt::before {
+  content:""; display:inline-block; width:16px; margin:0 5px 3px 0; border-top:3px solid currentColor;
+}
+#tracker .peer dt::before { border-top-style:dashed }
+#tracker .warn dt::before { border-top-style:dotted }
+#tracker dd { font-size:18px; line-height:1.2; margin:0; letter-spacing:-.02em }
+#trackNote { font-size:12px }
+#balances { display:block; width:100%; height:94px; cursor:crosshair; touch-action:pan-y }
+.evidence { margin:12px 0 16px; padding:13px 19px; display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+.evidence div + div { border-left:1px solid var(--line); padding-left:20px }
+dd { font-weight:650; font-size:17px; margin-top:2px; overflow-wrap:anywhere }
+.grid { display:grid; grid-template-columns:minmax(330px, .9fr) minmax(0,2fr); gap:16px }
+.section,.chart { padding:18px 20px }
+.scroll { overflow:auto; scrollbar-width:thin }
+table { border-collapse:collapse; width:100%; text-align:right; font-size:13px }
+td,th { white-space:nowrap; padding:10px 12px; border-bottom:1px solid var(--line); font-weight:400 }
+th { color:var(--muted); font-size:12px; font-weight:600 }
+tr:last-child td { border-bottom:none }
+th:first-child,td:first-child,.left { text-align:left }
+td.reason { white-space:normal; min-width:190px; text-align:left; overflow-wrap:anywhere }
+#accounts { width:100% }
+#accounts td,#accounts th { padding:0 10px; border:none; height:38px }
+#accounts td:first-child,#accounts th:first-child { padding-left:18px }
+#accounts td:last-child,#accounts th:last-child { padding-right:18px }
+#accounts tr[data-selected] { background:#13383b; box-shadow:inset 3px 0 var(--mint) }
+#accounts button { padding:0; min-height:36px; background:none; border:none; text-align:left }
+#accounts button[aria-pressed="true"],#accounts button:hover { color:var(--mint) }
+#accounts tbody tr { cursor:pointer }
+#accounts tbody tr:hover { background:#1c3345 }
+.list { padding-bottom:10px; align-self:start }
+.list .section { padding-bottom:3px }
+.list p,#details p,.timeline+p,#position,#eligibility,#cost { margin-top:5px }
+.controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.controls label { font-size:12px; color:var(--muted) }
+label select { color:var(--light); margin-left:4px }
+#description { margin-top:4px }
+.metrics { margin:16px 0; display:grid; grid-template-columns:1.15fr 1.1fr 1fr 1fr; gap:9px }
+.metrics dd { font-size:clamp(16px,1.5vw,22px); letter-spacing:-.025em }
+#position { font-size:14px }
+#plot { display:block; width:100%; height:202px; cursor:crosshair; touch-action:pan-y; margin:8px 0 }
+.legend { font-size:12px; justify-content:flex-start; gap:8px 19px }
+.legend span::before { content:""; display:inline-block; width:19px; vertical-align:middle; margin:0 6px 2px 0; border-top:3px solid var(--mint) }
+.legend .peer::before { border-top:2px dashed var(--purple) }
+.peer { color:var(--purple) }
+.timeline { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:8px }
+#play { width:78px; color:#042521; background:var(--mint); border-color:var(--mint) }
+#cursor { margin:0; flex:1; min-width:110px; height:32px; cursor:pointer }
+#instant { font-size:14px; font-weight:650; min-width:104px }
+#state { background:#0d1724; padding:10px 12px; border-radius:8px; margin-top:11px; color:var(--muted); overflow-wrap:anywhere }
+#state strong { margin-right:9px }
+#details { margin-top:16px }
+nav { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding:10px 14px }
+nav button { border-color:transparent; background:none; color:var(--muted); font-size:13px }
+nav button[aria-pressed="true"] { color:var(--mint); background:#13383b }
+#details .scroll { max-height:390px; margin-top:7px }
+#details thead th { position:sticky; top:0; background:var(--panel) }
+#details td:first-child { font-weight:600 }
+#models { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:14px; margin-top:12px }
+article { min-width:0; padding:16px; background:#0d1724; border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere }
+article dl { display:grid; grid-template-columns:auto auto; margin-top:10px; gap:4px }
+article dd { text-align:right; margin:0; font-size:13px }
+footer { text-align:center; margin-top:20px }
+#invalid { margin:30px auto; max-width:550px; padding:22px }
+@media(max-width:1010px) {
+  .grid { grid-template-columns:1fr }
+  .chart { order:-1 }
+  .evidence div + div { padding-left:10px }
+  .evidence { gap:8px }
+}
+@media(max-width:855px) {
+  #tracker { grid-template-columns:320px minmax(0,1fr); gap:8px; padding:8px 10px }
+  #tracker .row,#trackNote,#tracker dt { font-size:11px }
+  #tracker dd { font-size:15px }
+  #trackAccount { font-size:12px }
+}
+@media(max-width:680px) {
+  html { scroll-padding-top:185px }
+  #tracker { grid-template-columns:minmax(0,1fr); gap:3px }
+  #balances { height:71px }
+  #tracker dt::before { width:12px; margin-right:4px }
+  #tracker dl { margin:3px 0; grid-template-columns:1fr 1.12fr 1fr }
+  .evidence,.metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .evidence div + div { border:none; padding:0 }
+  .evidence,.section,.chart { padding:14px }
+  .evidence { margin:14px 0 }
+  .evidence dd { font-size:15px }
+  .controls { gap:6px }
+  #cursor { order:-1; flex-basis:100% }
+  #plot { height:165px }
+  #accounts td,#accounts th { padding:0 5px; font-size:12px }
+  #accounts td:first-child,#accounts th:first-child { padding-left:10px }
+  #accounts td:last-child,#accounts th:last-child { padding-right:10px }
+  nav { gap:3px; padding:8px }
+  nav button { padding:6px 8px; font-size:12px }
+  .scroll:focus-visible { outline-offset:-3px }
+  header .row { gap:6px }
+  .badge { font-size:10px }
+  .list .scroll { max-height:350px }
+}
+@media(max-height:500px) {
+  #tracker { padding:5px 8px; gap:0 }
+  #balances { height:54px }
+  #tracker dl { margin:0 }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>AutoTrader <span>AI</span></div>
+    <span class="badge">Offline research</span>
+    <span class="hint">Live trading off · Zero qualification credit</span>
+  </div>
+</header>
+<section id="invalid" class="panel" role="alert">
+  <h2>Replay unavailable</h2>
+  <p>Open a verified local report in a browser with JavaScript enabled. Keep the original files intact.</p>
+</section>
+<main class="wrap" hidden>
+  <div class="row">
+    <div>
+      <div class="eyebrow" id="window"></div>
+      <h1>Account replay</h1>
+      <p>Each strategy starts with AUD 50. Trades are estimates. A recorded quote cannot confirm a fill.</p>
+    </div>
+    <div>
+      <label>Cost profile <select id="profile"></select></label>
+      <p id="cost"></p>
+    </div>
+  </div>
+  <section id="tracker" class="panel" aria-label="Account value in AUD at the replay cursor">
+    <div>
+      <div class="row">
+        <span id="trackAccount"></span>
+        <span id="trackTime"></span>
+        <button id="trackPlay" aria-label="Play replay">Play</button>
+      </div>
+      <dl>
+        <div class="up"><dt>Net worth</dt><dd id="worth"></dd></div>
+        <div class="peer"><dt>Available AUD</dt><dd id="available"></dd></div>
+        <div class="warn"><dt>Asset value</dt><dd id="assetValue"></dd></div>
+      </dl>
+      <p id="trackNote"></p>
+    </div>
+    <canvas id="balances" aria-hidden="true"></canvas>
+  </section>
+  <dl class="panel evidence" aria-label="Recording evidence">
+    <div><dt>Recording</dt><dd id="status"></dd></div>
+    <div><dt>Intervals sampled</dt><dd id="samples"></dd></div>
+    <div><dt>All three prices available</dt><dd id="coverage"></dd></div>
+    <div><dt>Eligible paired observations</dt><dd id="eligible"></dd></div>
+  </dl>
+  <div class="grid">
+    <section class="panel list">
+      <div class="section">
+        <h2>Independent accounts</h2>
+        <p id="listTime"></p>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Choose an account">
+        <table id="accounts" aria-label="Account estimates at the selected time in AUD">
+          <thead><tr><th>Strategy</th><th>Equity</th><th>Net P&amp;L</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel chart">
+      <div class="row">
+        <h2 id="account"></h2>
+        <div class="controls">
+          <label>Compare with <select id="compare"></select></label>
+          <select id="measure" aria-label="Chart measure"><option>Net P&amp;L</option><option>Equity</option></select>
+        </div>
+      </div>
+      <p id="description"></p>
+      <dl class="metrics">
+        <div><dt>Equity · AUD</dt><dd id="equity"></dd></div>
+        <div><dt>Net P&amp;L · AUD</dt><dd id="net"></dd></div>
+        <div><dt>Realised · AUD</dt><dd id="realised"></dd></div>
+        <div><dt>Fees paid · AUD</dt><dd id="paid"></dd></div>
+      </dl>
+      <div class="row legend">
+        <span id="selectedLine" class="up"></span><span id="referenceLine" class="peer"></span>
+      </div>
+      <canvas id="plot" aria-hidden="true"></canvas>
+      <div class="timeline">
+        <button id="play">Play</button>
+        <select id="speed" aria-label="Playback speed">
+          <option value="1">1x</option><option value="10">10x</option>
+          <option value="30" selected>30x</option><option value="60">60x</option>
+        </select>
+        <input id="cursor" aria-label="Replay interval" type="range" min="0" step="1">
+        <span id="instant"></span>
+        <button id="end">End</button>
+      </div>
+      <p>Asset value and net P&amp;L include estimated exit costs. Net worth includes reserved AUD. Lines break at gaps. Drag the slider or use the arrow keys.</p>
+      <div id="state"></div>
+      <p id="position"></p>
+      <p id="eligibility" class="warn"></p>
+    </section>
+  </div>
+  <section class="panel" id="details">
+    <nav aria-label="Replay details">
+      <button data-tab="trades">Trades</button>
+      <button data-tab="decisions">Decisions</button>
+      <button data-tab="comparison">Final comparison</button>
+      <button data-tab="research">Model results</button>
+    </nav>
+    <div class="section">
+      <h2 id="sectionTitle"></h2>
+      <p id="note"></p>
+      <div class="scroll" id="records" role="region" tabindex="0" aria-label="Replay records"></div>
+      <div id="models" hidden></div>
+    </div>
+  </section>
+  <footer>Private replay · All times use Brisbane time (AEST) · No orders, new learning or data collection can start here.</footer>
+</main>
+<script id="report" type="application/json">__REPORT__</script>
+<script>
+"use strict";
+(() => {
+  const byId = id => document.getElementById(id);
+  const put = (id, value) => { byId(id).textContent = value; };
+  function node(tag, value, cls) {
+    const el = document.createElement(tag);
+    if (value != null) el.textContent = value;
+    if (cls) el.className = cls;
+    return el;
+  }
+  const report = JSON.parse(byId("report").textContent);
+  const { profiles, evidence } = report;
+  const capital = Number(report.initial_aud);
+  if (report.credit !== 0 || capital !== 50 || !profiles[0]?.accounts?.length) return;
+
+  const zone = "Australia/Brisbane";
+  const day = new Intl.DateTimeFormat("en-AU", { timeZone:zone, dateStyle:"medium" });
+  const clock = new Intl.DateTimeFormat("en-AU", {
+    timeZone:zone, hourCycle:"h23", hour:"2-digit", minute:"2-digit", second:"2-digit"
+  });
+  const time = ms => clock.format(ms);
+  const start = evidence.start_ms;
+  const interval = 2000;
+  const empty = "—";
+  const text = s => String(s).replaceAll("_", " ");
+  const title = s => text(s).replace(/^./, c => c.toUpperCase());
+  const sign = n => n > 0 ? "up" : n < 0 ? "down" : "";
+  const pct = n => n == null ? empty : Number(n).toFixed(2) + "%";
+  function money(value, signed = false) {
+    if (value == null) return empty;
+    const n = Number(value);
+    const abs = Math.abs(n);
+    const prefix = n < 0 ? "−" : signed && n > 0 ? "+" : "";
+    if (abs > 0 && abs < 0.0001) return prefix + "<$0.0001";
+    return prefix + "$" + abs.toFixed(4);
+  }
+  // At the end, an outstanding request can leave a known balance but no settled result.
+  function net(account, i) {
+    const p = account.slots[i];
+    if (p?.equity == null) return null;
+    return i === last ? account.summary.net_aud : Number(p.equity) - capital;
+  }
+  function setChange(el, value) {
+    el.className = sign(value);
+    el.textContent = money(value, true);
+  }
+
+  // Index every series by scheduled interval. Never carry a previous value across a gap.
+  for (const profile of profiles) {
+    byId("profile").add(new Option(profile.name, profile.name));
+    for (const a of profile.accounts) {
+      a.slots = [];
+      for (const p of a.points) a.slots[p.slot] = p;
+    }
+  }
+  let profile = profiles[0];
+  let selected = profile.accounts.find(a => a.id === "btc") ?? profile.accounts[0];
+  let peer = profile.accounts.find(a => a !== selected);
+  let tab = "trades";
+  const last = selected.points.at(-1)?.slot ?? 0;
+  let slot = last;
+  const cursor = byId("cursor");
+  cursor.max = last;
+  cursor.disabled = byId("end").disabled = byId("play").disabled = !last;
+  const scheduledAt = i => start + i * interval;
+  const pointTime = i => selected.slots[i]?.at_ms ?? scheduledAt(i);
+  put("window", day.format(start) + " · " + time(start) + " AEST");
+  put("status", evidence.status === "complete" ? "Session ended" : "Stopped early");
+  put("samples", evidence.samples + " / " + evidence.scheduled);
+  put("coverage", evidence.all_three + " / " + evidence.samples);
+  put("eligible", evidence.eligible + " / " + evidence.samples);
+  if (evidence.samples !== evidence.scheduled) byId("samples").className = "warn";
+  if (evidence.eligible !== evidence.scheduled) byId("eligible").className = "warn";
+
+  const plot = byId("plot");
+  const balances = byId("balances");
+  const right = 10;
+  const chartLeft = canvas => canvas === balances ? 34 : 75;
+  const balanceSeries = [
+    { key:"equity", colour:"#60e0c6", dash:[], width:2.8, radius:4.5 },
+    { key:"available_aud", colour:"#b1b6ff", dash:[7, 7], width:2.6, radius:3 },
+    { key:"asset_aud", colour:"#ffce84", dash:[2.5, 4.5], width:2.8, radius:2 }
+  ];
+
+  function drawChart(canvas, lines, base) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const ctx = canvas.getContext("2d");
+    const compact = canvas === balances;
+    const left = chartLeft(canvas);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    ctx.scale(ratio, ratio);
+    const x = i => left + i / Math.max(1, last) * (w - left - right);
+    function value(line, i) {
+      const account = line.account ?? selected;
+      const p = account.slots[i];
+      if (!p || p.action === "gap") return null;
+      const n = line.key === "net" ? net(account, i) : p[line.key];
+      return n == null ? null : Number(n);
+    }
+    let low = compact ? 0 : base, high = base;
+    for (const line of lines) {
+      for (let i = 0; i <= slot; i++) {
+        const v = value(line, i);
+        if (v == null) continue;
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
+    }
+    if (compact) {
+      // A common AUD axis, including zero, keeps cash and holdings in proportion.
+      high = Math.max(capital + 2, Math.ceil(high / 2) * 2);
+    } else {
+      const margin = Math.max((high - low) / 10, 0.0005);
+      low -= margin;
+      high += margin;
+    }
+    const bottom = h - (compact ? 18 : 27);
+    const y = v => 9 + (bottom - 9) * (high - v) / (high - low);
+    function rule(x1, y1, x2, y2, colour) {
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    ctx.fillStyle = "#aab8cb";
+    ctx.textAlign = "right";
+    const levels = compact ? 2 : 4;
+    for (let i = 0; i <= levels; i++) {
+      const v = low + (high - low) * i / levels;
+      rule(left, y(v), w-right, y(v), "#2a3a50");
+      const label = compact ? "$" + v.toFixed(0) : v.toFixed(high - low < 0.04 ? 4 : 3);
+      ctx.fillText(label, left - 7, y(v) + 4, left - 8);
+    }
+    const ticks = Math.min(last, Math.max(1, Math.floor((w - left - right) / 89)));
+    for (let i = 0; i <= ticks; i++) {
+      ctx.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
+      const index = Math.round(i * last / Math.max(1, ticks));
+      ctx.fillText(time(scheduledAt(index)), x(index), h-3);
+    }
+    if (!compact) rule(left, y(base), w-right, y(base), "#58718d");
+    rule(x(slot), 5, x(slot), bottom + 3, "#8ea4ba");
+
+    // Draw net worth underneath the patterned lines so equal values remain visible.
+    for (const line of lines) {
+      ctx.strokeStyle = ctx.fillStyle = line.colour;
+      ctx.lineWidth = line.width;
+      ctx.setLineDash(line.dash);
+      ctx.beginPath();
+      let previous = null;
+      for (let i = 0; i <= slot; i++) {
+        const v = value(line, i);
+        if (v != null) {
+          if (previous == null) ctx.moveTo(x(i), y(v));
+          else ctx.lineTo(x(i), y(v));
+          if (previous == null && (i === slot || value(line, i+1) == null)) {
+            ctx.fillRect(x(i)-1, y(v)-1, 2, 2);
+          }
+        }
+        previous = v;
+      }
+      ctx.stroke();
+      const v = value(line, slot);
+      if (v == null) continue;
+      ctx.beginPath();
+      ctx.arc(x(slot), y(v), line.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function draw() {
+    const key = byId("measure").selectedIndex === 1 ? "equity" : "net";
+    const lines = [{ key, account:selected, colour:"#60e0c6", dash:[], width:2.2, radius:4 }];
+    if (peer) lines.push({ key, account:peer, colour:"#b1b6ff", dash:[5, 4], width:1.8, radius:3 });
+    drawChart(plot, lines, key === "equity" ? capital : 0);
+    drawChart(balances, balanceSeries, capital);
+  }
+
+  function table(columns, rows) {
+    const result = node("table");
+    result.setAttribute("aria-labelledby", "sectionTitle");
+    const head = result.createTHead().insertRow();
+    for (const name of columns) head.append(node("th", name, name === "Reason" ? "left" : ""));
+    const body = result.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      for (const cell of row) tr.append(cell instanceof Element ? cell : node("td", cell ?? empty));
+    }
+    return result;
+  }
+  const change = n => node("td", money(n, true), sign(n));
+  const reason = p => node("td", [p.reason, p.stop].filter(Boolean).map(text).join(" · "), "reason");
+  function history() {
+    const records = byId("records");
+    if (tab === "trades") {
+      const trades = selected.trades.filter(t => t.slot <= slot).reverse();
+      put("sectionTitle", selected.name + " · " + trades.length +
+        (trades.length === 1 ? " simulated fill" : " simulated fills"));
+      put("note", "Through " + time(pointTime(slot)) + " AEST. Cash changes include fees. Most recent first.");
+      records.replaceChildren(!trades.length ? node("p", "No simulated fills through this interval.") :
+        table(["Time", "Side", "Market", "Quantity", "Price · USDT", "Fee · AUD", "Cash change · AUD", "Realised · AUD", "Reason"],
+          trades.map(t => [time(t.at_ms), title(t.side), t.symbol, t.qty, t.price_usdt,
+            money(t.fees_aud), change(t.cash_change_aud), change(t.realised_aud), reason(t)])));
+    } else if (tab === "decisions") {
+      put("sectionTitle", selected.name + " · Decision history");
+      put("note", "Last 25 intervals through the cursor. Move the slider to inspect earlier decisions.");
+      const rows = [];
+      for (let i = slot; i >= Math.max(0, slot-24); i--) {
+        const p = selected.slots[i];
+        rows.push([time(pointTime(i)), title(p?.action ?? "gap"), p?.asset, p?.qty,
+          money(p?.cash), money(p?.equity), p ? reason(p) : "No sample"]);
+      }
+      records.replaceChildren(table(["Time", "Action", "Holding", "Quantity", "Cash · AUD", "Equity · AUD", "Reason"], rows));
+    }
+  }
+  function comparison() {
+    const other = profiles.find(p => p !== profile);
+    put("sectionTitle", "Final comparison · AUD");
+    put("note", "Net P&L includes estimated exit costs on open positions. Other details use " +
+      profile.name + ". A gap can make results provisional. Accounts stay in their original order.");
+    const records = byId("records");
+    records.replaceChildren(table(["Strategy", profile.name + " net", other.name + " net",
+      "Realised", "Unrealised", "Fees paid", "Wins / closed", "Drawdown", "Gaps", "Evidence"],
+      profile.accounts.map(a => {
+        const s = a.summary;
+        const alt = other.accounts.find(b => b.id === a.id)?.summary;
+        const ok = s.comparable && alt?.comparable;
+        const label = s.pending || alt?.pending ? "Pending" : ok ? "Comparable" : "Provisional";
+        return [a.name, change(s.net_aud), change(alt?.net_aud), change(s.realised_aud),
+          change(s.unrealised_aud), money(s.fees_aud), s.wins + " / " + s.closed,
+          pct(s.drawdown_pct), s.missing, node("td", label, ok ? "" : "warn")];
+      })));
+  }
+  function research() {
+    put("sectionTitle", "Final research scores · " + profile.name);
+    put("note", "Each model predicts a net gain or loss five intervals ahead. The replay scores predictions before updating. " +
+      "Overlapping forecasts share prices. Accuracy measures direction. Check account profit in Final comparison. One basis point is 0.01%.");
+    const cards = byId("models");
+    cards.replaceChildren();
+    for (const m of profile.models) {
+      const card = node("article");
+      const stats = node("dl");
+      const add = (label, value) => stats.append(node("dt", label), node("dd", value ?? empty));
+      add("Scored", m.scored);
+      add("Updates", m.updates);
+      add("Pending", m.pending);
+      add("Discarded", m.discarded);
+      add("Direction accuracy", pct(m.accuracy_pct));
+      add("Mean absolute error", m.mae_bps == null ? empty : Number(m.mae_bps).toFixed(2) + " bp");
+      for (const [name, latest] of Object.entries(m.latest ?? {})) {
+        const n = latest?.predicted_net;
+        add(name + " final forecast", n == null ? empty : pct(100*n));
+      }
+      card.append(node("h3", m.version), node("p", m.explanation), stats);
+      cards.append(card);
+    }
+    if (!cards.childElementCount) cards.append(node("p", "No model evidence available."));
+  }
+  function details() {
+    for (const btn of document.querySelectorAll("[data-tab]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.tab === tab));
+    }
+    byId("records").hidden = tab === "research";
+    byId("models").hidden = tab !== "research";
+    if (tab === "comparison") comparison();
+    else if (tab === "research") research();
+    else history();
+  }
+
+  const rows = document.querySelector("#accounts tbody");
+  function track(p, stamp) {
+    put("trackAccount", selected.name + " · " + profile.name);
+    put("trackTime", time(pointTime(slot)) + " AEST");
+    byId("trackTime").title = stamp;
+    put("worth", money(p?.equity));
+    put("available", money(p?.available_aud));
+    put("assetValue", money(p?.asset_aud));
+    let note = "Replay · AUD after estimated sale costs";
+    if (!p) note = "Replay · No sample for this interval";
+    else if (p.action === "gap" || p.equity == null) note = "Replay · Price gap. Only known balances shown.";
+    else if (Number(p.reserved_aud) > 0) note = "Replay · Net worth includes " + money(p.reserved_aud) + " reserved for a buy.";
+    put("trackNote", note);
+  }
+  function showSlot(i) {
+    slot = Math.min(last, Math.max(0, i));
+    cursor.value = slot;
+    const at = pointTime(slot);
+    const p = selected.slots[slot];
+    const stamp = (day.format(at) === day.format(start) ? "" : day.format(at) + " · ") + time(at) + " AEST";
+    cursor.setAttribute("aria-valuetext", stamp + (p ? " · " + text(p.action) : " · No sample"));
+    put("instant", stamp);
+    put("listTime", "AUD at " + stamp);
+    track(p, stamp);
+    profile.accounts.forEach((a, index) => {
+      const point = a.slots[slot];
+      const cells = rows.rows[index].cells;
+      cells[1].textContent = money(point?.equity);
+      setChange(cells[2], net(a, slot));
+    });
+    put("equity", money(p?.equity));
+    setChange(byId("net"), net(selected, slot));
+    setChange(byId("realised"), p?.realised);
+    put("paid", money(p?.fees));
+    byId("state").replaceChildren(node("strong", p ? title(p.action) : "No sample"),
+      p ? [p.reason, p.stop].filter(Boolean).map(text).join(" · ") : "There is no observation for this interval.");
+    put("position", p ? "Cash " + money(p.cash) + " AUD · " +
+      (Number(p.reserved_aud) > 0 ? money(p.reserved_aud) + " reserved · " : "") +
+      (p.asset ? "Open position · " + p.qty + " " + p.asset.replace(/USDT$/, "") : "No open position") : "");
+    draw();
+    history();
+  }
+  function choose(account) {
+    if (peer === account) peer = selected;
+    selected = account;
+    put("account", selected.name);
+    put("description", selected.description);
+    put("selectedLine", selected.name);
+    put("eligibility", selected.summary.pending ? "Request pending at the end of the recording. Final net P&L is unavailable." :
+      selected.summary.comparable ? "" :
+      "Final result is provisional. The evidence does not support ranking this account.");
+    const compare = byId("compare");
+    compare.replaceChildren(new Option("None", ""));
+    profile.accounts.forEach((a, index) => {
+      const row = rows.rows[index];
+      row.toggleAttribute("data-selected", a === selected);
+      row.querySelector("button").setAttribute("aria-pressed", String(a === selected));
+      if (a !== selected) compare.add(new Option(a.name, a.id));
+    });
+    compare.value = peer?.id ?? "";
+    byId("referenceLine").hidden = !peer;
+    put("referenceLine", peer?.name ?? "");
+    showSlot(slot);
+  }
+  function loadProfile() {
+    profile = profiles[byId("profile").selectedIndex];
+    const account = profile.accounts.find(a => a.id === selected.id) ?? profile.accounts[0];
+    peer = profile.accounts.find(a => a.id === peer?.id);
+    put("cost", pct(profile.fee_bps / 100) + " exchange · " + pct(profile.fx_bps / 100) +
+      " FX · " + profile.latency_ms + " ms delay");
+    rows.replaceChildren();
+    for (const a of profile.accounts) {
+      const tr = rows.insertRow();
+      tr.insertCell().append(node("button", a.name));
+      tr.insertCell();
+      tr.insertCell();
+      tr.addEventListener("click", () => { pause(); choose(a); });
+    }
+    choose(account);
+    details();
+  }
+  let timer;
+  function playbackLabel(label) {
+    put("play", label);
+    put("trackPlay", label);
+    byId("trackPlay").setAttribute("aria-label", label + " replay");
+  }
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    playbackLabel("Play");
+  }
+  function play() {
+    pause();
+    if (slot === last) showSlot(0);
+    playbackLabel("Pause");
+    timer = setInterval(() => {
+      showSlot(slot + 1);
+      if (slot === last) pause();
+    }, interval / Number(byId("speed").value));
+  }
+  byId("trackPlay").disabled = !last;
+  for (const button of [byId("play"), byId("trackPlay")]) {
+    button.addEventListener("click", () => timer ? pause() : play());
+  }
+  byId("speed").addEventListener("change", () => { if (timer) play(); });
+  cursor.addEventListener("input", () => { pause(); showSlot(cursor.valueAsNumber); });
+  byId("end").addEventListener("click", () => { pause(); showSlot(last); });
+  byId("measure").addEventListener("change", draw);
+  byId("compare").addEventListener("change", () => {
+    peer = profile.accounts.find(a => a.id === byId("compare").value);
+    choose(selected);
+  });
+  byId("profile").addEventListener("change", () => { pause(); loadProfile(); });
+  for (const btn of document.querySelectorAll("[data-tab]")) {
+    btn.addEventListener("click", () => { tab = btn.dataset.tab; details(); });
+  }
+  function seek(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const left = chartLeft(event.currentTarget);
+    const progress = (event.clientX - rect.left - left) / (rect.width - left - right);
+    showSlot(Math.round(progress * last));
+  }
+  for (const canvas of [plot, balances]) {
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      pause();
+      canvas.setPointerCapture(event.pointerId);
+      seek(event);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (canvas.hasPointerCapture(event.pointerId)) seek(event);
+    });
+  }
+  window.addEventListener("resize", draw);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  loadProfile();
+  byId("invalid").hidden = true;
+  document.querySelector("main").hidden = false;
+  draw();
+})();
+</script>
+</body>
+</html>

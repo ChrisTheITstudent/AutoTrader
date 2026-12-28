@@ -1,5 +1,19 @@
 # M13 tracking and chart requirements
 
+## Account value at a glance
+
+Keep **available AUD**, **total net worth** and **total asset value**
+together on one AUD scale while the owner reads other views. Show
+the selected independent account, profile and observation time.
+Deduct reserved buy cash only from availability. Include it in
+net worth. Value holdings at estimated net sale proceeds. Show
+missing marks as gaps. Distinguish current and inspected times.
+
+The [private replay](M13_REPLAY.md) and [practice tracker](../USER_GUIDE.md#follow-the-synthetic-tracker)
+exercise this display with recorded and synthetic histories respectively.
+Preserve the three-line view across tabs in the future forward dashboard.
+The current charts do not run a continuous feed or support qualification.
+
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
 [M13 engineering](M13.md) uses synthetic tests. Chris approved
 [one Windows observation](M13_OBSERVER.md) with live public prices.

@@ -6,7 +6,10 @@
 Chris approved **one owner-started session of up to 30 minutes**.
 The session displays public BTC/USDT, ETH/USDT and USDT/AUD prices.
 It cannot create an account, place an order, train a model or earn
-qualification credit. No owner session has been verified yet.
+qualification credit. Chris confirmed that prices were visible.
+**The single observation permission is used.** Keep this procedure
+for reference. Do not start it again. For the saved data, use
+[the private comparison](M13_REPLAY.md).
 
 ## Before you start
 
@@ -30,7 +33,7 @@ restart the timer.
 3. Wait for the reviewed revision and launcher checks.
 4. If a check fails, stop. Keep the message and the files.
 5. Wait for the private session code in the terminal.
-6. Open `http://127.0.0.1:8765/` on the same PC.
+6. Type `http://127.0.0.1:8765/` directly into the address bar on the same PC. An external link can return HTTP 403.
 7. Check the address and the **Live prices only** label.
 8. Enter the 43-character code in **Session code**.
 9. Select **Open dashboard**.
@@ -157,5 +160,5 @@ skipped one interval and interrupted the AUD source. It reproduced
 899 samples with 759 complete sets and partial coverage. A separate
 loopback browser test verified expiry and shutdown without starting
 a real provider. Linux Chromium checks covered 320 to 1,440 pixels.
-Actual Windows execution, reachability from the owner's PC and
-30 minutes of continuous real data remain unverified.
+Chris saw prices on Windows. Final coverage and recorded evidence
+remain unverified.

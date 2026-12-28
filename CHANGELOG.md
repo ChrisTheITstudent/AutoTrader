@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 private account replay (unreleased)
+
+- Check the closed Market watch recording on the owner PC and estimate twelve independent AUD 50 accounts under two cost profiles.
+- Add an incremental research comparison, four models with delayed scoring, trade and refusal histories, and a local [report](docs/milestones/M13_REPLAY.md).
+- Keep available AUD, estimated asset proceeds and net worth visible together during playback. Leave operational accounts, further collection, autonomous learning and real execution disabled.
+
 ## M13 Market watch (unreleased)
 
 - Add a [separate local Windows display](docs/milestones/M13_OBSERVER.md) for one approved, owner-started observation of up to 30 minutes. Show BTC and ETH in USDT, the USDT/AUD rate and indicative conversions.

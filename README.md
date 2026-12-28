@@ -12,9 +12,11 @@ orders, train a model or access a broker account.
 **First owner test with live prices.** Chris approved [one 30-minute
 Windows session](docs/milestones/M13_OBSERVER.md). Market watch shows
 BTC, ETH and USDT/AUD with interactive charts, sources, age and gaps.
-Only Chris can start it. The [owner checklist](docs/milestones/M13_OWNER.md)
-explains what this can establish. The separate practice examples below
-use invented data.
+Chris saw prices on his PC. That single permission is used. The
+[private account replay](docs/milestones/M13_REPLAY.md) can compare
+twelve independent AUD 50 accounts after the recording closes. It
+estimates trades and costs. It cannot confirm fills. The separate
+practice examples below use invented data.
 
 ## Start here
 
@@ -60,8 +62,8 @@ still apply. No trial or model promotion is authorised.
 
 ## Safety limits
 
-- Use the [separate observer](docs/milestones/M13_OBSERVER.md) only for the approved owner session.
-- Use only synthetic data for development tests, learning experiments and simulations.
+- Do not start another [observation](docs/milestones/M13_OBSERVER.md).
+- Use only synthetic inputs for development tests. Keep the one approved offline recording study on the owner PC.
 - Keep each account separate.
 - Keep all safety limits in effect.
 - Keep all practice collectors off. Do not start any additional session.
@@ -73,8 +75,8 @@ still apply. No trial or model promotion is authorised.
 
 ## Windows quick start
 
-For live prices, follow the [Market watch guide](docs/milestones/M13_OBSERVER.md)
-instead of the offline setup below.
+For the completed recording, follow the [private comparison guide](docs/milestones/M13_REPLAY.md).
+Do not repeat the original start procedure.
 
 **Warning.** An old checkout can contain private records or collector
 settings. Use a new copy of the repository. Keep all collectors off.
