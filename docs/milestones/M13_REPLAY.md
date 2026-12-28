@@ -1,5 +1,8 @@
 # M13 - Review a saved observation
 
+For ongoing paper results, use [Horizon lab](M13_1.md). Never
+substitute the active forward folder for the closed recording below.
+
 Chris confirmed that BTC and ETH prices reached Market watch on
 Windows. The session is read-only. Chris approved a private replay
 and development of account comparisons that process one observation

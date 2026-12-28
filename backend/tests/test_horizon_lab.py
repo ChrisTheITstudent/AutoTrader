@@ -1,0 +1,204 @@
+"""The read-only app follows the original M13 history. All observations are invented."""
+
+import asyncio
+from contextlib import closing
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from starlette.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+from test_forward_accounts import T, tape
+from test_horizon_reader import append, files
+
+from app.forward.store import Journal
+from app.horizons import web
+from app.horizons.lab import PROFILES, TIERS, Lab, Trace
+from app.horizons.reader import WRITER, Publishing
+from app.observer.prices import INTERVAL
+from app.watch_replay.comparison import ACCOUNTS
+from scripts import horizon_lab, windows_forward, windows_lab
+
+API = "/api/lab/Baseline/adaptive"
+
+
+@pytest.fixture(scope="module")
+def prices():
+    return tape([100]*5+[101]*8+[102]*5+[101]*6+[100]*10)
+
+
+@pytest.fixture
+def active(tmp_path):
+    assert WRITER == windows_lab.WRITER
+    (tmp_path/"RUN.lock").write_bytes(windows_forward._pin(WRITER))
+    with closing(Journal(tmp_path, WRITER, T)) as j:
+        j.begin()
+        for file in ("market.db", "depth.db"):
+            (tmp_path/file).write_bytes(b"fixture")
+        yield j
+
+
+def test_tick_replay_matches_including_all_fills_profiles_and_original_ten_seconds(active, prices):
+    lab = Lab(active.root, T)
+    for row in prices[:30]:
+        append(active, row)
+    now = prices[29]["at_ms"]
+    before = files(active)
+    assert not lab.advance(now) and not lab.ready
+    assert lab.advance(now)
+    for name, profile in zip(PROFILES, active.run.profiles, strict=True):
+        snapshot = lab.snapshot(name, "adaptive", now)
+        assert snapshot["credit"] == 0 and snapshot["eligible"] == snapshot["samples"] == 30
+        assert snapshot["status"] == "following"
+        assert len(snapshot["history"]) == 30 and len(snapshot["accounts"]) == len(ACCOUNTS)
+        for a, cost in zip(snapshot["accounts"], snapshot["costs"]["accounts"], strict=True):
+            expected = profile.accounts[a["id"]].view({})
+            assert a["summary"] == expected["summary"] and a["point"] == expected["points"][-1]
+            assert cost["net_aud"] == float(a["summary"]["net_aud"])
+            assert cost["fills"] == len(expected["trades"])
+        for i, model in enumerate(profile.signals.study.summary()):
+            subset = [m for m in snapshot["learning"]["rows"] if m["seconds"] == 10]
+            assert sum(r["updates"] for r in subset) == model["updates"]
+            assert sum(r["models"][i]["scored"] for r in subset) == model["scored"]
+            for r in subset:
+                expected = model["assets"][r["symbol"]]["latest"]["predicted_net"]
+                assert r["models"][i]["forecast_bps"] == pytest.approx(expected*10000)
+        assert lab.snapshot(name, "cash", now+6001)["status"] == "stale"
+    assert files(active) == before
+
+
+def test_live_continuation_paused_and_interrupted_windows_never_invent_an_outcome(active, prices):
+    lab = Lab(active.root, T)
+    for raw in prices[:10]:
+        append(active, raw)
+    now = prices[-1]["at_ms"]
+    assert lab.advance(now)
+    append(active, prices[11])
+    assert lab.advance(now)
+    report = lab.snapshot("Baseline", "btc", now)
+    assert report["samples"] == 11 and report["eligible"] == 10
+    assert report["history"][-1]["equity"] is None
+    assert report["history"][-1]["asset_aud"] is None
+    assert all(not r["pending"] for r in report["learning"]["rows"])
+    assert any(r["discarded"] for r in report["learning"]["rows"])
+    active.pause()
+    assert lab.advance(now)
+    assert lab.snapshot("Stress", "cash", now)["status"] == "paused"
+    active.close()
+    with closing(Journal(active.root, WRITER, prices[12]["at_ms"])) as again:
+        again.begin()
+        append(again, prices[12])
+        append(again, prices[13])
+        assert lab.advance(now)
+        result = lab.snapshot("Baseline", "btc", now)
+        assert result["run_id"] == report["run_id"]
+        assert result["history"][-1]["segment"] > report["history"][-1]["segment"]
+        assert result["costs"]["accounts"][1]["fills"] == 1
+        fresh = Lab(active.root, T)
+        while not fresh.advance(now):
+            pass
+        replayed = fresh.snapshot("Baseline", "btc", now)
+        # Free space is measured at request time, outside the saved history.
+        assert replayed.pop("free_bytes") >= 0 and result.pop("free_bytes") >= 0
+        assert replayed == result
+
+
+def test_bounded_history_avoids_bridging_a_decimated_gap_or_duplicate_times():
+    trace = Trace()
+    for i in range(44000):
+        trace.add(dict(action="wait", reason=f"ridge BTCUSDT estimated net -{i}%",
+                       slot=i, at_ms=T+INTERVAL*i, available_aud="50", asset_aud="0",
+                       equity="50"), i == 12003)
+    rows = trace.history()
+    assert len(rows) <= sum(length for _, length in TIERS)
+    assert rows[0]["slot"] >= 800 and rows[-1]["slot"] == 43999
+    assert [r["slot"] for r in rows[-120:]] == list(range(43880, 44000))
+    assert [r["slot"] for r in rows] == sorted({r["slot"] for r in rows})
+    assert rows[0]["segment"] != rows[-1]["segment"]
+    assert trace.report() == [
+        dict(reason="ridge BTCUSDT estimated no net gain", count=44000, action="wait")
+    ]
+
+
+def test_fixed_loopback_viewer_only_authorises_projections(active, prices, monkeypatch):
+    append(active, prices[0])
+    lab = Lab(active.root, T)
+    view = web.Viewer(lab)
+    client = TestClient(view, base_url=web.ORIGIN)
+    stamp = prices[0]["at_ms"]
+    monkeypatch.setattr(web, "now_ms", lambda: stamp)
+    code = view.access.issue()
+    auth = ("Authorization", "Bearer "+code)
+    for asset in ["/", "/lab.js", "/lab.css"]:
+        response = client.get(asset)
+        assert response.status_code == 200 and code not in response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert "connect-src 'self'" in response.headers["content-security-policy"]
+    for headers in [[], [auth, auth], [("Authorization", "Bearer "+"x"*43)]]:
+        assert client.get(API, headers=headers).status_code == 401
+    for headers in [[("Host", "bad.invalid")], [("Host", web.HOST)]*2,
+                    [("Origin", "http://127.0.0.1:8765")], [("Origin", web.ORIGIN)]*2,
+                    [("Sec-Fetch-Site", "cross-site")]]:
+        assert client.get(API, headers=[auth, *headers]).status_code == 403
+    for path in ["/api/forward", "/api/lab/Test/btc", "/api/lab/Baseline/other",
+                 "/ledger.db", "/api/orders", "/STOP", "/docs"]:
+        assert client.get(path, headers=[auth]).status_code == 404
+    assert client.get(API+"?code=invalid", headers=[auth]).status_code == 403
+    assert client.post(API, headers=[auth]).status_code == 403
+    with pytest.raises(WebSocketDisconnect) as closed, client.websocket_connect(API):
+        pytest.fail("Websocket accepted")
+    assert closed.value.code == 1008
+    assert client.get(API, headers=[auth]).status_code == 503
+    assert lab.reader.seq == 0 and lab.advance(stamp)
+    assert len(web.ROUTES) == 24
+    before = files(active)
+    for path in (API, "/api/lab/Stress/btc"):
+        data = client.get(path, headers=[auth]).json()
+        assert data["samples"] == 1 and data["credit"] == 0
+        assert data["profile"]+"/"+data["id"] == path.removeprefix("/api/lab/")
+    assert files(active) == before
+    active.next.touch()
+    assert client.get(API, headers=[auth]).status_code == 503
+    active.next.unlink()
+    assert client.get(API, headers=[auth]).status_code == 200
+    (active.root/"STOP").touch()
+    assert client.get(API, headers=[auth]).status_code == 503
+    assert client.get(API, headers=[auth]).status_code == 401
+    assert lab.reader.failed
+
+
+def test_lost_supervisor_stops_the_lab(monkeypatch):
+    monkeypatch.setattr(horizon_lab, "_supervised", lambda: False)
+    with pytest.raises(ValueError):
+        horizon_lab._monitor()
+
+
+@pytest.mark.parametrize("mode", ["follow", "busy", "clock", "exit"])
+def test_worker_exits_without_any_writer_control(mode, monkeypatch, capsys):
+    server = SimpleNamespace(started=mode != "exit", should_exit=False)
+    view = Mock()
+    codes = view.access
+    codes.remaining.return_value = 0
+    codes.issue.return_value = "private"
+    now = iter([T, T-1 if mode == "clock" else T, T+1])
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: next(now))
+    monkeypatch.setattr(horizon_lab, "_monitor", lambda: None)
+    if mode == "busy":
+        view.lab.advance.side_effect = Publishing()
+        clocks = iter([100, 131])
+        monkeypatch.setattr(horizon_lab, "monotonic", lambda: next(clocks))
+
+    async def finish(_):
+        server.should_exit = True
+
+    monkeypatch.setattr(horizon_lab.asyncio, "sleep", finish)
+    task = horizon_lab.follow(view, server)
+    if mode in ("clock", "busy"):
+        with pytest.raises(ValueError):
+            asyncio.run(task)
+    else:
+        asyncio.run(task)
+    codes.revoke.assert_called_once()
+    assert server.should_exit
+    assert ("private" in capsys.readouterr().out) == (mode in ("follow", "busy"))
+    assert view.lab.advance.called == (mode in ("follow", "busy"))

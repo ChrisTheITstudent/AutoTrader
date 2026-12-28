@@ -1,5 +1,12 @@
 # AutoTrader AI
 
+**Already running Paper accounts?** Leave the original terminal open.
+Use [Horizon lab](docs/USER_GUIDE.md#compare-forecasts-in-horizon-lab)
+in a second window to compare ten forecast periods, missed opportunities,
+trading costs and the same account balances. It uses the saved run
+without opening another market feed. [M13.1](docs/milestones/M13_1.md)
+remains open pending Windows checks.
+
 AutoTrader AI is a private research project. Each independent
 simulated account starts with **AUD 50**. No real money is involved.
 

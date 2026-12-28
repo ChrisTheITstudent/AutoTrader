@@ -1,5 +1,22 @@
 # M13 tracking and chart requirements
 
+## M13.1 companion charts
+
+[Horizon lab](M13_1.md) keeps the three account lines visible across
+Learning, Accounts, Costs and Health. Use the account, cost profile
+and observation time to compare with the original dashboard. The
+selected forecast has its own market, period and model. Account
+rankings use the original results. Predictions never update a balance.
+
+Keep up to 120 recent two-second points. Retain older points in
+10-second buckets up to an hour, 30-second buckets up to four hours
+and two-minute buckets up to a day. Each bucket uses the latest point.
+Preserve breaks between segments. Sampling can hide intrabucket highs
+and lows. Use the original run for exact decisions. The learning
+cursor covers the latest 32 scores and shows actual elapsed time.
+Check the time and status. An active source older than six seconds
+is stale. A paused source supplies history only.
+
 ## Account value at a glance
 
 Keep **available AUD**, **total net worth** and **total asset value**

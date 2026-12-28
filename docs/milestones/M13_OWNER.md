@@ -1,5 +1,9 @@
 # M13 - Your first test with live prices
 
+Already using Paper accounts? Keep that session open. Use
+[Horizon lab](../USER_GUIDE.md#compare-forecasts-in-horizon-lab) in
+a separate window to see which positive outcomes the models missed.
+
 For ongoing observation, simulation and research learning, use the
 [forward dashboard](../USER_GUIDE.md#follow-paper-accounts-on-live-prices).
 The original observation below is complete. Never restart it.

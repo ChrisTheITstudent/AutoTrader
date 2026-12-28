@@ -1,5 +1,25 @@
 # Security policy
 
+## Horizon lab
+
+**Warning.** Both dashboards contain private account history. Keep both
+ports local. Use a trusted Windows profile. Never share a session code.
+
+1. Leave the original writer, checkout and data folder unchanged.
+2. Check for at least 2 GiB of local free space before setup.
+3. Use the [reviewed lab procedure](docs/milestones/M13_1.md#protect-the-active-run).
+4. Check port 8766 before entering the separate lab code.
+5. Close only the lab if it stalls or the paper writer slows down.
+6. If a check fails, keep all files. Never clear a lock or stop marker.
+
+The lab opens only the existing ledger in read-only mode. It checks
+the run pin and anchor and observes the original stop marker. Setup
+needs Git and locked packages. The viewer starts no collector. It has
+no control over the original simulator on port 8765. Its in-memory
+results have no authority to trade or to grant qualification credit.
+For a compromised machine or leaked paper code, follow the writer
+procedure below.
+
 ## Forward simulation
 
 Only the separate [Windows paper session](docs/milestones/M13_FORWARD.md)
