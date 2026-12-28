@@ -2,6 +2,11 @@
 
 **AutoTrader AI · M13 synthetic account tracker · 28 December 2026**
 
+**Owner testing will start with live market data.** The [readiness
+guide](milestones/M13_OWNER.md) describes the remaining work. The
+instructions below are for offline engineering checks. No owner
+replay test is required.
+
 **Start with [Accounts > Tracker > Preview](#follow-the-synthetic-tracker).**
 Watch six accounts use the same invented market history. Each account
 starts with **AUD 50** in simulated funds. AUD means Australian dollars.
@@ -19,6 +24,7 @@ may differ. The Windows setup still needs a first check on the owner's PC.
 | Inspect the daily close on a chart | [Profit lab > Midnight](#inspect-the-midnight-chart) |
 | Follow a pending purchase or sale | [Midnight > Orders](#follow-an-order-across-midnight) |
 | Inspect a late answer without changing the original | [Later evidence](#inspect-a-late-reply) |
+| Inspect a fresh valuation after confirmation | [Next interval](#inspect-the-next-interval) |
 | Compare faster reviews and temporary dips | [Adaptive exit comparison](#compare-exit-review-times) |
 | Compare tighter trailing exits | [How much profit could a trailing exit give back?](#how-much-profit-could-a-trailing-exit-give-back) |
 | See why a daily result can be unavailable | [Compare the two midnight results](#compare-the-two-midnight-results) |
@@ -480,6 +486,35 @@ checked](milestones/M13_LATE.md).
 [How the order checks work](milestones/M13_ORDERS.md). The examples
 cover six seconds. They cannot add a learning day, a paper day or a
 qualifying trade. No control in this view places an order.
+
+### Inspect the next interval
+
+A late reply tells us what the account owns. A later price tells us
+what it may be worth. The chart starts at the first verified price
+after the statement. It leaves the earlier result unavailable.
+
+1. Open the [late reply example](#inspect-a-late-reply) for BTC at baseline costs.
+2. Expand **Next interval**.
+3. Select **If filled**.
+4. Select **Ordinary**.
+5. Move the slider to record 5.
+
+![The next interval ends at AUD 50.22639501. The earlier unresolved order still shows no equity.](images/continuation.webp)
+
+The first value is AUD 49.95711438. The last is AUD 50.22639501.
+The difference is about 27 cents. The account still holds 0.060 BTC.
+It has not sold the BTC. This estimate includes the cost of a
+possible sale. It cannot tell us the profit for the whole day.
+
+- **If cancelled** leaves AUD 50 and no BTC.
+- **Missing evidence** leaves the third value unavailable.
+- **Emergency stop** shows the stop even when the price is missing.
+- **Daily suspension** and **Drawdown stop** apply to a holding.
+  Each ends the example at record 3.
+
+Only **Ordinary** shows a change. The dashed line represents AUD 50.
+The two answers are separate simulations. See the [32 examples and
+recovery checks](milestones/M13_CONTINUATION.md).
 
 ### How much profit could a trailing exit give back?
 

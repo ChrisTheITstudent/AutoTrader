@@ -108,11 +108,7 @@ remains failed.
 
 ## Next decision
 
-The linked result has no spending authority. A future synthetic test
-could carry the verified amount into a new, separately identified
-risk journal. It would need to reject replay across accounts, require
-fresh valuations, preserve peaks, suspensions and stops and refuse any
-unverified interval. Decide how to prevent two continuations of the
-same order, including after a restart. The [owner protocol](../../CONTRIBUTING.md)
-requires approval before changing how the risk engine can resume. No
-operational paper or live use is authorised.
+Chris approved [one synthetic continuation](M13_CONTINUATION.md)
+after verification. A new journal carries the confirmed balance for
+valuation only. Both earlier records remain blocked. The decision
+grants no spending authority. See the [remaining work](M13_OWNER.md).

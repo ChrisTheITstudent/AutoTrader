@@ -5,6 +5,11 @@ Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstuden
 **No forward trial has started.** An updating display grants no
 authority to place orders, train a model or collect data.
 
+[Owner testing](M13_OWNER.md) requires actual incoming prices. Keep
+price status separate from simulation results. The [new chart](../USER_GUIDE.md#inspect-the-next-interval)
+shows a verified synthetic interval after a late confirmation. It
+does not meet the requirement for live tracking across all tabs.
+
 ## What the synthetic tracker can establish
 
 [Open the tracker in Accounts](../USER_GUIDE.md#follow-the-synthetic-tracker).
