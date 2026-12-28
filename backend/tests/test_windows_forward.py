@@ -1,0 +1,422 @@
+"""Exercise the supervised Windows handoff with no installation, credentials or feeds."""
+
+import hashlib
+import os
+import subprocess
+import sys
+import sysconfig
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from scripts import windows_forward as paper
+from scripts import windows_observer as guard
+
+PIN = "c" * 40
+
+
+def _prior(root):
+    (root/"RUN.lock").write_bytes(paper._pin(PIN))
+    (root/"ledger.db").write_bytes(b"existing")
+    (root/"ANCHOR").write_bytes(b"existing")
+    for name in ("market.db", "depth.db", "market.sha256"):
+        (root/name).write_bytes(b"prior evidence")
+
+
+@pytest.fixture
+def trial(tmp_path, monkeypatch):
+    checkout = tmp_path/("Forward-"+"a"*32)
+    (checkout/".git").mkdir(parents=True)
+    backend = checkout/"backend"
+    (backend/"scripts").mkdir(parents=True)
+    state = tmp_path/paper.STATE
+    state.mkdir()
+    previous = tmp_path/guard.MARKER
+    previous.write_bytes(b"original one-use marker")
+    trial = SimpleNamespace(root=checkout, state=state, backend=backend, setup=[], child=None,
+                            verify=[], fault=None, free=paper.FREE+1, live=True, terminal=True)
+    tty = SimpleNamespace(isatty=lambda: trial.terminal)
+    host = SimpleNamespace(argv=["windows_forward.py", "--revision", PIN],
+                           stdin=tty, stdout=tty, stderr=tty, executable=sys.executable)
+    monkeypatch.setattr(paper, "SCRIPT", backend/"scripts/windows_forward.py")
+    monkeypatch.setattr(paper, "sys", host)
+    monkeypatch.setattr(paper, "_lease", None)
+    monkeypatch.setattr(paper, "_lock", Mock())
+    monkeypatch.setattr(paper, "_supervised", lambda: trial.live)
+    monkeypatch.setattr(paper, "getproxies", lambda: {})
+    monkeypatch.setattr(paper.shutil, "disk_usage", lambda path: SimpleNamespace(free=trial.free))
+    monkeypatch.setenv("AUTOTRADER_DATABASE_URL", "PRIVATE")
+    monkeypatch.setenv("PYTHONPATH", "PRIVATE")
+    monkeypatch.setenv("GITHUB_TOKEN", "PRIVATE")
+    monkeypatch.setenv(guard.GATE, "PRIVATE")
+
+    def verify(root, revision, *, prepared):
+        assert root == checkout and revision == PIN
+        trial.verify.append(prepared)
+        if trial.fault == ("recheck" if prepared else "checkout"):
+            raise ValueError("PRIVATE")
+
+    helper = SimpleNamespace(_profile=lambda: tmp_path, _environment=guard._environment,
+                             _stamp=lambda: (123, 456), _elapsed=lambda stamp: 1,
+                             STARTUP=60, _verify=verify)
+    monkeypatch.setattr(paper, "_bootstrap", lambda: helper)
+
+    def setup(cmd, **kw):
+        assert kw["check"] and kw["cwd"] == backend and kw["timeout"] <= 900
+        assert "PRIVATE" not in kw["env"].values() and paper.GATE not in kw["env"]
+        assert all(kw[s] == subprocess.DEVNULL for s in ("stdin", "stdout", "stderr"))
+        trial.setup.append(cmd)
+        if trial.fault == len(trial.setup):
+            raise subprocess.CalledProcessError(2, cmd, stderr=b"PRIVATE")
+        if len(trial.setup) == 3:
+            if trial.fault == "emergency":
+                (state/"STOP").touch()
+            elif trial.fault == "switch":
+                _prior(state)
+            elif trial.fault == "redirect":
+                state.rename(tmp_path/"replaced")
+                state.mkdir()
+
+    def spawn(cmd, **kw):
+        assert kw["cwd"] == backend and "PRIVATE" not in kw["env"].values()
+        trial.child = cmd, kw["env"]
+        if trial.fault == "complete":
+            _prior(state)
+        result = 2 if trial.fault == "failed" else 0
+        return Mock(**{"wait.return_value": result, "poll.return_value": result})
+
+    monkeypatch.setattr(subprocess, "run", setup)
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    yield trial
+    if paper._lease is not None:
+        paper._lease[2].close()
+    assert previous.read_bytes() == b"original one-use marker"
+
+
+def _child(trial, monkeypatch):
+    cmd, env = trial.child
+    monkeypatch.chdir(trial.backend)
+    monkeypatch.setattr(paper.sys, "argv", ["forward_paper.py", *cmd[-3:]])
+    monkeypatch.setattr(paper, "os", SimpleNamespace(**{**vars(os), "environ": env.copy(),
+                                                       "getppid": os.getpid}))
+    monkeypatch.setattr(paper, "_lock", Mock())
+
+
+def test_hash_pin_and_no_unverified_entry():
+    raw = guard.SCRIPT.read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(raw).hexdigest() == paper.GUARD_SHA256
+    with pytest.raises(ValueError):
+        paper.guard_state(guard.SCRIPT.parent)
+    if sys.platform != "win32":
+        with pytest.raises(ValueError):
+            paper._bootstrap()
+
+
+def test_fresh_bootstrap_and_verified_dependencies(trial, capsys):
+    trial.fault = "complete"
+    assert paper.main() == 0
+    assert trial.verify == [False, True, True]
+    venv, pip, check = trial.setup
+    assert venv == (sys.executable, "-I", "-B", "-S", "-m", "venv", ".venv")
+    assert {"--require-hashes", "--no-deps", "--only-binary=:all:", "--isolated",
+            "--no-input", "--no-cache-dir"} <= set(pip)
+    assert pip[-2:] == ("-r", "requirements.lock")
+    assert check == (sys.executable, *paper.FLAGS, "-c", paper.CHECK)
+    cmd, env = trial.child
+    assert cmd == [sys.executable, *paper.FLAGS, "-c", paper.CHILD, "--revision", PIN, "--paper"]
+    assert env[paper.GATE] == f"{os.getpid()} {PIN} 123 456 start"
+    assert paper.main() == 2 and len(trial.setup) == 3
+    log = capsys.readouterr()
+    assert not log.err and "PRIVATE" not in log.out and str(trial.root) not in log.out
+
+
+@pytest.mark.parametrize("fault", [
+    1, 2, 3, "checkout", "recheck", "emergency", "switch", "redirect", "wrong-pin",
+    "no-pin", "extra-option", "low-space", "wrong-folder", "changed-guard",
+])
+def test_refuse_launch(trial, fault, monkeypatch, capsys):
+    trial.fault = fault
+    if fault == "wrong-pin":
+        paper.sys.argv[-1] = "main"
+    if fault == "no-pin":
+        paper.sys.argv.pop()
+    if fault == "extra-option":
+        paper.sys.argv.append("--live")
+    if fault == "low-space":
+        trial.free = paper.FREE-1
+    if fault == "wrong-folder":
+        monkeypatch.setattr(paper, "SCRIPT", trial.root/"scripts/windows_forward.py")
+    if fault == "changed-guard":
+        monkeypatch.setattr(paper, "_bootstrap", Mock(side_effect=ValueError("PRIVATE")))
+    assert paper.main() == 2 and trial.child is None
+    log = capsys.readouterr()
+    assert "PRIVATE" not in log.out and str(trial.root) not in log.out
+
+
+@pytest.mark.parametrize("fault", [
+    "anchor", "ledger", "pin", "revision", "empty", "surprise", "nested", "link",
+    "stop", "directory-stop", "partial", "database-only", "junction",
+])
+def test_refuse_damaged_state_before_setup(trial, fault):
+    state = trial.state
+    _prior(state)
+    if fault == "anchor":
+        (state/"ANCHOR").unlink()
+        (state/"ANCHOR.next").touch()
+    elif fault == "ledger":
+        (state/"ledger.db").unlink()
+    elif fault == "pin":
+        (state/"RUN.lock").unlink()
+    elif fault == "revision":
+        (state/"RUN.lock").write_bytes(paper._pin("d"*40))
+    elif fault == "empty":
+        (state/"ledger.db").write_bytes(b"")
+    elif fault == "surprise":
+        (state/"unrelated").touch()
+    elif fault == "nested":
+        (state/"ANCHOR.next").mkdir()
+    elif fault == "link":
+        os.link(state/"ledger.db", trial.root/"other")
+    elif fault == "stop":
+        (state/"STOP").touch()
+    elif fault == "directory-stop":
+        (state/"STOP").mkdir()
+    elif fault in ("partial", "database-only"):
+        keep = "RUN.lock" if fault == "partial" else "market.db"
+        for p in state.iterdir():
+            if p.name != keep:
+                p.unlink()
+    elif fault == "junction":
+        other = state.rename(trial.root.parent/"elsewhere")
+        try:
+            state.symlink_to(other, target_is_directory=True)
+        except OSError:
+            pytest.skip("Cannot create a local directory link on this platform")
+    assert paper.main() == 2 and trial.child is None and not trial.setup
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_child_takes_exclusive_lock_and_requires_initialisation(trial, monkeypatch, existing):
+    root = trial.state
+    if existing:
+        _prior(root)
+    else:
+        (root/"RUN.lock").touch()
+    assert paper.main() == (0 if existing else 2)
+    _child(trial, monkeypatch)
+    assert paper.preflight(PIN) == root
+    paper._lock.assert_called_once()
+    assert (root/"RUN.lock").read_bytes() == paper._pin(PIN)
+    if not existing:
+        with pytest.raises(ValueError):
+            paper.guard_state(root)
+        _prior(root)
+    for sidecar in (*paper.SIDECARS, "ANCHOR.next", "market.next"):
+        (root/sidecar).touch()
+    paper.guard_state(root)
+    with pytest.raises(ValueError):
+        paper.preflight(PIN)
+    assert (root/"ledger.db").read_bytes() == b"existing"
+
+
+@pytest.mark.parametrize("fault", [
+    "pid", "gate", "revision", "unsafe-env", "expired", "argv", "already-locked",
+    "fsync", "stop", "orphan", "race",
+])
+def test_invalid_handoff(trial, fault, monkeypatch):
+    assert paper.main() == 2
+    _child(trial, monkeypatch)
+    if fault == "pid":
+        monkeypatch.setattr(paper.os, "getppid", lambda: -1)
+    elif fault == "gate":
+        del paper.os.environ[paper.GATE]
+    elif fault == "revision":
+        paper.os.environ[paper.GATE] = paper.os.environ[paper.GATE].replace(PIN, "f"*40)
+    elif fault == "unsafe-env":
+        paper.os.environ["AUTOTRADER_DATABASE_URL"] = "PRIVATE"
+    elif fault == "expired":
+        monkeypatch.setattr(paper._bootstrap(), "_elapsed", lambda stamp: 60)
+    elif fault == "argv":
+        paper.sys.argv[-1] = "--live"
+    elif fault == "already-locked":
+        paper._lock.side_effect = OSError
+    elif fault == "fsync":
+        monkeypatch.setattr(paper.os, "fsync", Mock(side_effect=OSError))
+    elif fault == "stop":
+        (trial.state/"STOP").touch()
+    elif fault == "orphan":
+        trial.live = False
+    elif fault == "race":
+        _prior(trial.state)
+    with pytest.raises((ValueError, OSError)):
+        paper.preflight(PIN)
+    assert paper._lease is None
+
+
+@pytest.mark.parametrize("fault", [
+    "stop", "space", "orphan", "terminal", "proxy", "anchor", "pin", "redirect", "new-file",
+])
+def test_tick_guard(trial, fault, monkeypatch):
+    _prior(trial.state)
+    assert paper.main() == 0
+    _child(trial, monkeypatch)
+    root = paper.preflight(PIN)
+    paper.guard_state(root)
+    if fault == "stop":
+        (root/"STOP").touch()
+    elif fault == "space":
+        trial.free = paper.FREE-1
+    elif fault == "orphan":
+        trial.live = False
+    elif fault == "terminal":
+        trial.terminal = False
+    elif fault == "proxy":
+        monkeypatch.setattr(paper, "getproxies", lambda: {"http": "PRIVATE"})
+    elif fault == "anchor":
+        (root/"ANCHOR").unlink()
+    elif fault == "pin":
+        (root/"RUN.lock").write_bytes(b"changed")
+    elif fault == "redirect":
+        root = trial.root
+    elif fault == "new-file":
+        (root/"unrelated").touch()
+    with pytest.raises(ValueError):
+        paper.guard_state(root)
+
+
+def test_ctrl_c_permits_bounded_shutdown(trial):
+    proc = Mock()
+    proc.wait.side_effect = [KeyboardInterrupt(), subprocess.TimeoutExpired([], .25), 0]
+    proc.poll.return_value = 0
+    assert paper._watch(proc, trial.state, paper._bootstrap(), PIN) == 0
+    proc.kill.assert_not_called()
+
+
+@pytest.mark.parametrize("reason", ["emergency", "timeout"])
+def test_watchdog_fails_closed(trial, reason):
+    proc = Mock()
+    proc.poll.return_value = None
+    proc.wait.side_effect = [KeyboardInterrupt(), 2] if reason == "timeout" else [2]
+    helper = SimpleNamespace(_stamp=lambda: (0, 0), _elapsed=lambda stamp: 20)
+    if reason == "emergency":
+        (trial.state/"STOP").touch()
+    with pytest.raises(ValueError):
+        paper._watch(proc, trial.state, helper, PIN)
+    proc.kill.assert_called_once_with()
+    assert proc.wait.call_args.kwargs["timeout"] == 5
+
+
+def test_active_session_blocks_setup_and_prevents_lock_writes(trial):
+    _prior(trial.state)
+    before = {p: p.read_bytes() for p in trial.state.iterdir()}
+    paper._lock.side_effect = OSError
+    assert paper.main() == 2 and not trial.setup and trial.child is None
+    assert {p: p.read_bytes() for p in trial.state.iterdir()} == before
+
+
+def test_emergency_has_short_grace_and_permanent_latch(trial):
+    _prior(trial.state)
+    stop = trial.state/"STOP"
+    stop.touch()
+    proc = Mock()
+    proc.wait.side_effect = [subprocess.TimeoutExpired([], .25), 0]
+    proc.poll.return_value = 0
+    assert paper._watch(proc, trial.state, paper._bootstrap(), PIN) == 2
+    proc.kill.assert_not_called()
+    assert stop.exists()
+    assert (trial.state/"RUN.lock").read_bytes() == paper._pin(PIN)+b"EMERGENCY\n"
+    stop.unlink()  # A missing user-created flag cannot restart a stopped ledger.
+    assert paper.main() == 2 and not trial.setup and trial.child is None
+
+
+def test_emergency_wait_bound_applies_if_stop_file_disappears(trial):
+    _prior(trial.state)
+    stop = trial.state/"STOP"
+    stop.touch()
+    proc = Mock()
+    proc.poll.return_value = None
+    guard = SimpleNamespace(_stamp=lambda: (1, 1), _elapsed=Mock(side_effect=[0, 4]))
+
+    def wait(timeout):
+        if timeout < 1:
+            stop.unlink()
+            raise subprocess.TimeoutExpired([], timeout)
+        return 2
+
+    proc.wait.side_effect = wait
+    with pytest.raises(ValueError):
+        paper._watch(proc, trial.state, guard, PIN)
+    proc.kill.assert_called_once_with()
+    assert paper.main() == 2 and not trial.setup
+
+
+def test_preexisting_emergency_blocks_a_later_invocation(trial):
+    _prior(trial.state)
+    stop = trial.state/"STOP"
+    stop.touch()
+    assert paper.main() == 2 and not trial.setup
+    stop.unlink()
+    assert paper.main() == 2 and not trial.setup
+    assert (trial.state/"RUN.lock").read_bytes() == paper._pin(PIN)+b"EMERGENCY\n"
+
+
+@pytest.mark.parametrize("fault", ["valid", "changed", "cache", "proxy", "admin"])
+def test_bootstrap_pins_helper_before_loading(tmp_path, monkeypatch, fault):
+    script = tmp_path/"windows_forward.py"
+    script.touch()
+    helper = tmp_path/"windows_observer.py"
+    helper.write_bytes(guard.SCRIPT.read_bytes())
+    monkeypatch.setattr(paper, "SCRIPT", script)
+    monkeypatch.setattr(paper, "sys", SimpleNamespace(platform="win32", pycache_prefix=None))
+    shell = SimpleNamespace(IsUserAnAdmin=lambda: int(fault == "admin"))
+    monkeypatch.setattr(paper, "ctypes", SimpleNamespace(windll=SimpleNamespace(shell32=shell)))
+    proxy = {"https": "PRIVATE"} if fault == "proxy" else {}
+    monkeypatch.setattr(paper, "getproxies", lambda: proxy)
+    if fault == "changed":
+        helper.write_text("raise AssertionError('never execute changed code')", encoding="ascii")
+    if fault == "cache":
+        (tmp_path/"__pycache__").mkdir()
+    if fault == "valid":
+        assert paper._bootstrap().SCRIPT == helper
+    else:
+        with pytest.raises(ValueError):
+            paper._bootstrap()
+
+
+def test_isolated_imports_and_child_argument_handoff():
+    # Use this installation for the locked package imports. The audit hook in CHECK
+    # prevents real socket, subprocess and database access throughout the handoff.
+    bootstrap = f"import sys; sys.path.append({sysconfig.get_path('purelib')!r})\n"
+    bootstrap += "import urllib.request\nurllib.request.getproxies = lambda: {}\n"
+    probe = """
+import socket
+from scripts import windows_forward
+del sys.modules['scripts.forward_paper']
+class Listener:
+    def __init__(self, *args): pass
+    def __enter__(self): return self
+    def __exit__(self, *args): return False
+    def setsockopt(self, *args): pass
+    def bind(self, addr):
+        assert addr == ('127.0.0.1', 8765)
+        print('local listener only')
+def stop(pin):
+    assert pin == 'c'*40
+    assert sys.argv[1:] == ['--revision', pin, '--paper']
+    assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+    print('child isolated')
+    raise ValueError('no actual sessions')
+socket.socket = Listener
+socket.SO_EXCLUSIVEADDRUSE = 1
+windows_forward.preflight = stop
+sys.platform = 'win32'
+"""
+    result = subprocess.run(
+        [sys.executable, *paper.FLAGS, "-c", bootstrap+paper.CHECK+probe+paper.CHILD,
+         "--revision", PIN, "--paper"],
+        cwd=paper.SCRIPT.parents[1], env=guard._environment(), stdin=subprocess.DEVNULL,
+        capture_output=True, timeout=30,
+    )
+    assert result.returncode == 2, result.stderr
+    assert result.stdout.decode().splitlines()[:2] == ["local listener only", "child isolated"]

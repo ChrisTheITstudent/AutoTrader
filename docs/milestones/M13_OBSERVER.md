@@ -1,5 +1,8 @@
 # M13 - Market watch on Windows
 
+This observation is complete. Only the [separate forward session](M13_FORWARD.md)
+can collect further public prices. Never clear the original marker.
+
 [What to check](M13_OWNER.md) | [Safety limits](../../SECURITY.md) |
 [Tracker and chart requirements](M13_MONITORING.md)
 

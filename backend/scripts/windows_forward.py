@@ -1,0 +1,326 @@
+"""Explicit Windows paper session. No task scheduler, order endpoint or credential loading."""
+
+import ctypes
+import hashlib
+import importlib.util
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+from types import ModuleType
+from typing import BinaryIO
+from urllib.request import getproxies
+
+SCRIPT = Path(__file__).absolute()
+GUARD_SHA256 = "e01f6482b021ff5bda3a957a29f98af38fe4a62e9cfacee445200e10ec8731db"
+GATE = "AUTOTRADER_M13_FORWARD_PAPER"
+STATE = "AutoTrader-M13-Forward-v1"
+FREE = 512 * 1024 * 1024
+FILES = {"RUN.lock", "ANCHOR", "ANCHOR.next", "market.sha256", "market.next",
+         "ledger.db", "market.db", "depth.db"}
+SIDECARS = {name+suffix for name in ("ledger.db", "market.db", "depth.db")
+            for suffix in ("-journal", "-wal", "-shm")}
+FLAGS = ("-I", "-B", "-S")
+BOOT = """
+import sys, runpy
+from pathlib import Path
+base = Path.cwd()
+sys.path.extend([str(base), str(base / '.venv/Lib/site-packages')])
+"""
+CHECK = BOOT + """
+def offline(event, args):
+    if event.startswith(('socket.', 'subprocess.', 'sqlite3.connect', 'os.startfile')):
+        raise PermissionError('offline preflight')
+sys.addaudithook(offline)
+from urllib.request import getproxies
+if getproxies():
+    raise SystemExit(2)
+import asyncio, ssl, pydantic_core, httpx, websockets, scripts.forward_paper
+"""
+CHILD = BOOT + "runpy.run_module('scripts.forward_paper', run_name='__main__', alter_sys=True)"
+
+
+def _require(ok: bool) -> None:
+    if not ok:
+        raise ValueError("forward paper precondition failed")
+
+
+def _plain(path: Path, *, directory: bool = False) -> os.stat_result:
+    info = path.lstat()
+    _require(not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    _require(stat.S_ISDIR(info.st_mode) if directory else (
+        stat.S_ISREG(info.st_mode) and info.st_nlink == 1))
+    return info
+
+
+def _bootstrap() -> ModuleType:
+    """Verify the standalone bootstrap before using its Git and environment checks."""
+    if sys.platform != "win32" or sys.pycache_prefix is not None:
+        raise ValueError("isolated Windows required")
+    _require(ctypes.windll.shell32.IsUserAnAdmin() == 0 and not getproxies())
+    for directory in reversed(SCRIPT.parents):
+        _plain(directory, directory=True)
+    _plain(SCRIPT)
+    path = SCRIPT.with_name("windows_observer.py")
+    _require(_plain(path).st_size < 32768 and not os.path.lexists(path.parent/"__pycache__"))
+    _require(hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == GUARD_SHA256)
+    spec = importlib.util.spec_from_file_location("_verified_guard", path)
+    if not spec or not spec.loader:
+        raise ValueError("missing guard")
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    return guard
+
+
+def _checkout(revision: str) -> tuple[ModuleType, Path]:
+    _require(re.fullmatch("[0-9a-f]{40}", revision) is not None)
+    guard = _bootstrap()
+    root = SCRIPT.parents[2]
+    _require(root.parent == guard._profile()
+             and re.fullmatch("Forward-[0-9a-f]{32}", root.name) is not None
+             and SCRIPT == root/"backend/scripts/windows_forward.py")
+    _plain(root/".git", directory=True)
+    return guard, root
+
+
+def _safe(root: Path) -> None:
+    _plain(root, directory=True)
+    _require(not os.path.lexists(root/"STOP") and shutil.disk_usage(root).free >= FREE)
+
+
+def _files(root: Path) -> set[str]:
+    _safe(root)
+    files: set[str] = set()
+    for path in root.iterdir():
+        _require(path.name in FILES or path.name in SIDECARS)
+        try:
+            _plain(path)
+        except FileNotFoundError:
+            # Concurrent SQLite writers may have finished their transaction.
+            if path.name in SIDECARS:
+                continue
+            raise
+        files.add(path.name)
+    return files
+
+
+def _pin(revision: str) -> bytes:
+    return f"forward-paper-v1 {revision}\n".encode("ascii")
+
+
+def _prior(root: Path, revision: str) -> bool:
+    """Only a previously unclaimed directory may start fresh."""
+    files = _files(root)
+    if not files:
+        return False
+    _require("RUN.lock" in files)
+    # Do not issue a buffered read across the leased byte at offset 256.
+    with (root/"RUN.lock").open("rb", buffering=0) as stream:
+        raw = stream.read(128)
+    if not raw and files == {"RUN.lock"}:
+        return False
+    _require(raw == _pin(revision) and {"ledger.db", "ANCHOR"} <= files)
+    _require(all(_plain(root/name).st_size > 0 for name in ("ledger.db", "ANCHOR")))
+    return True
+
+
+def _lock(stream: BinaryIO) -> None:
+    if sys.platform != "win32":
+        raise ValueError("Windows required")
+    import msvcrt
+
+    # Lock a byte beyond the pin. The operating system releases it at exit.
+    stream.seek(256)
+    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    stream.seek(0)
+
+
+def _supervised() -> bool:
+    if sys.platform != "win32":
+        return False
+    import _winapi
+
+    handle = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, os.getppid())
+    try:
+        return _winapi.WaitForSingleObject(handle, 0) == _winapi.WAIT_TIMEOUT
+    finally:
+        _winapi.CloseHandle(handle)
+
+
+# Hold the file descriptor for the child lifetime, including final database writes.
+_lease: tuple[Path, os.stat_result, BinaryIO, str] | None = None
+
+
+def preflight(revision: str) -> Path:
+    """Run once in the supervised child before database access or public connections."""
+    global _lease
+    _require(_lease is None)
+    guard, checkout = _checkout(revision)
+    _require(Path.cwd() == checkout/"backend")
+    _require(sys.argv[1:] == ["--revision", revision, "--paper"])
+    pid, pin, tick, wall, mode = os.environ.get(GATE, "").split()
+    _require(pid == str(os.getppid()) and pin == revision and _supervised())
+    _require(dict(os.environ) == {**guard._environment(), GATE: os.environ[GATE]})
+    guard._verify(checkout, revision, prepared=True)
+    _require(guard._elapsed((int(tick), int(wall))) < guard.STARTUP)
+    root = checkout.parent/STATE
+    files = _files(root)
+    _require(mode in ("start", "resume"))
+    file = root/"RUN.lock"
+    stream: BinaryIO = file.open("r+b" if file.name in files else "x+b")
+    try:
+        _lock(stream)
+        _require(os.path.samestat(_plain(file), os.fstat(stream.fileno())))
+        resume = _prior(root, revision)
+        _require(resume == (mode == "resume"))
+        if not resume:
+            pin_bytes = _pin(revision)
+            _require(stream.write(pin_bytes) == len(pin_bytes))
+            stream.flush()
+            os.fsync(stream.fileno())
+        _safe(root)
+        _lease = root, _plain(root, directory=True), stream, revision
+        return root
+    except BaseException:
+        _lease = None
+        stream.close()
+        raise
+
+
+def guard_state(root: Path) -> None:
+    """Fail the tick before processing a quote if the local session has become unsafe."""
+    if _lease is None:
+        raise ValueError("no forward paper session")
+    expected, original, stream, revision = _lease
+    _require(root == expected and os.path.samestat(_plain(root, directory=True), original))
+    _require(_supervised() and not getproxies())
+    _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
+    _require(_prior(root, revision))
+    _require(os.path.samestat(_plain(root/"RUN.lock"), os.fstat(stream.fileno())))
+
+
+def _seal_stop(state: Path, revision: str) -> None:
+    """When no writer holds the lease, independently block reuse of a stopped ledger."""
+    _plain(state, directory=True)
+    path = state/"RUN.lock"
+    existing = os.path.lexists(path)
+    if existing:
+        _plain(path)
+    with path.open("r+b" if existing else "x+b", buffering=0) as stream:
+        _lock(stream)
+        _require(os.path.samestat(_plain(path), os.fstat(stream.fileno())))
+        _require(stream.read(128) in (b"", _pin(revision)))
+        marker = b"EMERGENCY\n"
+        _require(stream.write(marker) == len(marker))
+        os.fsync(stream.fileno())
+
+
+def _startup_state(state: Path, revision: str) -> bool:
+    if os.path.lexists(state/"STOP"):
+        _seal_stop(state, revision)
+        raise ValueError("emergency stop")
+    return _prior(state, revision)
+
+
+def _watch(
+    child: subprocess.Popen[bytes], state: Path, guard: ModuleType, revision: str,
+) -> int:
+    stopping = emergency = None
+    try:
+        while True:
+            try:
+                _plain(state, directory=True)
+                if emergency is None and os.path.lexists(state/"STOP"):
+                    emergency = guard._stamp()
+                if emergency is not None:
+                    # Permit the child to record the stop even on the last tick.
+                    _require(guard._elapsed(emergency) < 4)
+                else:
+                    _require(shutil.disk_usage(state).free >= FREE)
+                if stopping is not None:
+                    _require(guard._elapsed(stopping) < 20)
+                result = child.wait(timeout=0.25)
+                if emergency is not None or os.path.lexists(state/"STOP"):
+                    return 2
+                return 0 if result == 0 else 2
+            except subprocess.TimeoutExpired:
+                continue
+            except KeyboardInterrupt:
+                # Windows delivers Ctrl+C to both processes in this console.
+                if stopping is not None:
+                    raise
+                stopping = guard._stamp()
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait(timeout=5)
+        if emergency is not None or os.path.lexists(state/"STOP"):
+            _seal_stop(state, revision)
+
+
+def launch(revision: str) -> int:
+    stage = "checkout"
+    try:
+        guard, checkout = _checkout(revision)
+        guard._verify(checkout, revision, prepared=False)
+        state = checkout.parent/STATE
+        stage = "storage or stop check"
+        _require(shutil.disk_usage(checkout.parent).free >= FREE)
+        state.mkdir(exist_ok=True)
+        original = _plain(state, directory=True)
+        resume = _startup_state(state, revision)
+        if os.path.lexists(state/"RUN.lock"):
+            # Avoid a second package setup during a run. The child locks again
+            # for its entire lifetime, including recovery and final writes.
+            _plain(state/"RUN.lock")
+            with (state/"RUN.lock").open("r+b") as probe:
+                _lock(probe)
+        mode = "resume" if resume else "start"
+        backend = checkout/"backend"
+        env = guard._environment()
+
+        def setup(*args: str, timeout: int) -> None:
+            subprocess.run(args, cwd=backend, env=env, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           check=True, timeout=timeout)
+
+        stage = "locked package setup"
+        print("Preparing a fresh environment for paper simulation.", flush=True)
+        (checkout/"logs").mkdir()
+        (backend/".venv").mkdir()
+        setup(sys.executable, *FLAGS, "-m", "venv", ".venv", timeout=180)
+        setup(str(backend/".venv/Scripts/python.exe"), "-I", "-B", "-m", "pip", "--isolated",
+              "install", "--no-input", "--disable-pip-version-check", "--no-cache-dir",
+              "--retries", "0", "--require-hashes", "--only-binary=:all:", "--no-deps",
+              "-r", "requirements.lock", timeout=900)
+        stage = "offline preflight"
+        guard._verify(checkout, revision, prepared=True)
+        setup(sys.executable, *FLAGS, "-c", CHECK, timeout=60)
+        guard._verify(checkout, revision, prepared=True)
+        _require(os.path.samestat(_plain(state, directory=True), original))
+        _require(_startup_state(state, revision) == resume)
+        stage = "paper session"
+        tick, wall = guard._stamp()
+        child = subprocess.Popen(
+            [sys.executable, *FLAGS, "-c", CHILD, "--revision", revision, "--paper"],
+            cwd=backend, env={**env, GATE: f"{os.getpid()} {revision} {tick} {wall} {mode}"},
+        )
+        _require(_watch(child, state, guard, revision) == 0)
+        _require(_startup_state(state, revision))
+        return 0
+    except (Exception, KeyboardInterrupt):
+        print(f"Paper simulation stopped at {stage}. Preserve all files. Never clear a stop.")
+        return 2
+
+
+def main() -> int:
+    if len(sys.argv) != 3 or sys.argv[1] != "--revision":
+        return 2
+    return launch(sys.argv[2])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

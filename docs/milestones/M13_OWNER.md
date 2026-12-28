@@ -1,5 +1,9 @@
 # M13 - Your first test with live prices
 
+For ongoing observation, simulation and research learning, use the
+[forward dashboard](../USER_GUIDE.md#follow-paper-accounts-on-live-prices).
+The original observation below is complete. Never restart it.
+
 **Chris approved one read-only observation on his Windows PC.**
 You can check whether live BTC, ETH and AUD prices reach the screen,
 how often they arrive and what happens when an update is missing.
@@ -17,9 +21,9 @@ actual fills or continue the feed.
 |---|---|
 | Owner decision | Approved for development and one local session of up to 30 minutes. Only Chris can start it. |
 | Engineering checks | Use synthetic inputs to check the charts, warnings, isolation and shutdown. See the [sprint board](SPRINT.md#sprint-9-goal) and [observation guide](M13_OBSERVER.md) for verification evidence. |
-| Windows observation | Prices visible. Final counts and the private replay remain unverified. |
+| Windows observation | Completed with partial coverage. Keep the recording private. |
 | Private comparison | Development approved. Twelve separate AUD 50 ledgers and delayed research updates work on synthetic fixtures. Check the [recording](M13_REPLAY.md) locally. |
-| Forward operation | Disabled. Only the separate offline comparison can estimate transactions and update temporary research state. No money moves and no qualifying day or trade accrues. |
+| Forward operation | Chris approved the separate [Windows research session](M13_FORWARD.md). Windows verification is pending. No real money or qualification credit. |
 
 ## What to look for during the session
 
@@ -64,18 +68,18 @@ reconstruct missing records or establish what a trade would have cost.
 
 ## What remains before I can watch it learn and simulate trades?
 
-A future forward simulation would use incoming market observations.
-The funds, orders and fills would stay simulated. Performance would
+The forward simulator uses incoming market observations.
+The funds, orders and fills stay simulated. Performance will
 depend on the available prices, liquidity, fees and execution delays.
 A price chart alone cannot establish profitability.
 
 | Remaining work | Evidence needed before use |
 |---|---|
-| Establish reliable market evidence | Verify that original market events, local receipt times and decisions agree. Keep the M4 failure separate. Any collection beyond this single session requires approval. |
+| Establish reliable market evidence | Verify that original market events, local receipt times and decisions agree. Keep the M4 failure separate. Only the separate forward process may continue observation. |
 | Connect the account histories | Check each account and version against the same observations. Verify pending and partial orders, charges, stops and recovery over continuous periods. A gap must stay visible on [every affected chart](M13_MONITORING.md#chart-behaviour). |
 | Verify learning and performance separately | Agree how coverage, outages and trade identity count. Link each forecast to its model version and later verified outcome. Record learning progress and errors separately from gains, losses and costs. |
 | Demonstrate sustained operation | Check the Windows host through browser closure, interruption, restart and loss of data. Show that no order repeats, no stop clears and no gap earns credit. The replay alone cannot establish unattended reliability. |
-| Obtain separate operating decisions | Chris must separately approve ongoing data collection, learning and operational paper trading before each can start. No current approval activates a rule or authorises these services. |
+| Confirm the operating boundary | The owner approved all three research functions. Verify a safe start, pause and resume on Windows. Keep qualification and real orders disabled. |
 
 ## Account checks before operational simulation
 
@@ -100,7 +104,7 @@ operational simulation. Every synthetic rehearsal earns zero credit.
 
 The 30-minute price observation earns **zero learning days, zero
 paper days and zero trades**. Neither period has started. There is
-no verified start date for a forward trial.
+no verified start date for a qualifying trial. The forward research run also earns zero credit.
 
 1. After approval and setup, observe at least **30 accepted learning
    days**. Check coverage and missing outcomes. Time with a browser

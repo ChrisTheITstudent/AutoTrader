@@ -1,20 +1,22 @@
 # AutoTrader AI
 
-AutoTrader AI is a private research project for personal use. It uses
-invented market data to test trading rules, compare models and check
-account recovery. Each simulated account starts with **AUD 50**.
+AutoTrader AI is a private research project. Each independent
+simulated account starts with **AUD 50**. No real money is involved.
 
-**Milestone 13 (M13) is open.** The trial with real-time prices and
-simulated money has not started. No account has earned learning days,
-paper trading days or qualifying trades. The dashboard cannot place
-orders, train a model or access a broker account.
+**Milestone 13 (M13) is open.** Chris approved a separate
+[Windows paper simulator](docs/milestones/M13_FORWARD.md) for ongoing
+public prices, simulated purchases and sales, and automatic research
+updates. The owner starts it locally. Native Windows verification is
+pending. The read-only dashboard tracks cash, holdings and net worth
+together while you compare strategies. No qualification credit, broker
+connection, real orders or automatic promotion.
 
 **First owner test with live prices.** Chris approved [one 30-minute
 Windows session](docs/milestones/M13_OBSERVER.md). Market watch shows
 BTC, ETH and USDT/AUD with interactive charts, sources, age and gaps.
 Chris saw prices on his PC. That single permission is used. The
 [private account replay](docs/milestones/M13_REPLAY.md) can compare
-twelve independent AUD 50 accounts after the recording closes. It
+twelve independent AUD 50 accounts from the closed recording. It
 estimates trades and costs. It cannot confirm fills. The separate
 practice examples below use invented data.
 
@@ -22,7 +24,8 @@ practice examples below use invented data.
 
 | What you want to do | Where to go |
 |---|---|
-| Open the dashboard for the first time | Follow the [Windows practice guide](docs/USER_GUIDE.md). It includes screenshots and shutdown instructions. |
+| Watch paper accounts learn on incoming prices | Use [Paper accounts](docs/USER_GUIDE.md#follow-paper-accounts-on-live-prices). Check the [pause and stop instructions](docs/USER_GUIDE.md#pause-and-resume-the-simulation) before you start. |
+| Open the practice dashboard for the first time | Follow the [Windows practice guide](docs/USER_GUIDE.md). It includes screenshots and shutdown instructions. |
 | Watch the six accounts change | Open [Accounts > Tracker](docs/USER_GUIDE.md#follow-the-synthetic-tracker). Choose **Preview** to compare balances, trades and charts without a backend. |
 | Keep a replay running when you close the browser | Use the [local publisher](docs/milestones/M13.md) with **Follow local**. It stops at the end of the example. |
 | Compare the two midnight results | Follow the [Windows exercise](docs/USER_GUIDE.md#compare-the-two-midnight-results). Check which results have enough evidence. |
@@ -58,7 +61,7 @@ a result can be unavailable.
 A future trial requires at least 30 accepted learning days. The candidate
 must then remain fixed for at least 60 further paper trading days and
 500 legitimate simulated trades. All other [qualification requirements](docs/requirements/M0.md#simulation-accounts-and-qualification)
-still apply. No trial or model promotion is authorised.
+still apply. The forward research run cannot qualify or promote a model.
 
 ## Safety limits
 

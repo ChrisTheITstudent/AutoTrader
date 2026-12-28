@@ -2,10 +2,196 @@
 
 **M13 · 28 December 2026**
 
+## Follow paper accounts on live prices
+
+Choose **Paper accounts** to see what each strategy would buy or sell
+as public prices arrive. The prices come from the market. The money,
+orders and fills are simulated. Each strategy starts with its own
+**AUD 50**. No money moves between accounts.
+
+Only the [forward simulator for Windows](milestones/M13_FORWARD.md)
+has approval for ongoing public observation, paper trading and automatic
+research updates. You start it on your PC. It cannot send an order to
+an exchange. It cannot qualify a strategy for real trading.
+
+| If you want to… | Use… |
+|---|---|
+| See accounts change as prices arrive | [Open Paper accounts](#open-paper-accounts) |
+| Inspect the original 30-minute recording | [Account replay](#compare-the-recorded-session) |
+| Practise with invented data | [The offline dashboard](#your-first-practice-session-on-windows) |
+| Stop collection and save your place | [Pause and resume](#pause-and-resume-the-simulation) |
+| Block this run permanently | [Emergency stop](#stop-the-simulation-permanently) |
+
+### Open Paper accounts
+
+**Warning.** Closing the browser leaves observation, simulation and
+research running. There is no 30-minute time limit. Keep the PowerShell
+window and the saved records private. Never enter an exchange password,
+account details or an API key. If the address or screen differs from
+the steps below, stop before entering the code.
+
+1. Follow the [Windows start procedure](milestones/M13_FORWARD.md).
+2. Wait for **Forward paper only** in PowerShell.
+3. Type `http://127.0.0.1:8765/` in the browser address bar.
+4. Check for **Paper accounts** and **Simulated funds**.
+5. Enter the latest 43-character code from PowerShell in **Session code**.
+6. Select **Open dashboard**.
+7. If you copied the code, clear the clipboard and its history.
+
+Do not save the code in your browser, a file or a message. Select
+**Lock** before leaving the screen. The code changes hourly.
+To reconnect, use the latest code in the same PowerShell window.
+
+The dashboard waits for the first observation. The simulator checks
+prices every two seconds. Check **Last update** and **Sample age**.
+Times use Brisbane time (AEST). **Observations** compares saved samples
+with scheduled checks. **Eligible for comparison** shows how many
+samples had enough evidence for the strategies to compare prices.
+
+The three screenshots below use invented prices. They show how to read
+the dashboard. They provide no evidence of a strategy's likely return.
+
+![Paper accounts with the three balance lines above twelve strategies and a profit chart.](images/forward-overview.webp)
+
+### Read the three balance lines
+
+Select **Hold BTC** under **Independent accounts**. The top chart stays
+visible as you scroll through the other panels. It follows the selected
+account and cost profile.
+
+| Line | What it tells you |
+|---|---|
+| **Available AUD** (dashed) | How much cash is free after reserving money for pending purchases. |
+| **Asset value** (dotted) | How much the holding could return in AUD after estimated sale and conversion costs. |
+| **Net worth** (solid) | Available cash plus reserved cash plus asset value. |
+
+For example, AUD 40 available, AUD 2 reserved and AUD 8.05 in assets
+give a net worth of AUD 50.05. The estimated gain is five cents.
+A reservation can lower available cash before any purchase fills.
+When an account holds only unreserved cash, two lines overlap.
+
+1. Choose **Cash** under **Compare with**. Cash keeps its AUD 50.
+2. Select **Net P&L** to compare gains and losses after costs.
+3. Switch to **Drawdown** to see the fall from each account's earlier peak.
+4. Click either chart to inspect a time. You can also focus the slider
+   and use the arrow keys. The charts show up to 120 recent intervals.
+5. Look for **Inspect** in the tracker. The charts, balances and
+   selected account's activity now show that time. The account list,
+   **Comparison**, **Markets** and **Learning** still show the latest update.
+6. Select **Follow latest** or **Latest** to follow new observations again.
+
+### Check what each strategy did
+
+- **Decisions** shows recent requests, waits, refusals and risk blocks.
+  A fill records a simulated purchase or sale. A request can expire
+  before it fills. In the account list, an amber dot marks a gap or
+  pending request. A red square marks a risk block.
+- **Trades** shows up to 40 recent simulated fills through the selected
+  time. Compare the quantity, price, fees and change in cash. A sale
+  realises a gain or loss. An unsold holding can still change in value.
+  Fees are already included. Do not subtract them again.
+- **Comparison** shows the latest results under both cost profiles.
+  Scroll sideways for closed trades, losses and worst drawdown.
+  Select **Stress** under **Cost profile** to inspect the higher fees
+  and longer delay. A strategy may skip a trade under Stress. Each
+  profile keeps independent accounts. Never add their balances together.
+
+Compare gains with **Cash**, **Hold BTC** and **Hold ETH** over the
+same period. The hold accounts aim to keep one small purchase each.
+The active strategies target a sale at the fifth interval. The actual
+fill depends on later prices, available quantity and the risk checks.
+The experimental trailing exits in **Profit lab** do not control these
+accounts.
+
+**Market gap** means a check lacked usable evidence or the run was
+interrupted. Inspect **Decisions** for the reason. Missing observations
+break the chart lines. A dash means unavailable. The app may know how
+much cash remains while it cannot value the holding. The minute, hour,
+day and week results need a complete period for that account.
+
+If the latest update is six seconds old, the page hides the figures.
+The page also hides them if verification fails.
+Check PowerShell before reconnecting. Do not start a second process.
+If the simulator reports a failure, keep the original files for review.
+
+### Check what the models learned
+
+Open **Learning**. Each model estimates the net return on a purchase
+and sale ten seconds apart. The simulator scores an earlier forecast
+when its outcome becomes available. It then updates the research model.
+An interruption can discard a forecast. Waiting for more history is normal.
+
+![Learning shows four research models with scores, errors, updates and forecasts for BTC and ETH.](images/forward-models.webp)
+
+Compare **Scored**, **Discarded** and **Pending** before comparing
+accuracy. **Mean absolute error** is the average size of a forecast
+error. **Adaptive** uses earlier errors to choose a forecast. A model
+can correctly predict a loss every time. Check **Profitable targets**
+and the account's net profit separately. Overlapping forecasts can
+use the same prices. Only a simulated fill changes the holding.
+
+**Qualification** stays at zero. This research cannot count towards
+the [30 accepted learning days, 60 subsequent paper days and 500
+legitimate simulated trades](#how-i-would-use-this-in-m13).
+No model can promote itself to real trading.
+
+### Compare public markets
+
+Open **Markets**. The accounts can simulate buying Bitcoin (BTC) and
+Ether (ETH). Prices use Tether (USDT). USDT/AUD supplies the conversion
+to Australian dollars. The simulator only observes SOL, XRP, BNB and ADA.
+
+![Markets shows six pairs, quote age, minimum AUD, estimated round-trip costs and the conversion quote.](images/forward-markets.webp)
+
+**Cost rank** compares an immediate purchase and sale under Baseline,
+even when you view a Stress account. Rank 1 means the lowest estimated
+cost among eligible pairs. It says nothing about the next price move.
+One basis point (bp) is 0.01%. Check the state and age of the quote
+before comparing costs. A missing rank can mean that the quote is old
+or the smallest eligible purchase exceeds the spending limit.
+
+### Pause and resume the simulation
+
+**Warning.** A pause leaves open holdings in the account. Prices can
+change while the simulator is off. It cannot recover missed observations.
+
+1. In the simulator's PowerShell window, press **Ctrl+C** once.
+2. Wait for **Paused. Account history and database digests saved. No qualification credit.**
+3. Wait for the PowerShell prompt before closing the window.
+4. To resume, repeat the [Windows procedure](milestones/M13_FORWARD.md)
+   with the same reviewed version and Windows user account.
+5. Check the run identifier, start time and account history.
+
+The simulator checks the saved history before reconnecting. It marks
+the interruption. If the pause fails or a check disagrees, stop.
+Preserve the entire `%LOCALAPPDATA%\AutoTrader-M13-Forward-v1` folder.
+Do not edit a database, clear a stop or reset the balances.
+
+### Stop the simulation permanently
+
+**Warning.** The emergency stop blocks reuse of this run.
+For a normal break, [pause instead](#pause-and-resume-the-simulation).
+If the command fails, do not assume the stop took effect.
+
+1. Open a second PowerShell window with the same Windows user account.
+2. Create the file named `STOP` in the simulator's existing data folder.
+
+~~~powershell
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Forward-v1\STOP') -ErrorAction Stop
+~~~
+
+3. Check that the simulator stops in the first PowerShell window.
+4. If it continues to run, press **Ctrl+C** in that window.
+5. Keep the entire folder for review. Never remove or rename `STOP`.
+   Do not restart the simulator.
+
+The file has no extension. A file named `STOP.txt` cannot stop the
+simulation.
+
 ## Compare the recorded session
 
-Chris saw live prices in the approved Windows session. Do not start a
-second session. When PowerShell finishes, follow the [private replay
+The original 30-minute Windows observation is complete. Keep that
+recording separate from Paper accounts. Follow the [private replay
 procedure](milestones/M13_REPLAY.md#run-the-private-comparison-on-windows).
 The new **Account replay** opens on your computer. It reads a closed
 recording. Pressing **Play** repeats the history. It cannot collect prices.
@@ -42,8 +228,8 @@ learning days, paper days or qualifying trades.
 
 ## Your first test with live prices
 
-**The single permission is used.** The instructions below describe
-the original session. Do not run its start command again.
+**The permission for the original observer is used.** The instructions
+below describe that session. Do not run its start command again.
 
 [Market watch](milestones/M13_OBSERVER.md) is the original display. It shows Bitcoin and Ether prices in USDT and the value of
 one USDT in Australian dollars. You can inspect all three charts at
@@ -62,7 +248,7 @@ Closing or locking the page does not stop it.
 
 A live price cannot tell you whether a simulated sale would fill.
 Market watch has no accounts, profit calculation, learning or orders.
-See [what remains before the forward simulation](milestones/M13_OWNER.md).
+For ongoing public observation, use [Paper accounts](#follow-paper-accounts-on-live-prices).
 
 ## Your first practice session on Windows
 
@@ -73,7 +259,7 @@ replay test is required.
 Watch six accounts use the same invented market history. Each account
 starts with **AUD 50** in simulated funds. AUD means Australian dollars.
 The dashboard cannot accept deposits, make withdrawals or place orders.
-No learning period or paper trial has started.
+This exercise cannot start a learning period or a paper trial.
 
 If the dashboard is open, [check the screen](#check-the-screen) first.
 You can also use the screenshots without running any commands. They show
@@ -106,7 +292,7 @@ and their limits.
 ## Open a separate practice copy
 
 Use a fresh copy of the reviewed **main** branch. Keep previous test
-folders and results intact. **Leave market data collection off.**
+folders and results intact. **Leave market data collection off in the practice copy.**
 
 | What you want to try | Setup steps |
 |---|---|
@@ -689,9 +875,11 @@ alone cannot confirm a profit or loss. Never enter zero for missing data.
 the bottom of **Accounts**. The example uses invented records.
 Leaving it open earns no days, trades or performance evidence.
 
-A future paper trial would test a fixed strategy in real-time market
-conditions. The funds, orders and fills would all be simulated.
-Observation and learning need separate approval before they can start.
+The [forward simulator](#follow-paper-accounts-on-live-prices) can
+observe public markets, simulate trades and update research models.
+A future qualification trial would test a fixed strategy in real time.
+It needs separate approval and evidence. The funds, orders and fills
+would all be simulated.
 
 1. **Check learning first.** Define the coverage and outage rules
    before the run. After approval, check the account, version and data
@@ -747,9 +935,10 @@ A ranking cannot authorise a change.
 
 ### What will update in M13
 
-Today, use **Accounts > Tracker** to practise with synthetic records.
+Use **Accounts > Tracker** to practise with synthetic records.
 **Follow local** keeps the replay running when you close the browser.
-The replay ends after 132 observations. No forward service is running.
+The replay ends after 132 observations. It cannot start the separate
+[forward simulator](#follow-paper-accounts-on-live-prices).
 
 The [M13 monitoring plan](milestones/M13_MONITORING.md) describes the
 future overview, automatic updates, recovery and chart controls.
@@ -1064,8 +1253,8 @@ If the competition cannot be verified, reopen a trusted matching
 copy and keep the original records. The other tools remain
 available. No alert changes the primary, starts learning or
 places an order. The [M13 monitoring plan](milestones/M13_MONITORING.md#follow-a-primary-and-its-challengers)
-preserves separate records and live charts for a future authorised
-paper trial. This example earns zero learning days, paper days or trades.
+preserves separate records and live charts for a future qualification
+trial. This example earns zero learning days, paper days or trades.
 
 ## Try a weekly calculation
 
@@ -1179,7 +1368,8 @@ out of screenshots and messages.
 | [M11 reliability and security](milestones/M11.md) | Temporary local access, audit checks, restored emergency stops and recovery from failed checks were tested with synthetic data. |
 | [M12 multi-market comparison](milestones/M12.md) | Seven invented instruments across six markets. Cost and limit examples only. No balance, order or progress changes. |
 | [M12.1 exit comparison](milestones/M12_1.md) | Eight rules compared on invented price paths under two cost assumptions. One missed sale per selling rule in each set. No rule activated. |
-| [M13 rehearsal](milestones/M13.md) | Follow a local journal, compare six accounts and rehearse interrupted coverage. The forward trial remains unstarted. |
+| [M13 rehearsal](milestones/M13.md) | Follow a local journal, compare six accounts and rehearse interrupted coverage. This exercise uses invented records. |
+| [M13 forward simulation](milestones/M13_FORWARD.md) | Compare twelve independent strategies in each cost profile. The dashboard tests use invented prices. The Windows simulator requires an owner start. No qualification credit. |
 | [M12.3 competition](milestones/M12_3.md) | Adaptive lost under both cost profiles. Consensus skipped all stress entries. No model qualified. |
 | [M12.2 machine learning](milestones/M12_2.md) | The simple forecast had the smallest average error across both cost profiles. The only positive mean depended on an unsold position. No model qualified. |
 
@@ -1191,7 +1381,7 @@ credit.
 
 ## Read a separate Windows check
 
-This section explains older reports only. Do not start a new collection.
+This section explains older reports only. Do not repeat the earlier collection.
 The earlier Windows check tested your computer and the price feeds
 over 30 minutes. It also ran a practice exercise with AUD 50 in
 simulated money. A five-minute update meant the program was still
@@ -1223,6 +1413,10 @@ computer details and account information private. A successful check
 does not predict a profit or give permission to trade real money.
 
 ## Stop safely
+
+For **Paper accounts**, follow [Pause and resume](#pause-and-resume-the-simulation)
+or [Emergency stop](#stop-the-simulation-permanently). The remaining steps
+apply to the offline practice copy only.
 
 Select **Lock** if diagnostics are open. Close the practice tab. In each PowerShell window you opened
 for this guide, hold **Ctrl** and press **C**. If asked to terminate the
