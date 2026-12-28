@@ -1,5 +1,46 @@
 # AutoTrader sprint board
 
+**M13 sprint 9 | 28 December 2026, Brisbane | Observe public prices on Windows**
+
+## Sprint 9 goal
+
+Chris approved development and preparation of [one read-only observation](M13_OBSERVER.md).
+Only Chris may start the session on his Windows PC. Stop at his
+request or after 30 minutes, whichever comes first. Engineering uses
+synthetic inputs only. Chris does not need to test a replay.
+
+| Work | Owner | State | Acceptance |
+|---|---|---|---|
+| M13-37. Isolate the session | Engineering | Tested offline | Keep the practice guard. Limit the local reader to public BTC/USDT, ETH/USDT and USDT/AUD observations. Show that direct access, refresh and shutdown cannot start another session. |
+| M13-38. Check prices and timing | Engineering | Tested offline | Preserve M2 provider qualification. Check source, unit, event and receipt times. Withhold future, stale, conflicting and missing readings. Verify coverage and gaps with synthetic faults. |
+| M13-39. Check the charts | Engineering | Tested offline | Distinguish a last known value from a current one. Show health, coverage and warnings if a provider or the local display stops updating. Check that recovery leaves earlier gaps open. |
+| M13-40. Owner test | Chris | Approved, no result yet | Use the [Windows instructions](M13_OBSERVER.md) to start one session after verification. Keep the records private. No automatic restart or second observation. |
+
+The [owner checklist](M13_OWNER.md) separates permission, engineering
+tests and the actual Windows result. Measure coverage against the
+expected observations, including missed intervals. Record the last
+valid time before a gap and the first valid time after it. A repeated
+price alone cannot establish an uninterrupted feed.
+
+The [M4 historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
+remains failed. Keep the original evidence. No exchange credentials,
+orders, account updates, rule activation, learning, operational paper
+trading, broker access, live trading or real funds. Keep AUD 50 per
+independent simulated account and all safety thresholds. All credits
+stay zero. M13 remains open.
+
+## Verified in PR #117
+
+The [review](https://github.com/ChrisTheITstudent/AutoTrader/pull/117#pullrequestreview-6524965150)
+covered [8690dac](https://github.com/ChrisTheITstudent/AutoTrader/commit/8690dac2829911bc863529bbf9a1c03896b33c89).
+The [PR jobs](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52202040057)
+passed all 2,381 backend and 93 frontend tests, Compose and competition.
+The [merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/704b86e1da916cc5fc163ccc9c84f5ada34b3659)
+preserved the reviewed tree. See [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52203173364)
+and [PR #117](https://github.com/ChrisTheITstudent/AutoTrader/pull/117)
+for the integration result. The verified interval leaves the
+original unmeasured window intact.
+
 **M13 sprint 8 | 28 December 2026, Brisbane | Continue a reconciled account once**
 
 ## Sprint 8 goal
@@ -30,10 +71,10 @@ learning, operational paper trading, broker access, live trading or
 real funds. The forward trial has not started. All credits stay zero.
 M13 remains open.
 
-Chris wants owner testing to begin with live prices. Engineering owns
-all replay checks. The [next decision for Chris](M13_OWNER.md#next-decision-for-chris)
-concerns an isolated, read-only price display. Keep access to public
-feeds disabled pending approval. For each future test, record the
+Chris wanted owner testing to begin with live prices. Engineering
+retained all replay checks. The [price display](M13_OWNER.md)
+remained a proposal until the [sprint 9 decision](#sprint-9-goal).
+For each future test, record the
 last verified observation beside the first gap for each source and
 version. Distinguish a resumed run from a new candidate.
 

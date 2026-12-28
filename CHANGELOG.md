@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 Market watch (unreleased)
+
+- Add a [separate local Windows display](docs/milestones/M13_OBSERVER.md) for one approved, owner-started observation of up to 30 minutes. Show BTC and ETH in USDT, the USDT/AUD rate and indicative conversions.
+- Add linked chart inspection, timestamps, current source, age, gaps and coverage. Keep sampled evidence local. Check the saved readings at shutdown.
+- Keep all practice restrictions, independent risk controls and account balances intact. No simulation, learning, order service, qualification credit or recurring collection starts.
+
 ## M13 account continuation (unreleased)
 
 - Carry one verified synthetic fill or cancellation into a [separate interval](docs/milestones/M13_CONTINUATION.md). Reject a second continuation within the same history. Preserve the earlier gap and all controls.

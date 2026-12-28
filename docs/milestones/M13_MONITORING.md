@@ -1,9 +1,12 @@
 # M13 tracking and chart requirements
 
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
-[M13 engineering](M13.md) is active with synthetic data only.
-**No forward trial has started.** An updating display grants no
-authority to place orders, train a model or collect data.
+[M13 engineering](M13.md) uses synthetic tests. Chris approved
+[one Windows observation](M13_OBSERVER.md) with live public prices.
+It shows synchronised price histories, source availability, gaps
+and age. **No forward trial has started.** All account performance,
+order and learning integration requirements remain open. No other
+collection is authorised.
 
 [Owner testing](M13_OWNER.md) requires actual incoming prices. Keep
 price status separate from simulation results. The [new chart](../USER_GUIDE.md#inspect-the-next-interval)

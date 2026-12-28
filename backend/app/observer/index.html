@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Market watch · AutoTrader AI</title>
+  <link rel="stylesheet" href="/observer.css">
+  <script defer src="/observer.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand"><span class="logo" aria-hidden="true"></span>AutoTrader <span>AI</span></div>
+      <span class="badge">Live prices only</span>
+      <button id="lock" hidden>Lock</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="access" class="panel">
+      <p class="caption">Private local view</p>
+      <h1>Market watch</h1>
+      <p>Follow BTC, ETH and the Australian dollar in one 30-minute session. The timer starts in the terminal.</p>
+      <label for="code">Session code</label>
+      <input id="code" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
+             placeholder="Paste the code from your terminal" aria-describedby="hint">
+      <p id="hint">Keep the code private. Never enter an account password or API key.</p>
+      <button id="connect">Open dashboard</button>
+      <p id="error" role="alert"></p>
+      <noscript>This view requires JavaScript.</noscript>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="row overview">
+        <div>
+          <p class="caption">Public market data</p>
+          <h1>Market watch</h1>
+          <p id="status" role="status"></p>
+        </div>
+        <div class="clock">
+          <div class="row"><span>Session time left</span><strong id="left">—</strong></div>
+          <progress id="elapsed" aria-label="Elapsed session time in seconds" max="1800"></progress>
+          <p class="row"><span id="start">—</span><span id="end">—</span></p>
+        </div>
+      </div>
+
+      <div class="row cursor panel">
+        <label for="history">Inspect readings <strong id="time"></strong></label>
+        <input id="history" type="range" min="0" max="0" value="0" disabled aria-describedby="help">
+        <button id="latest" disabled>Latest</button>
+      </div>
+      <div class="markets">
+        <article id="btc" class="panel" aria-label="Bitcoin"></article>
+        <article id="eth" class="panel" aria-label="Ethereum"></article>
+        <article id="aud" class="panel" aria-label="Australian dollar reference"></article>
+      </div>
+      <p id="help">Move over a chart, tap it or use the slider’s arrow keys to inspect the same two-second interval across all charts. Select Latest to follow new readings.</p>
+      <p>All times use Brisbane time (AEST). Lines break at missing readings. Coverage counts intervals with a valid reading when sampled. AUD estimates need a matching reference price.</p>
+    </section>
+
+    <footer>
+      <p>To stop the session, press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal. Closing or locking this page does not stop it.</p>
+      <p>No accounts, orders, learning or qualification credit. Keep all readings and screenshots private.</p>
+    </footer>
+  </main>
+
+  <template id="market">
+    <div class="row">
+      <h2></h2>
+      <span class="state"></span>
+    </div>
+    <p class="amount"><strong class="price"></strong> <span class="unit"></span></p>
+    <p class="estimate"></p>
+    <p class="source"></p>
+    <p class="age"></p>
+    <canvas aria-hidden="true"></canvas>
+    <div class="row labels"><span class="first"></span><span class="last"></span></div>
+    <div class="reading" hidden></div>
+    <div class="row totals"><span class="coverage"></span><span class="gaps"></span></div>
+  </template>
+</body>
+</html>

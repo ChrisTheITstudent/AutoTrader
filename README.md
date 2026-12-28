@@ -9,9 +9,12 @@ simulated money has not started. No account has earned learning days,
 paper trading days or qualifying trades. The dashboard cannot place
 orders, train a model or access a broker account.
 
-[Readiness for owner testing](docs/milestones/M13_OWNER.md) explains
-why live prices require a separate observation path. The owner will
-test with live data. The examples below are for engineering checks.
+**First owner test with live prices.** Chris approved [one 30-minute
+Windows session](docs/milestones/M13_OBSERVER.md). Market watch shows
+BTC, ETH and USDT/AUD with interactive charts, sources, age and gaps.
+Only Chris can start it. The [owner checklist](docs/milestones/M13_OWNER.md)
+explains what this can establish. The separate practice examples below
+use invented data.
 
 ## Start here
 
@@ -57,10 +60,11 @@ still apply. No trial or model promotion is authorised.
 
 ## Safety limits
 
-- Use only synthetic data.
+- Use the [separate observer](docs/milestones/M13_OBSERVER.md) only for the approved owner session.
+- Use only synthetic data for development tests, learning experiments and simulations.
 - Keep each account separate.
 - Keep all safety limits in effect.
-- Keep all market data collectors off.
+- Keep all practice collectors off. Do not start any additional session.
 - Do not start autonomous learning or an operational paper trading service.
 - Do not place orders or connect a broker account.
 - Do not enable live trading or use real funds.
@@ -68,6 +72,9 @@ still apply. No trial or model promotion is authorised.
 - Keep earlier databases and evidence intact.
 
 ## Windows quick start
+
+For live prices, follow the [Market watch guide](docs/milestones/M13_OBSERVER.md)
+instead of the offline setup below.
 
 **Warning.** An old checkout can contain private records or collector
 settings. Use a new copy of the repository. Keep all collectors off.

@@ -1,5 +1,28 @@
 # Security policy
 
+## One approved M13 observation
+
+The [Windows observation](docs/milestones/M13_OBSERVER.md) uses an
+isolated, local process. Chris may start it once. Its only public
+inputs are existing price and reference feeds for BTC/USDT, ETH/USDT
+and USDT/AUD. The 30-minute limit includes time without prices.
+A connection failure does not authorise another session.
+
+**Warning.** A copied code can permit another local user to read prices.
+
+1. Use the pinned launcher in a private, interactive terminal.
+2. Keep private files, session codes and screenshots on this PC.
+3. Enter the code only at `http://127.0.0.1:8765/`.
+4. If you need to stop, press **Ctrl+C** in the terminal.
+5. If an error occurs, keep the original marker and files.
+6. Do not restart the observer or enable a practice collector.
+
+The server reads one fixed local history. It exposes no account data.
+The code grants read access only. The code expires with the server.
+The browser discards its copy on lock, page exit or connection loss.
+The launcher requires an intact PC and profile. It cannot protect
+against replacement of the complete checkout and its trusted pins.
+
 ## Current local practice profile
 
 Use only the offline practice profile. Each independent account starts
@@ -94,8 +117,8 @@ reads only a verified synthetic file. Do not use it to activate a rule.
 The [continuation exercise](docs/milestones/M13_CONTINUATION.md#recovery-checks)
 uses one trusted directory. Keep all three journals and the claim
 together. Do not replace files or reset a claim after interruption.
-Keep the [proposed live price display](docs/milestones/M13_OWNER.md)
-separate from the practice service. Do not enable any collector.
+Keep the [approved price display](docs/milestones/M13_OWNER.md)
+separate from the practice service. Keep all practice collectors off.
 
 Future operational access requires a separate review of identity,
 transport, least privilege, durable audit checkpoints, backup recovery,
