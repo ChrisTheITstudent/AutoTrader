@@ -1,5 +1,27 @@
 # Security policy
 
+## Forward simulation
+
+Only the separate [Windows paper session](docs/milestones/M13_FORWARD.md)
+has approval for ongoing public reads, simulated trading and automatic
+research updates. Keep all practice collectors disabled. Do not start
+the old observer. Never enter credentials for a market or broker.
+
+1. Use the verified launcher in an ordinary, local, private terminal.
+2. Confirm the exact loopback address before entering the session code.
+3. Keep the terminal and data folder private. Do not log the code.
+4. Press **Ctrl+C** once to pause. Verify the saved-state message.
+5. For an emergency, follow the [permanent stop procedure](docs/USER_GUIDE.md#stop-the-simulation-permanently).
+   Do not reset a stop. Keep the complete folder for review.
+
+The browser receives projections through an authenticated read only.
+The terminal rotates the code each hour. Loss of the browser does not
+stop the writer. The launcher requires a trusted Windows installation,
+Git, Python, package source, file system and profile. The ledger detects
+many changes but cannot prove that a complete directory was never
+replaced or rolled back. An interrupted provider store lacks a clean
+close digest. The session has no remote control or real order route.
+
 ## Private recording study
 
 Use only the [reviewed offline procedure](docs/milestones/M13_REPLAY.md)
@@ -41,7 +63,7 @@ against replacement of the complete checkout and its trusted pins.
 
 ## Current local practice profile
 
-Use only the offline practice profile. Each independent account starts
+For the practice exercises, use the offline profile. Each account starts
 with AUD 50 of simulated capital. Keep all safety limits in effect.
 
 **Warning.** Exposure of an access code can permit unauthorised reads.

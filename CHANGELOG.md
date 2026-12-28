@@ -1,5 +1,11 @@
 # Changelog
 
+## M13 forward research on Windows (unreleased)
+
+- Add the [owner-started simulator](docs/milestones/M13_FORWARD.md) with ongoing public observation, twelve separate AUD 50 accounts per cost profile and delayed research updates.
+- Show live account values, after-cost results, requests, fills, model errors and a six-market cost comparison. Only BTC and ETH supply simulated orders.
+- Verify committed results on restart. Keep interruptions visible and emergency stops permanent. Leave qualification, real execution and promotion off.
+
 ## M13 private account replay (unreleased)
 
 - Check the closed Market watch recording on the owner PC and estimate twelve independent AUD 50 accounts under two cost profiles.

@@ -1,5 +1,39 @@
 # AutoTrader sprint board
 
+**M13 sprint 11 | 28 December 2026, Brisbane | Forward research**
+
+## Sprint 11 goal
+
+Chris approved ongoing public observation, operational paper accounts,
+automatic research learning and an expanded cost comparison. Retain
+every threshold, AUD 50 per account and the separate historical record.
+Read the [technical record](M13_FORWARD.md) and [owner guide](../USER_GUIDE.md#follow-paper-accounts-on-live-prices).
+
+| Work | Owner | State and acceptance |
+|---|---|---|
+| M13-45. Connect incoming observations | Engineering | Synthetic checks passed. Validate evidence, bind both database digests at clean close and refuse damaged history. |
+| M13-46. Compare accounts and update research | Engineering | Test twelve independent ledgers per scenario, delayed scores, later fills, stops and interrupted commits. Synthetic checks passed. |
+| M13-47. Compare markets and monitor accounts | Engineering | Six public spot cost rows, two simulation paths and a separate synthetic affordability screen. Browser checks passed with invented data. |
+| M13-48. Verify the owner host | Chris | Pending. Start the pinned version, inspect eligibility and model scores, pause once and check the same run and balances on resume. Preserve the local files. |
+| M13-49. Establish acceptance evidence | Engineering | Pending. Check sustained operation, storage growth, day boundaries and recovery before any qualification decision. |
+
+Carry the measured restart time and storage cost into the next sprint.
+Keep the M4 failure and all prior records. M13 remains open. No
+qualification credit, automatic promotion or real execution.
+
+## Verified in PR #119
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/119#pullrequestreview-6525592519)
+covered [16ae6fc](https://github.com/ChrisTheITstudent/AutoTrader/commit/16ae6fcccb97a7ec058bd1aceac86559e230e733).
+[PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52216341053)
+and [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52217218521)
+verified 2,550 backend tests, 97 frontend tests and 19 server crashes.
+[Merge](https://github.com/ChrisTheITstudent/AutoTrader/commit/3450bbaf5b8ba108705853c35e961c91d32e7701)
+and [handover](https://github.com/ChrisTheITstudent/AutoTrader/pull/119#issuecomment-8138140329)
+verified. The owner subsequently reported completion with partial coverage.
+The private comparison is separate from the forward accounts. The
+sprint 10 status below records the earlier development boundary.
+
 **M13 sprint 10 | 28 December 2026, Brisbane | Compare a saved observation**
 
 ## Sprint 10 goal

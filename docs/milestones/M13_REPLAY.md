@@ -3,8 +3,8 @@
 Chris confirmed that BTC and ETH prices reached Market watch on
 Windows. The session is read-only. Chris approved a private replay
 and development of account comparisons that process one observation
-at a time. The owner has not supplied a final coverage report or
-account results. The existing [qualification gates](M13_OWNER.md#when-do-the-30-and-60-days-start)
+at a time. The observation closed with partial coverage. Its results stay
+private. The [forward writer](M13_FORWARD.md) starts separately. The existing [qualification gates](M13_OWNER.md#when-do-the-30-and-60-days-start)
 and every safety threshold still apply.
 
 ## Run the private comparison on Windows

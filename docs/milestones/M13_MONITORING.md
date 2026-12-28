@@ -11,16 +11,16 @@ missing marks as gaps. Distinguish current and inspected times.
 
 The [private replay](M13_REPLAY.md) and [practice tracker](../USER_GUIDE.md#follow-the-synthetic-tracker)
 exercise this display with recorded and synthetic histories respectively.
-Preserve the three-line view across tabs in the future forward dashboard.
-The current charts do not run a continuous feed or support qualification.
+The [forward display](M13_FORWARD.md) keeps the same lines across tabs
+as observations arrive. A display cannot operate the feed or grant credit.
 
 Chris requested [monitoring across all tabs](https://github.com/ChrisTheITstudent/AutoTrader/pull/98#issuecomment-8118155893).
 [M13 engineering](M13.md) uses synthetic tests. Chris approved
 [one Windows observation](M13_OBSERVER.md) with live public prices.
 It shows synchronised price histories, source availability, gaps
-and age. **No forward trial has started.** All account performance,
-order and learning integration requirements remain open. No other
-collection is authorised.
+and age. The subsequent approval covers the isolated paper writer,
+ongoing observation and learning. Native Windows acceptance, longer
+monitoring, complete evidence and qualification remain open.
 
 [Owner testing](M13_OWNER.md) requires actual incoming prices. Keep
 price status separate from simulation results. The [new chart](../USER_GUIDE.md#inspect-the-next-interval)
