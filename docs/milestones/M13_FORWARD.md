@@ -154,6 +154,24 @@ an emergency check, not an estimate of the space a session needs.
 There is no automatic pruning of the paper journal or migration to a
 different code revision. Check capacity before long runs.
 
+### Failure reporting in the updated child
+
+After a caught failure, the child keeps the original warning and exit
+status 2. It can print one extra line with a fixed stage and category.
+For example, `file_check/access_denied` identifies a file check and
+`sampling/clock_change` identifies a clock discontinuity. A stage
+describes where the error surfaced. It cannot prove the underlying cause.
+Concurrent failures with different labels produce `multiple`.
+Unknown failures can produce `unknown`. An external termination or
+closed console can leave no detail.
+
+The classifier uses known code objects, exception types and SQLite
+error numbers. It emits no exception text, stack frames, session
+identifiers or database values. It writes no new file. See the
+[unexpected stop procedure](../USER_GUIDE.md#if-the-paper-process-stops-unexpectedly).
+The original writer remains pinned to its own revision. Do not
+change the writer revision on an existing run.
+
 ## Screening more markets
 
 BTC and ETH are controls because their reference, depth and risk paths
