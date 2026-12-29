@@ -2,6 +2,7 @@
 
 import asyncio
 import signal
+import sqlite3
 from contextlib import asynccontextmanager, closing
 from decimal import Decimal
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from unittest.mock import MagicMock, Mock, call
 import pytest
 from provider_rig import Rig, T
 from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -137,8 +139,9 @@ def test_stop_blocks_the_next_publication_even_between_samples(local, when):
         raise TimeoutError
 
     stop = SimpleNamespace(is_set=lambda: False, wait=wake)
-    with pytest.raises(ValueError, match="emergency stop"):
+    with pytest.raises(ValueError, match="emergency stop") as caught:
         asyncio.run(asyncio.wait_for(paper.follow(journal, display, feeds, watch, stop), 2))
+    assert paper._stop_detail(caught.value) == "guard/emergency_stop"
     assert journal.failed and not journal.active
     assert watch.rules.call_count == int(when != "before")
     assert (display.current is not None) == (when == "between")
@@ -154,8 +157,9 @@ def test_follow_rejects_clock_discontinuity_before_sampling(local, advance):
         raise TimeoutError
 
     stop = SimpleNamespace(is_set=lambda: False, wait=wake)
-    with pytest.raises(ValueError, match="clock changed"):
+    with pytest.raises(ValueError, match="clock changed") as caught:
         asyncio.run(asyncio.wait_for(paper.follow(journal, display, feeds, watch, stop), 2))
+    assert paper._stop_detail(caught.value) == "sampling/clock_change"
     assert display.current["at_ms"] == T+100
     assert journal.run.count == watch.rules.call_count == 1
 
@@ -221,6 +225,8 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
         with pytest.raises(ExceptionGroup) as group:
             asyncio.run(work)
         assert group.value.subgroup(RuntimeError)
+        reason = "dashboard_exit" if mode == "reader_exit" else "market_watch_exit"
+        assert paper._stop_detail(group.value).endswith("/"+reason)
     else:
         asyncio.run(work)
     display = seen[0].config.app
@@ -327,3 +333,69 @@ def test_cli_requires_paper_mode_and_reports_no_private_errors(monkeypatch, caps
     assert paper.main() == 2
     output = capsys.readouterr().out
     assert "private location" not in output and "Keep the original files" in output
+
+
+class Unprintable(Exception):
+    def __str__(self):
+        raise AssertionError("Never format exception text")
+
+
+def check_failure(monkeypatch, capsys, error, expected):
+    launch = Mock(side_effect=error)
+    monkeypatch.setattr(paper, "launch", launch)
+    monkeypatch.setattr(paper.logging, "disable", Mock())
+    monkeypatch.setattr(paper.sys, "argv", ["child", "--revision", REVISION, "--paper"])
+    assert paper.main() == 2
+    launch.assert_called_once_with(REVISION)
+    out, err = capsys.readouterr()
+    assert not err
+    assert out.splitlines() == [
+        "Paper process stopped. Keep the original files. Do not reset balances or stops.",
+        f"Paper stop detail [{expected}]. Do not retry.",
+    ]
+
+
+@pytest.mark.parametrize("error, expected", [
+    (Unprintable("private"), "unknown/unknown"),
+    (KeyboardInterrupt(), "unknown/interrupted"),
+    (SystemExit("private"), "unknown/interrupted"),
+    (paper.PublicFeedError("private"), "unknown/public_feed"),
+    (sqlite3.IntegrityError("private"), "unknown/database"),
+    (ValueError("clock changed"), "unknown/validation"),
+    (ExceptionGroup("private", [ValueError("secret"), OSError("secret")]), "multiple"),
+])
+def test_stop_output_only_uses_known_labels(monkeypatch, capsys, error, expected):
+    error.add_note("private dashboard code")
+    check_failure(monkeypatch, capsys, error, expected)
+
+
+def test_grouped_capture_failure_hides_sql_and_reports_busy(local, monkeypatch, capsys):
+    _, _, feeds, _, clock, _ = local
+    busy = sqlite3.OperationalError("private database name")
+    busy.sqlite_errorcode = sqlite3.SQLITE_BUSY_SNAPSHOT
+    cause = OperationalError("private SQL", {"session": "private"}, busy)
+    monkeypatch.setattr(Feeds, "read", Mock(side_effect=cause))
+    with pytest.raises(OperationalError) as caught:
+        paper.capture(feeds, clock.wall, RULES)
+    group = ExceptionGroup("private", [ExceptionGroup("hidden", [caught.value]), caught.value])
+    check_failure(monkeypatch, capsys, group, "capture/database_busy")
+
+
+def test_file_check_refusal_does_not_clear_sidecar(monkeypatch, tmp_path, capsys):
+    sidecar = tmp_path/"depth.db-journal"
+    sidecar.touch()
+    guard = paper.windows_forward
+    monkeypatch.setattr(guard, "_safe", Mock())
+    monkeypatch.setattr(guard, "_plain", Mock(side_effect=PermissionError(str(sidecar))))
+    with pytest.raises(PermissionError) as caught:
+        guard._prior(tmp_path, REVISION)
+    check_failure(monkeypatch, capsys, caught.value, "file_check/access_denied")
+    assert sidecar.exists()
+
+
+def test_report_fails_closed(monkeypatch, capsys):
+    monkeypatch.setattr(paper, "_stop_detail", Mock(side_effect=RuntimeError("private")))
+    check_failure(monkeypatch, capsys, ValueError("private"), "unknown")
+    monkeypatch.setattr(paper, "print", Mock(side_effect=OSError("closed")), raising=False)
+    assert paper.main() == 2
+    assert capsys.readouterr() == ("", "")

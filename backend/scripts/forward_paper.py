@@ -5,16 +5,19 @@ import logging
 import os
 import signal
 import socket
+import sqlite3
 import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from time import monotonic
-from types import FrameType
+from types import CodeType, FrameType
 
 from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy.exc import DBAPIError
 
 from app.db import Base
+from app.forward.accounts import Forward
 from app.forward.inputs import capture
 from app.forward.markets import MarketWatch
 from app.forward.store import Journal
@@ -25,7 +28,23 @@ from app.observer.web import ORIGIN
 from app.risk.recording import Feeds
 from scripts import windows_forward
 from scripts.live_observer import _Reader
-from scripts.m4_public_feeds import observe_feeds
+from scripts.m4_public_feeds import PublicFeedError, observe_feeds
+
+
+class ClockChange(ValueError):
+    """The wall clock moved backwards or diverged from the interval clock."""
+
+
+class EmergencyStop(ValueError):
+    """The existing emergency marker was detected."""
+
+
+class DashboardExit(RuntimeError):
+    """The local reader exited without an owner pause."""
+
+
+class MarketWatchExit(RuntimeError):
+    """The public comparison worker returned unexpectedly."""
 
 
 class Server(_Reader):
@@ -47,7 +66,7 @@ def _guard(journal: Journal) -> None:
     if os.path.lexists(journal.root/"STOP"):
         if not journal.failed:
             journal.emergency()
-        raise ValueError("permanent emergency stop")
+        raise EmergencyStop("permanent emergency stop")
     windows_forward.guard_state(journal.root)
 
 
@@ -65,7 +84,7 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
     while not stop.is_set():
         now = now_ms()
         if now < last or abs((now-baseline)-(monotonic()-clock)*1000) > INTERVAL:
-            raise ValueError("clock changed")
+            raise ClockChange("clock changed")
         last = now
         if os.path.lexists(journal.root/"STOP"):
             _guard(journal)
@@ -90,11 +109,11 @@ async def serve(journal: Journal, listener: socket.socket, market: Engine, depth
     async def reader() -> None:
         await server.serve(sockets=[listener])
         if not server.should_exit:
-            raise RuntimeError("local display closed unexpectedly")
+            raise DashboardExit("local display closed unexpectedly")
 
     async def markets() -> None:
         await watch.run()
-        raise RuntimeError("market watch stopped unexpectedly")
+        raise MarketWatchExit("market watch stopped unexpectedly")
 
     async with asyncio.TaskGroup() as group:
         task = group.create_task(reader())
@@ -156,6 +175,72 @@ def launch(revision: str) -> None:
             journal.close()
 
 
+# Only inspect code identities after failure. Do not read frame locals, exception
+# text, class names, notes, SQL parameters, or other request and session data.
+_STAGES: dict[CodeType, str] = {
+    launch.__code__: "session",
+    windows_forward.preflight.__code__: "preflight",
+    _database.__code__: "provider_store",
+    serve.__code__: "service",
+    follow.__code__: "sampling",
+    _code.__code__: "dashboard_access",
+    _guard.__code__: "guard",
+    windows_forward._files.__code__: "file_check",
+    windows_forward._prior.__code__: "state_check",
+    windows_forward._supervised.__code__: "supervision",
+    capture.__code__: "capture",
+    Forward.step.__code__: "simulation",
+    Forward._sequence.__code__: "feed_order",
+    MarketWatch.snapshot.__code__: "market_screen",
+    Journal._recover.__code__: "replay",
+    Journal._append.__code__: "journal_write",
+    Journal._publish.__code__: "anchor_publish",
+    Journal._view.__code__: "saved_view",
+    Journal.pause.__code__: "pause",
+    Journal.close.__code__: "close",
+}
+
+
+def _failure_kind(exc: BaseException) -> str:
+    if isinstance(exc, ClockChange):
+        return "clock_change"
+    if isinstance(exc, EmergencyStop):
+        return "emergency_stop"
+    if isinstance(exc, PublicFeedError):
+        return "public_feed"
+    if isinstance(exc, DashboardExit):
+        return "dashboard_exit"
+    if isinstance(exc, MarketWatchExit):
+        return "market_watch_exit"
+    if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+        return "interrupted"
+    if isinstance(exc, (sqlite3.Error, DBAPIError)):
+        original = exc.orig if isinstance(exc, DBAPIError) else exc
+        code = getattr(original, "sqlite_errorcode", None)
+        if type(code) is int and (code & 255) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            return "database_busy"
+        return "database"
+    if isinstance(exc, PermissionError):
+        return "access_denied"
+    if isinstance(exc, OSError):
+        return "io"
+    if isinstance(exc, ValueError):
+        return "validation"
+    return "unknown"
+
+
+def _stop_detail(exc: BaseException) -> str:
+    if isinstance(exc, BaseExceptionGroup):
+        labels = {_stop_detail(child) for child in exc.exceptions}
+        return labels.pop() if len(labels) == 1 else "multiple"
+    stage = "unknown"
+    trace = exc.__traceback__
+    while trace:
+        stage = _STAGES.get(trace.tb_frame.f_code, stage)
+        trace = trace.tb_next
+    return f"{stage}/{_failure_kind(exc)}"
+
+
 def main() -> int:
     if len(sys.argv) != 4 or sys.argv[1] != "--revision" or sys.argv[3] != "--paper":
         return 2
@@ -163,8 +248,17 @@ def main() -> int:
     try:
         launch(sys.argv[2])
         return 0
-    except (Exception, SystemExit, KeyboardInterrupt):
-        print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
+    except (Exception, SystemExit, KeyboardInterrupt) as exc:
+        try:
+            detail = _stop_detail(exc)
+        except Exception:
+            detail = "unknown"
+        try:
+            print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
+            print(f"Paper stop detail [{detail}]. Do not retry.")
+        except (OSError, ValueError):
+            # A closed terminal must not turn a safe failure into a traceback.
+            pass
         return 2
 
 

@@ -252,6 +252,27 @@ the interruption. If the pause fails or a check disagrees, stop.
 Preserve the entire `%LOCALAPPDATA%\AutoTrader-M13-Forward-v1` folder.
 Do not edit a database, clear a stop or reset the balances.
 
+### If the paper process stops unexpectedly
+
+1. Keep the simulator and lab stopped. Wait for the prompt.
+2. Preserve the original program, run folder and any backups.
+3. If the terminal shows **Paper stop detail**, report only the text
+   in brackets. For example, `capture/database_busy` means the program
+   encountered a busy or locked database while collecting inputs.
+   Keep the dashboard code, terminal image and files private.
+4. If that line is absent, report that the detail is unavailable.
+   Do not retry the session to obtain it.
+
+The original pinned writer does not emit this extra line. Never install
+an updated script into that checkout. A successful replay verifies
+committed results. It does not grant permission to resume.
+
+If the interruption spans Brisbane midnight, the next observation
+cannot supply a missing closing valuation, even for a cash-only account.
+The existing risk rules block new purchases on affected accounts.
+Later prices cannot clear this block. Research can continue after a
+verified restart. An eligible sale still requires all normal checks.
+
 ### Stop the simulation permanently
 
 **Warning.** The emergency stop blocks reuse of this run.

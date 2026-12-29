@@ -225,6 +225,31 @@ def test_midnight_keeps_cash_and_withholds_a_missing_position_close():
     assert account(advance(danger, prices[5]))["point"]["reason"] == "avoid_pending_at_midnight"
 
 
+def test_overnight_restart_preserves_learning_but_cannot_supply_the_missing_close():
+    start = next_boundary_ms(T)-80_000
+    prices = tape([100]*52, start=start)
+    engine = Forward(start)
+    for row in prices[:32]:
+        advance(engine, row)
+    before = [p.signals.study.summary() for p in engine.profiles]
+    # Skip the close. A new price cannot value the portfolio during the gap.
+    first = advance(engine, prices[41], restart=True)
+    for prior, profile in zip(before, engine.profiles, strict=True):
+        current = first[profile.name]
+        for old, new in zip(prior, current["models"], strict=True):
+            assert new["updates"] == old["updates"] > 0
+            assert not new["pending"]
+        for a in current["accounts"].values():
+            assert a["point"]["stop"] == "missing midnight evidence"
+            assert a["trade"] is None
+    for row in prices[42:]:
+        advance(engine, row)
+    for prior, profile in zip(before, engine.profiles, strict=True):
+        assert all(a.paper.limits.boundary_missing for a in profile.accounts.values())
+        for old, new in zip(prior, profile.signals.study.summary(), strict=True):
+            assert new["updates"] == old["updates"]+2
+
+
 @pytest.mark.parametrize("fault", ["slot", "book", "conversion"])
 def test_sequence_failure_permanently_retires_writer(flat, fault):
     e = Forward(T)

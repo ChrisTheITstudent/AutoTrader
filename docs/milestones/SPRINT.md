@@ -1,5 +1,30 @@
 # AutoTrader sprint board
 
+**29 December 2026, Brisbane | M13 reliability interruption**
+
+Keep the existing run and both checkpoints intact. A retrospective
+replay cannot identify a suppressed exception. The recovery review
+remains open. Do not start either process for diagnosis.
+
+| Work | Owner | State and acceptance |
+|---|---|---|
+| M13-56. Distinguish future paper failures | Engineering | Test fixed local categories, privacy, file access, grouped errors and the existing nonzero exit. No retry, migration or change to risk rules. |
+| M13-57. Verify overnight interruption behaviour | Engineering and Chris | Reproduce the missing close and retained learning on synthetic inputs. Keep the original run stopped pending a continuation decision. |
+
+M13-54 and M13-55 remain pending. A later Windows trial needs an
+explicitly selected run and a verified compatible version. Keep
+qualification credit at zero. The next review must include the first
+available stop category or record why none was available.
+
+## Verified in PR #121
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/121#pullrequestreview-6527282772)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52248206157)
+preceded merge `9bd33257544f173814a7097fdd11371379c8310d`.
+The [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52249266855)
+passed after a cancelled backend job was rerun. That job verified
+2,876 backend tests. CI did not run the owner's Windows simulation.
+
 **M13 sprint 12 | 28 December 2026, Brisbane | Parallel forecast comparison**
 
 ## Sprint 12 goal
