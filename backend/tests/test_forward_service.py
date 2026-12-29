@@ -357,6 +357,11 @@ def check_failure(monkeypatch, capsys, error, expected):
 
 @pytest.mark.parametrize("error, expected", [
     (Unprintable("private"), "unknown/unknown"),
+    (asyncio.CancelledError("private"), "unknown/interrupted"),
+    (BaseExceptionGroup("private", [asyncio.CancelledError("secret"),
+                                    Unprintable("hidden")]), "multiple"),
+    (BaseExceptionGroup("private", [KeyboardInterrupt(), SystemExit("private")]),
+     "unknown/interrupted"),
     (KeyboardInterrupt(), "unknown/interrupted"),
     (SystemExit("private"), "unknown/interrupted"),
     (paper.PublicFeedError("private"), "unknown/public_feed"),
@@ -396,6 +401,7 @@ def test_file_check_refusal_does_not_clear_sidecar(monkeypatch, tmp_path, capsys
 def test_report_fails_closed(monkeypatch, capsys):
     monkeypatch.setattr(paper, "_stop_detail", Mock(side_effect=RuntimeError("private")))
     check_failure(monkeypatch, capsys, ValueError("private"), "unknown")
-    monkeypatch.setattr(paper, "print", Mock(side_effect=OSError("closed")), raising=False)
-    assert paper.main() == 2
-    assert capsys.readouterr() == ("", "")
+    for failure in (OSError("closed"), RuntimeError("private")):
+        monkeypatch.setattr(paper, "print", Mock(side_effect=failure), raising=False)
+        assert paper.main() == 2
+        assert capsys.readouterr() == ("", "")

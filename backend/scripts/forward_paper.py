@@ -212,7 +212,7 @@ def _failure_kind(exc: BaseException) -> str:
         return "dashboard_exit"
     if isinstance(exc, MarketWatchExit):
         return "market_watch_exit"
-    if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+    if isinstance(exc, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
         return "interrupted"
     if isinstance(exc, (sqlite3.Error, DBAPIError)):
         original = exc.orig if isinstance(exc, DBAPIError) else exc
@@ -241,6 +241,11 @@ def _stop_detail(exc: BaseException) -> str:
     return f"{stage}/{_failure_kind(exc)}"
 
 
+# Handle cancellation only at the process boundary, after worker cleanup.
+_EXIT_FAILURES = (Exception, BaseExceptionGroup, SystemExit, KeyboardInterrupt,
+                  asyncio.CancelledError)
+
+
 def main() -> int:
     if len(sys.argv) != 4 or sys.argv[1] != "--revision" or sys.argv[3] != "--paper":
         return 2
@@ -248,15 +253,15 @@ def main() -> int:
     try:
         launch(sys.argv[2])
         return 0
-    except (Exception, SystemExit, KeyboardInterrupt) as exc:
+    except _EXIT_FAILURES as exc:
         try:
             detail = _stop_detail(exc)
-        except Exception:
+        except _EXIT_FAILURES:
             detail = "unknown"
         try:
             print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
             print(f"Paper stop detail [{detail}]. Do not retry.")
-        except (OSError, ValueError):
+        except _EXIT_FAILURES:
             # A closed terminal must not turn a safe failure into a traceback.
             pass
         return 2
