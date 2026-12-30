@@ -4,9 +4,17 @@
 
 ## Start with Trial A
 
+**Trial A stopped during its first stability check.** Keep Trial A
+and Horizon lab stopped. Preserve the entire `AutoTrader-M13-Trial-A`
+folder and the program that created it. Do not install a change into
+that program. Follow the [unexpected stop procedure](#if-the-paper-process-stops-unexpectedly).
+Wait for a new handover before any launch.
+
 **Warning.** Leave the earlier simulation stopped. Keep its program,
 `%LOCALAPPDATA%\AutoTrader-M13-Forward-v1` and both checkpoints intact.
 Do not run an earlier start or recovery command.
+
+The original first-start procedure is retained for reference only.
 
 1. Start [Paper accounts](#open-paper-accounts) alone with the reviewed
    **Forward** command for Trial A. Use it once.
@@ -34,7 +42,8 @@ to four hours. It reads the Trial A paper accounts and rebuilds
 research from verified prices. A forecast in this lab cannot change
 the running simulator, submit orders or earn qualification credit.
 
-**Warning.** Use the lab only after the Trial A stability check.
+**Warning.** Trial A has not passed the stability check. Keep the lab
+closed. Use the lab only after a new handover and a successful check.
 Keep both terminals and their codes private. Never enter an exchange
 password or an API key. Leave Trial A running. Closing the lab cannot
 stop the simulator.
@@ -134,6 +143,8 @@ an exchange. It cannot qualify a strategy for real trading.
 | Block this run permanently | [Emergency stop](#stop-the-simulation-permanently) |
 
 ### Open Paper accounts
+
+**On hold.** Do not repeat the Trial A start procedure.
 
 **Warning.** Closing the browser leaves observation, simulation and
 research running. There is no 30-minute time limit. Keep the PowerShell
@@ -287,6 +298,10 @@ clear a stop or reset a balance.
    Keep the dashboard code, terminal image and files private.
 4. If that line is absent, report that the detail is unavailable.
    Do not retry the session to obtain it.
+
+`file_check/validation` means a file safety check failed. A later
+inspection can find normal files even when the check failed earlier.
+Never delete a temporary database file to try to correct this.
 
 The original pinned writer does not emit this extra line. Never install
 an updated script into that checkout. A successful replay verifies

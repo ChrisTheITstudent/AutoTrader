@@ -4,22 +4,34 @@
 
 **30 December 2026, Brisbane | M13 supervised paper trial**
 
-Chris selected an independent trial. Keep the earlier simulation
-stopped. Preserve its checkout, history and both checkpoints. Never
-transfer model updates, balances, positions or fills into the trial.
-The following plan supersedes earlier launch and recovery instructions.
+**Hold all launches.** Trial A stopped with `file_check/validation`
+before Horizon lab opened. The later inventory found no current
+file anomaly or low-space warning. The Windows cause remains unknown.
+Keep both simulations and the lab stopped until a new handover.
+Preserve both checkouts, both histories and the earlier checkpoints.
+Never transfer model updates, balances, positions or fills into the trial.
 
 | Work | Owner | Acceptance |
 |---|---|---|
-| M13-58. Isolate the [new session](M13_FORWARD.md#start-and-stop-on-windows) | Engineering | Check exclusive first creation, existing folders, stop markers and revision mismatches. Verify fresh accounts and learning. |
-| M13-59. Check the [paper simulator alone](../USER_GUIDE.md#start-with-trial-a) | Chris | Windows check pending. Verify a new run and advancing prices, observations and research in both profiles. On failure, preserve the files and report only the stop category or its absence. |
-| M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | Pending stability check. Compare the same trial account and observation. Monitor age, missed intervals and free space. |
-| M13-55. Verify continuity | Engineering and Chris | Pending. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
+| M13-58. Isolate the [new session](M13_FORWARD.md#start-and-stop-on-windows) | Engineering | PR #123 verified exclusive creation, stop handling, revision checks and independent initial state in offline tests. |
+| M13-59. Check the [paper simulator alone](../USER_GUIDE.md#start-with-trial-a) | Chris | Startup, price updates and learning in both profiles observed. Standalone stability failed. |
+| M13-60. Verify [provider journal checks](M13_FORWARD.md#provider-rollback-journals) | Engineering | Reproduce the race on Linux. Test one fresh check, unsafe replacements and persistent failures. Native Windows verification remains open. |
+| M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
+| M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
 Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #123
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/123#pullrequestreview-6555320169)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52677694669)
+preceded merge `26c969357f8e4648e994515f7a4d17db63175a21`.
+All four [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52678523316)
+passed, including 2,917 backend tests and 97 frontend tests.
+The later Windows interruption remains a separate failed field check.
 
 ## Verified in PR #122
 

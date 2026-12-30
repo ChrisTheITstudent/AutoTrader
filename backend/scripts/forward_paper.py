@@ -204,6 +204,16 @@ _STAGES: dict[CodeType, str] = {
 
 
 def _failure_kind(exc: BaseException) -> str:
+    if isinstance(exc, windows_forward.ZeroLinks):
+        return "zero_links"
+    if isinstance(exc, windows_forward.UnsafeMetadata):
+        return "unsafe_metadata"
+    if isinstance(exc, windows_forward.UnexpectedEntry):
+        return "unexpected_entry"
+    if isinstance(exc, windows_forward.LowSpace):
+        return "low_space"
+    if isinstance(exc, windows_forward.StopPresent):
+        return "stop_present"
     if isinstance(exc, ClockChange):
         return "clock_change"
     if isinstance(exc, EmergencyStop):

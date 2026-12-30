@@ -23,6 +23,7 @@ FILES = {"RUN.lock", "ANCHOR", "ANCHOR.next", "market.sha256", "market.next",
          "ledger.db", "market.db", "depth.db"}
 SIDECARS = {name+suffix for name in ("ledger.db", "market.db", "depth.db")
             for suffix in ("-journal", "-wal", "-shm")}
+PROVIDER_JOURNALS = frozenset({"market.db-journal", "depth.db-journal"})
 FLAGS = ("-I", "-B", "-S")
 BOOT = """
 import sys, runpy
@@ -48,11 +49,39 @@ def _require(ok: bool) -> None:
         raise ValueError("forward paper precondition failed")
 
 
+class ZeroLinks(ValueError):
+    """The OS reported zero links for an otherwise regular file."""
+
+
+class UnsafeMetadata(ValueError):
+    """Reparse point, incorrect entry type or unexpected nonzero link count."""
+
+
+class UnexpectedEntry(ValueError):
+    """An entry outside the accepted file set was observed."""
+
+
+class LowSpace(ValueError):
+    """The minimum space reserve is unavailable."""
+
+
+class StopPresent(ValueError):
+    """The emergency marker is present during a folder check."""
+
+
 def _plain(path: Path, *, directory: bool = False) -> os.stat_result:
     info = path.lstat()
-    _require(not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-    _require(stat.S_ISDIR(info.st_mode) if directory else (
-        stat.S_ISREG(info.st_mode) and info.st_nlink == 1))
+    if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise UnsafeMetadata
+    if directory:
+        if not stat.S_ISDIR(info.st_mode):
+            raise UnsafeMetadata
+    elif not stat.S_ISREG(info.st_mode):
+        raise UnsafeMetadata
+    elif info.st_nlink == 0:
+        raise ZeroLinks
+    elif info.st_nlink != 1:
+        raise UnsafeMetadata
     return info
 
 
@@ -86,18 +115,34 @@ def _checkout(revision: str) -> tuple[ModuleType, Path]:
     return guard, root
 
 
-def _safe(root: Path) -> None:
-    _plain(root, directory=True)
-    _require(not os.path.lexists(root/"STOP") and shutil.disk_usage(root).free >= FREE)
+def _safe(root: Path) -> os.stat_result:
+    info = _plain(root, directory=True)
+    if os.path.lexists(root/"STOP"):
+        raise StopPresent
+    if shutil.disk_usage(root).free < FREE:
+        raise LowSpace
+    return info
 
 
-def _files(root: Path) -> set[str]:
+def _files(root: Path, *, live_root: os.stat_result | None = None) -> set[str]:
     _safe(root)
     files: set[str] = set()
     for path in root.iterdir():
-        _require(path.name in FILES or path.name in SIDECARS)
+        if path.name not in FILES and path.name not in SIDECARS:
+            raise UnexpectedEntry
         try:
             _plain(path)
+        except ZeroLinks:
+            if live_root is None or path.name not in PROVIDER_JOURNALS:
+                raise
+            # SQLite can unlink a provider journal during lstat. Never accept a
+            # zero-link result. Validate the current entry once, or confirm it went away.
+            try:
+                _plain(path)
+            except FileNotFoundError:
+                continue
+            finally:
+                _require(os.path.samestat(live_root, _safe(root)))
         except FileNotFoundError:
             # Concurrent SQLite writers may have finished their transaction.
             if path.name in SIDECARS:
@@ -111,9 +156,9 @@ def _pin(revision: str) -> bytes:
     return f"forward-paper-v1 {revision}\n".encode("ascii")
 
 
-def _prior(root: Path, revision: str) -> bool:
+def _prior(root: Path, revision: str, *, live_root: os.stat_result | None = None) -> bool:
     """Only a previously unclaimed directory may start fresh."""
-    files = _files(root)
+    files = _files(root, live_root=live_root)
     if not files:
         return False
     _require("RUN.lock" in files)
@@ -203,7 +248,7 @@ def guard_state(root: Path) -> None:
     _require(root == expected and os.path.samestat(_plain(root, directory=True), original))
     _require(_supervised() and not getproxies())
     _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
-    _require(_prior(root, revision))
+    _require(_prior(root, revision, live_root=original))
     _require(os.path.samestat(_plain(root/"RUN.lock"), os.fstat(stream.fileno())))
 
 
