@@ -307,6 +307,10 @@ The original pinned writer does not emit this extra line. Never install
 an updated script into that checkout. A successful replay verifies
 committed results. It does not grant permission to resume.
 
+The [offline review](milestones/M13_INTERRUPTION.md) compares a saved
+history with its checkpoint. A match cannot replace a clean pause.
+Keep both copies intact. There is no new start command.
+
 If the interruption spans Brisbane midnight, the next observation
 cannot supply a missing closing valuation, even for a cash-only account.
 The existing risk rules block new purchases on affected accounts.
