@@ -23,6 +23,12 @@ procedure below.
 
 ## Forward simulation
 
+Only the [continuation handover](docs/milestones/M13_CONTINUATION.md)
+applies to the interrupted trial. Keep both earlier programs and Horizon
+lab stopped. Preserve the new folder and the separate claim together.
+The original history stays read-only. The two readers must agree before
+the new writer can open a paper segment. Never edit a pin or remove a stop.
+
 Only the separate [Windows paper session](docs/milestones/M13_FORWARD.md)
 has approval for ongoing public reads, simulated trading and automatic
 research updates. Keep all practice collectors disabled. Do not start

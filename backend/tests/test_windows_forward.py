@@ -599,3 +599,86 @@ def test_new_trial_rechecks_claim_before_child_writes(trial, monkeypatch, extra)
         paper.preflight(PIN)
     assert paper._lease is None
     assert {p.name: p.read_bytes() for p in trial.state.iterdir()} == {extra: b""}
+
+
+def linked_options(trial):
+    base = trial.root.parent
+    trial.free = 3*1024**3
+    (base/(paper.STATE+"-Checkpoint")).mkdir()
+    (base/"AutoTrader-M13-Forward-v1").mkdir()
+    (base/"AutoTrader-M13-Checkpoint-99").mkdir()
+    paper.sys.argv[3:] = ["--continue-a", "34,32,2,48,48"]
+    return base/paper.LINKED
+
+
+def test_continuation_handoff_is_distinct_and_never_claims_in_the_supervisor(trial, monkeypatch):
+    state = linked_options(trial)
+    assert paper.main() == 2  # A zero exit from a mock without a journal is insufficient.
+    assert not state.exists() and not (state.parent/paper.CLAIM).exists()
+    cmd, env = trial.child
+    assert cmd[-1] == "--linked" and "scripts.continued_paper" in cmd[-4]
+    assert env[paper.GATE].endswith(" first.34,32,2,48,48")
+    _child(trial, monkeypatch)
+    assert paper._handoff(PIN, "--linked") == (trial.root, "first.34,32,2,48,48")
+    with pytest.raises(ValueError):
+        paper.preflight(PIN)
+    assert paper._lease is None
+
+
+@pytest.mark.parametrize("fault", [
+    "existing", "claim", "stop", "ambiguous", "missing", "bad_counts", "resume", "not_linked",
+])
+def test_continuation_cannot_replace_files_or_ignore_a_stop(trial, fault):
+    state = linked_options(trial)
+    base = state.parent
+    if fault == "existing":
+        state.mkdir()
+    if fault == "claim":
+        (base/paper.CLAIM).write_bytes(b"partial")
+    if fault == "stop":
+        (trial.state/"STOP").touch()
+    if fault == "ambiguous":
+        (base/"AutoTrader-M13-Checkpoint-100").mkdir()
+    if fault == "missing":
+        (base/"AutoTrader-M13-Checkpoint-99").rmdir()
+    if fault == "bad_counts":
+        paper.sys.argv[-1] = "1,2,3"
+    if fault == "resume":
+        paper.sys.argv[-2] = "--resume-a"
+    if fault == "not_linked":
+        paper.sys.argv[-2] = "--new"
+    assert paper.main() == 2 and trial.child is None and not trial.setup
+    assert state.exists() == (fault == "existing")
+    assert (base/paper.CLAIM).exists() == (fault == "claim")
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_supervisor_seals_only_the_child_for_an_ancestor_stop(trial, index):
+    state = linked_options(trial)
+    state.mkdir()
+    _prior(state)
+    root = state.parent/paper.ancestors(state.parent)[index]
+    (root/"RUN.lock").write_bytes(b"untouched")
+    (root/"STOP").touch()
+    process = Mock()
+    process.wait.return_value = process.poll.return_value = 0
+    assert paper._watch(process, state, paper._bootstrap(), PIN) == 2
+    assert (root/"RUN.lock").read_bytes() == b"untouched"
+    assert (root/"STOP").exists() and (state/"RUN.lock").read_bytes().endswith(b"EMERGENCY\n")
+
+
+@pytest.mark.parametrize("ancestor", [True, False])
+def test_preexisting_stop_permanently_seals_only_the_claimed_successor(trial, ancestor):
+    state = linked_options(trial)
+    state.mkdir()
+    _prior(state)
+    (state.parent/paper.CLAIM).write_bytes(b"synthetic record")
+    paper.sys.argv[-2] = "--resume-a"
+    stop = (trial.state if ancestor else state)/"STOP"
+    stop.touch()
+    assert paper.main() == 2 and not trial.setup and stop.exists()
+    assert (state/"RUN.lock").read_bytes() == paper._pin(PIN)+b"EMERGENCY\n"
+    assert not (trial.state/"RUN.lock").exists()
+    # Even a path check that no longer observes the marker cannot admit the sealed pin.
+    with pytest.raises(ValueError):
+        paper._prior(state, PIN)

@@ -15,6 +15,11 @@ The causes of the Windows stops remain unknown.
 [Current sprint](SPRINT.md#trial-a) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
+## Separate supervised continuation
+
+Use the [new handover](M13_CONTINUATION.md) only. The historical steps
+below and the original resume procedure cannot continue this trial.
+
 ## Start and stop on Windows
 
 **Hold.** Keep both simulations and Horizon lab stopped. Preserve

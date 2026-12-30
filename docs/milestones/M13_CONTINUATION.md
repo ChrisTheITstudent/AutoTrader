@@ -1,105 +1,89 @@
-# M13 - The first interval after a verified reply
+# M13 supervised paper continuation
 
-[Dashboard example](../USER_GUIDE.md#inspect-the-next-interval) |
-[Earlier evidence](M13_LATE.md) |
-[Owner readiness](M13_OWNER.md)
+**Use only the reviewed handover for this release.** Keep the original
+programs, histories and checkpoints intact. Keep Horizon lab closed.
+There is no real trading, automatic retry or qualification credit.
 
-Chris approved a synthetic continuation after a verified late order
-reply. The original six seconds still have no return. A reply can
-explain the holdings. Only fresh evidence can establish their value.
-No order can use the carried balance.
+## Before starting
 
-## Three records for one simulated account
+An interrupted writer cannot resume normally. This procedure starts a
+separate segment for the same paper accounts. It does not repair the
+original files or insert a pause.
 
-| Brisbane time | Evidence | What it permits |
-|---|---|---|
-| 00:00:00.000 | The original purchase has no answer. | Preserve the reservation and the unavailable result in `source.db`. |
-| 00:00:02.500 | The late answer describes a fill or a cancellation. | Check the order, quantities, costs and effective time against the original receipt. |
-| 00:00:03.000 | The statement agrees with the answer in `late.db`. | Carry the verified cash, quantity, cost basis, realised amount and fees once. Preserve the risk opening balance and peak. Equity is unknown. |
-| 00:00:03.500 to 00:00:05.500 | Up to five new observations, 500 ms apart. | Verify each valuation in `continuation.db`. Withhold the change on a gap, suspension or stop. |
+1. Use the original private Windows profile and ordinary PowerShell.
+2. Leave both earlier simulators and the lab closed.
+3. Check the system clock and allow at least 2 GiB of free space.
+4. Use the one-time handover exactly once. Do not use a previous command.
+5. Leave the window open during setup and both replays.
 
-The [case definition](../../backend/app/midnight/continuation.py)
-fixes the asset, cost profile, two earlier receipts, outcome, times
-and price path. The [risk reader](../../backend/app/risk/continuation.py)
-replays both journals before accepting an account. It requires the
-original unresolved purchase and one confirmed, blocked posting.
-It rejects a sealed record or a conflicting answer. It uses the
-existing risk engine with no requests and fresh synthetic market
-depth and AUD evidence. Even a cash-only account needs complete
-observations. A scheduled stop takes effect when prices are missing.
+The command verifies a new checkout, installs locked dependencies there
+and tests file sharing with disposable databases. The two readers can
+take several minutes. If a check fails or a stop appears, keep every file.
+Do not start again. Report only the fixed stage or category.
 
-The [performance reader](../../backend/app/backtest/continuation.py)
-requires all three receipts. It checks the earlier gap and each
-unchanged holding. It calculates the proceeds of a hypothetical sale
-from the bid, quantity, conversion and costs. It checks equity, peak
-and the risk response at each observation. Only a complete interval
-has a change, calculated as final equity less first fresh equity.
-No sale takes place. No result earns qualification credit.
+## Confirm the continuation
 
-## Expected evidence
+1. Wait for **Forward paper only**. Use the [paper dashboard](../USER_GUIDE.md#open-paper-accounts).
+2. Check the original run identifier and start time privately.
+3. Check that the saved observation count advances. The second number
+   includes missed intervals. The gap can be large.
+4. Check both cost profiles. Completed model updates remain. Forecasts
+   without a known outcome expire. A pending order cannot fill across
+   the gap. A new order needs a fresh decision.
+5. If anything differs, pause the writer. Keep the window open until
+   you see the final confirmation.
 
-Each of BTC and ETH has a baseline and a higher cost example.
-Each has five fill paths and three cancellation paths. Independent
-exercises start with AUD 50. Never combine them.
+A gap across Brisbane midnight without a closing valuation blocks new
+purchases. Existing exit checks remain in effect. Do not reset accounts
+or stops. A later price cannot repair a missing close.
 
-| Example | Cases | Last record | Result |
-|---|---:|---:|---|
-| Ordinary | 8 | 5 | The change is available. A cancellation leaves AUD 50 unchanged. |
-| Missing evidence | 8 | 3 | Equity and change are unavailable. |
-| Emergency stop during missing evidence | 8 | 3 | The stop remains in force. Equity and change are unavailable. |
-| Daily suspension | 4 | 3 | Equity reaches the 2% daily loss limit. No change is shown. |
-| Drawdown stop | 4 | 3 | Equity falls at least 10% from the peak, even though it exceeds AUD 49. No change is shown. |
+## Pause or stop
 
-The 32 cases contain 112 records. In the ordinary baseline BTC fill,
-the account holds 0.060 BTC and AUD 40.98199100. Equity moves from
-AUD 49.95711438 to AUD 50.22639501. The estimated change is
-AUD 0.26928063. The change excludes the earlier gap and differs
-from the gain over the initial AUD 50. It cannot establish a daily
-return or profitability.
+For a normal pause after updates start, press **Ctrl+C** once. Wait
+for **Paused. Continuation saved. No qualification credit.** and the
+PowerShell prompt. The browser alone cannot confirm a clean pause.
+Keep the entire continuation folder, the adjacent claim and all parent
+files. A later resume requires the same release and a clean pause.
 
-## Recovery checks
+**Warning.** An emergency stop is permanent. Use the
+[continuation stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently).
+Never clear a stop. If the process exits without the final confirmation,
+keep all files. Do not retry, including after a partially completed setup.
 
-The risk reader reserves one child with an exclusive
-`continuation.claim` in the same trusted directory. It binds the
-source receipt to the new manifest. A fresh start cannot replace
-a claim. A restart requires the expected sequence from outside the
-child. Verification checks the exact saved records, including a
-manual stop at the same sequence as a planned stop. It rechecks
-both ancestors, the claim, file identities and SQLite change
-counters during the final read.
+## Engineering checks
 
-**Warning.** An incorrect restart can repeat a posting or hide a stop.
+The [supervisor](../../backend/scripts/windows_forward.py) distinguishes
+the continuation and its clean resume from both original launch modes.
+The [child](../../backend/scripts/continued_paper.py) reserves both
+loopback ports and serves only the paper dashboard. The handover supplies
+the expected sample, eligibility, gap and model update counts locally.
 
-1. If verification fails, stop the exercise.
-2. Keep all three journals, their associated files and the claim together.
-3. Keep the original receipts and checkpoint.
-4. Do not replace a file while a connection is open.
-5. Do not delete a claim to restart a failed history.
-6. If a claim has no verified checkpoint, leave the history blocked.
-7. Do not clear a stop or infer a missing observation.
+The [native check](../../backend/scripts/continuation_probe.py) requires
+a real commit and rollback, exclusive provider inspection, database
+integrity and read sharing that denies write and rename access.
+The [file guards](../../backend/scripts/windows_ancestry.py) hold both
+original paper copies read-only and exclude the archived writer.
+The [offline review](M13_INTERRUPTION.md) examines the checkpoint.
+The [second interpreter](../../backend/scripts/compare_ancestry.py)
+replays the source with its original verified reader. The caller compares
+the full account and model values, event position, identifier and time.
+No original code runs in the new writer's interpreter.
 
-These checks apply within one trusted exercise directory. They
-cannot authenticate copied histories, prevent rollback, detect
-every earlier file replacement or commit three databases atomically.
-They do not establish physical power loss recovery. The [failed
-historical comparison](M4_ACCEPTANCE.md#historical-result-and-decision)
-remains failed.
+The one-time claim binds the two revisions, history, sequence, start,
+anchor and five file digests to a distinct segment identifier. Exclusive
+creation and a disk flush precede the separate folder. A partial or
+unpaired record blocks automatic recovery. Keep both. A local record
+cannot prove that a whole machine was never rolled back.
 
-## Reproduce offline
+The [linked journal](../../backend/app/forward/linked.py) reconstructs
+the parent once, then replays only the child events. It checks the
+original clock and marks each interruption. The first observation after
+an opening cannot count as uninterrupted evidence. The dashboard keeps
+the original identity. The child stores its own provider data, events,
+anchor and clean pause seals. Any later review needs both parent copies
+and the claim. A second interruption requires a new investigation.
 
-Use the locked Python 3.12 development environment in `backend`.
-The [generator](../../backend/scripts/continuation.py) uses new
-temporary SQLite databases. It accepts no file or provider arguments.
-The second command compares all generated bytes with the [dashboard
-evidence](../../frontend/src/continuation.json) after line-ending
-normalisation. It can take several minutes.
-
-```shell
-python -B -m pytest -q tests/test_continuation.py tests/test_continuation_recovery.py
-python -B -c "from pathlib import Path; from scripts.continuation import snapshot; import sys; sys.exit(snapshot() != Path('../frontend/src/continuation.json').read_bytes().replace(b'\r\n', b'\n'))"
-```
-
-An exit code of zero indicates a match. The [dashboard reader](../../frontend/src/continuation.ts)
-also checks a pinned digest and matches the earlier receipts and
-amounts. A verified build is required. No dashboard control resumes
-a journal, starts a feed, changes a rule or trains a model.
+Synthetic tests cover file sharing with mocked Windows calls, competing
+claims, reconstruction, publication failures, stops, gaps and exact
+replay after a clean pause. Native operation on the owner machine and
+sustained public feed stability remain field checks. M13 stays open.

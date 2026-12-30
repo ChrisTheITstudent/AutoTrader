@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import os
 import signal
 import socket
 import sqlite3
@@ -73,7 +72,7 @@ def _bind_providers(market: Engine, depth: Engine) -> ProviderGate:
 
 
 def _check_stop(journal: Journal) -> None:
-    if os.path.lexists(journal.root/"STOP"):
+    if windows_forward.stopped(journal.root):
         if not journal.failed:
             journal.emergency()
         raise EmergencyStop("permanent emergency stop")
@@ -110,7 +109,7 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
 
     while not stop.is_set():
         now = checked_time()
-        if os.path.lexists(journal.root/"STOP"):
+        if windows_forward.stopped(journal.root):
             _guard(journal, gate)
         if now >= due:
             _guard(journal, gate)

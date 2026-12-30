@@ -4,10 +4,10 @@
 
 **30 December 2026, Brisbane | M13 supervised paper trial**
 
-**Hold all launches.** Trial A stopped with `file_check/validation`
+**Hold the original launches.** Trial A stopped with `file_check/validation`
 before Horizon lab opened. The later inventory found no current
 file anomaly or low-space warning. The Windows cause remains unknown.
-Keep both simulations and the lab stopped until a new handover.
+Keep both original programs and the lab stopped. Use only the new handover.
 Preserve both checkouts, both histories and the earlier checkpoints.
 Never transfer model updates, balances, positions or fills into the trial.
 
@@ -18,7 +18,8 @@ Never transfer model updates, balances, positions or fills into the trial.
 | M13-60. Verify [provider journal checks](M13_FORWARD.md#provider-rollback-journals) | Engineering | The immediate second check in PR #124 still observed zero links on Windows. Keep the failure on record. |
 | M13-61. Coordinate [provider inspections](M13_PROVIDER_INSPECTIONS.md) | Engineering | The standalone Windows test passed with synthetic transactions. Full Windows integration and sustained stability remain open. |
 | M13-62. Review [interrupted histories](M13_INTERRUPTION.md) | Engineering | Check two stationary copies offline. Compare internal state in synthetic tests. No migration or launch. |
-| M13-63. Decide whether to build a separate continuation | Chris | Pending. Keep normal revision and clean pause requirements. Approve the design before implementing a new writer. |
+| M13-63. Build the [continuation](M13_CONTINUATION.md) | Engineering | Owner approved. Keep original files read-only. Verify both engines before a separate claim. Test interruptions and clean replay. |
+| M13-64. Verify standalone operation | Chris and Engineering | Pending Windows checks. Verify the original account history, stop handling, incoming prices and both research profiles before any lab work. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
@@ -26,6 +27,16 @@ Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #126
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/126#pullrequestreview-6558874928)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52730604565)
+preceded merge `ad83eb85b15d69245156184e80b69a34d1bdd4aa`.
+All four [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52732006072)
+passed, including 3,009 backend tests and 97 frontend tests.
+The offline comparison detected a change hidden by the displayed totals.
+Use the complete state comparison before creating a continuation.
 
 ## Verified in PR #125
 

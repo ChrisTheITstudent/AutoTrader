@@ -11,7 +11,7 @@ from pathlib import Path
 from types import ModuleType
 
 SCRIPT = Path(__file__).absolute()
-BOOTSTRAP = "9d4ccad95a61ed81d51e3d56c7d61ccf16fcaa4d8ef69a38ca514b362e8f3f1c"
+BOOTSTRAP = "2dfc3feaa8bff1ac24a570795dee8733cc6296e7d4ca5da370a26ce0ef014933"
 GATE = "AUTOTRADER_HORIZON_READER"
 SETUP_SPACE = 1536 * 1024 * 1024  # Leave room for the running writer and setup.
 FLAGS = ("-I", "-B", "-S")

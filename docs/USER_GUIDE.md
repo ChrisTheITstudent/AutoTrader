@@ -2,6 +2,12 @@
 
 **M13 · 30 December 2026**
 
+## Continue Trial A
+
+Use only the [supervised continuation](milestones/M13_CONTINUATION.md)
+with the new handover. Keep both original programs stopped. The earlier
+first-start instructions below are for reference. Keep Horizon lab closed.
+
 ## Start with Trial A
 
 **Trial A stopped during its first stability check.** Keep Trial A
@@ -144,7 +150,7 @@ an exchange. It cannot qualify a strategy for real trading.
 
 ### Open Paper accounts
 
-**On hold.** Do not repeat the Trial A start procedure.
+**Do not repeat the Trial A start procedure.** Use the continuation handover.
 
 **Warning.** Closing the browser leaves observation, simulation and
 research running. There is no 30-minute time limit. Keep the PowerShell
@@ -152,7 +158,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [Trial A start procedure](milestones/M13_FORWARD.md#start-and-stop-on-windows).
+1. Follow the [continuation checks](milestones/M13_CONTINUATION.md#before-starting).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -279,12 +285,12 @@ change while the simulator is off. It cannot recover missed observations.
 
 1. If the lab is open, close it with **Ctrl+C** in the lab window.
 2. In the simulator's PowerShell window, press **Ctrl+C** once.
-3. Wait for **Paused. Account history and database digests saved. No qualification credit.**
+3. For the continuation, wait for **Paused. Continuation saved. No qualification credit.**
 4. Wait for the PowerShell prompt before closing the window.
-5. Keep the trial program and the entire `%LOCALAPPDATA%\AutoTrader-M13-Trial-A` folder.
+5. Keep both parent copies, the continuation folder, its claim and every checkout.
 
 If the confirmation is missing, treat the session as interrupted.
-Even after a clean pause, a resume needs [separate verification](milestones/M13_FORWARD.md#resume-the-original-version).
+Even after a clean pause, a resume needs [separate verification](milestones/M13_CONTINUATION.md#pause-or-stop).
 The first start command cannot resume the trial. Never edit a database,
 clear a stop or reset a balance.
 
@@ -309,7 +315,7 @@ committed results. It does not grant permission to resume.
 
 The [offline review](milestones/M13_INTERRUPTION.md) compares a saved
 history with its checkpoint. A match cannot replace a clean pause.
-Keep both copies intact. There is no new start command.
+Keep both copies intact. Never rerun a first-start command.
 
 If the interruption spans Brisbane midnight, the next observation
 cannot supply a missing closing valuation, even for a cash-only account.
@@ -319,16 +325,17 @@ verified restart. An eligible sale still requires all normal checks.
 
 ### Stop the simulation permanently
 
-**Warning.** This command stops Trial A permanently. It cannot stop
-another simulation. Never put the marker in the archived run.
+**Warning.** This command permanently stops the continuation.
+Use it only for an emergency after the continuation folder exists.
+Never put the marker in an archived or original folder.
 For a normal break, [pause instead](#pause-and-resume-the-simulation).
 If the command fails, do not assume the stop took effect.
 
 1. Open a second PowerShell window with the same Windows user account.
-2. Create the file named `STOP` in the existing Trial A data folder.
+2. Create the file named `STOP` in the existing continuation folder.
 
 ~~~powershell
-New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-A\STOP') -ErrorAction Stop
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Continuation-A\STOP') -ErrorAction Stop
 ~~~
 
 3. Check that the simulator stops in the first PowerShell window.
