@@ -2,11 +2,28 @@
 
 **M13 · 30 December 2026**
 
+## Start Trial B
+
+**Keep every earlier run and Horizon lab closed.** Trial B starts
+independent paper accounts with AUD 50 each. It imports no orders,
+balances or model updates. The earlier files stay on your PC.
+Real orders and qualification credit remain disabled.
+
+1. Use ordinary PowerShell in the original Windows profile. Keep
+   ports 8765 and 8766 free. Allow at least 2 GiB of free space.
+2. Use only the reviewed **Trial B** handover. Run it once.
+3. Wait for the Windows sharing check and **Forward paper only**.
+4. [Open Paper accounts](#open-paper-accounts). Check the new run
+   identifier privately. Confirm that the first observation count
+   and both learning counters advance as prices arrive.
+5. If the process stops, follow the [stop procedure](#if-the-paper-process-stops-unexpectedly).
+   Keep the entire trial folder even if it is empty. Do not retry.
+
 ## Continue Trial A
 
-Use only the [supervised continuation](milestones/M13_LINKED_PAPER.md)
-with the new handover. Keep both original programs stopped. The earlier
-first-start instructions below are for reference. Keep Horizon lab closed.
+The [supervised continuation](milestones/M13_LINKED_PAPER.md) stopped.
+Keep its folder, the separate claim and both parent copies. Do not
+repeat the continuation, recovery or first-start commands.
 
 ## Start with Trial A
 
@@ -150,7 +167,7 @@ an exchange. It cannot qualify a strategy for real trading.
 
 ### Open Paper accounts
 
-**Do not repeat the Trial A start procedure.** Use the continuation handover.
+**Use only the Trial B handover.** Do not repeat an earlier command.
 
 **Warning.** Closing the browser leaves observation, simulation and
 research running. There is no 30-minute time limit. Keep the PowerShell
@@ -158,7 +175,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [continuation checks](milestones/M13_LINKED_PAPER.md#before-starting).
+1. Follow the [Trial B startup checks](#start-trial-b).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -285,12 +302,12 @@ change while the simulator is off. It cannot recover missed observations.
 
 1. If the lab is open, close it with **Ctrl+C** in the lab window.
 2. In the simulator's PowerShell window, press **Ctrl+C** once.
-3. For the continuation, wait for **Paused. Continuation saved. No qualification credit.**
+3. Wait for **Trial B paused. Keep all files. No qualification credit.**
 4. Wait for the PowerShell prompt before closing the window.
-5. Keep both parent copies, the continuation folder, its claim and every checkout.
+5. Keep the Trial B folder, every earlier folder, the claim and each checkout.
 
 If the confirmation is missing, treat the session as interrupted.
-Even after a clean pause, a resume needs [separate verification](milestones/M13_LINKED_PAPER.md#pause-or-stop).
+Trial B has no resume command in this release.
 The first start command cannot resume the trial. Never edit a database,
 clear a stop or reset a balance.
 
@@ -298,12 +315,19 @@ clear a stop or reset a balance.
 
 1. If the lab is still open, close it with **Ctrl+C** in the lab window.
 2. Wait for the simulator prompt. Preserve all programs, run folders and backups.
-3. If the terminal shows **Paper stop detail**, report only the text
-   in brackets. For example, `capture/database_busy` means the program
-   encountered a busy or locked database while collecting inputs.
-   Keep the dashboard code, terminal image and files private.
-4. If that line is absent, report that the detail is unavailable.
-   Do not retry the session to obtain it.
+3. Look for **Copy only the following JSON line for troubleshooting.**
+4. Copy the complete line that starts with `{"scope":"m13_paper_stop"`.
+   Include the final brace. A long line can wrap on the screen.
+5. Keep the code, screenshot, saved files and other terminal output private.
+6. If no line appeared, check `%LOCALAPPDATA%` for a new
+   `AutoTrader-M13-Stop-*.txt` file. Use only the matching JSON line.
+   If it is missing, report the bracketed detail or say it is unavailable.
+   Do not start the program to obtain a report.
+
+The [stop report](milestones/M13_PROVIDER_INSPECTIONS.md#read-a-stop-report)
+describes the failed check. A timeout can occur while the program waits
+for a database connection or while it inspects files. The last published
+count is a troubleshooting clue. A replay must verify saved progress.
 
 `file_check/validation` means a file safety check failed. A later
 inspection can find normal files even when the check failed earlier.
@@ -325,17 +349,17 @@ verified restart. An eligible sale still requires all normal checks.
 
 ### Stop the simulation permanently
 
-**Warning.** This command permanently stops the continuation.
-Use it only for an emergency after the continuation folder exists.
+**Warning.** This command permanently stops Trial B.
+Use it only for an emergency after the Trial B folder exists.
 Never put the marker in an archived or original folder.
 For a normal break, [pause instead](#pause-and-resume-the-simulation).
 If the command fails, do not assume the stop took effect.
 
 1. Open a second PowerShell window with the same Windows user account.
-2. Create the file named `STOP` in the existing continuation folder.
+2. Create the file named `STOP` in the existing Trial B folder.
 
 ~~~powershell
-New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Continuation-A\STOP') -ErrorAction Stop
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-B\STOP') -ErrorAction Stop
 ~~~
 
 3. Check that the simulator stops in the first PowerShell window.

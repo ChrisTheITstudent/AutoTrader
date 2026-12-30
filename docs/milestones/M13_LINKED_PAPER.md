@@ -1,8 +1,9 @@
 # M13 supervised paper continuation
 
-**Use only the reviewed handover for this release.** Keep the original
-programs, histories and checkpoints intact. Keep Horizon lab closed.
-There is no real trading, automatic retry or qualification credit.
+**Historical procedure. Keep the continuation closed.** Preserve the
+originals and the claim. Do not run the steps below. Use only the
+[separate Trial B handover](../USER_GUIDE.md#start-trial-b). The
+Trial B emergency command applies only to Trial B.
 
 ## Before starting
 
@@ -45,8 +46,7 @@ PowerShell prompt. The browser alone cannot confirm a clean pause.
 Keep the entire continuation folder, the adjacent claim and all parent
 files. A later resume requires the same release and a clean pause.
 
-**Warning.** An emergency stop is permanent. Use the
-[continuation stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently).
+**Warning.** An emergency stop is permanent. Keep the original stop marker.
 Never clear a stop. If the process exits without the final confirmation,
 keep all files. Do not retry, including after a partially completed setup.
 

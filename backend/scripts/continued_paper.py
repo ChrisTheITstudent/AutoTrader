@@ -25,6 +25,7 @@ from app.observer.prices import INTERVAL
 from app.paper.history import encode
 from app.risk.limits import next_boundary_ms
 from scripts import forward_paper as paper
+from scripts import paper_diagnostics as diagnostics
 from scripts import windows_ancestry as history
 from scripts import windows_forward as host
 from scripts.compare_ancestry import compare
@@ -119,6 +120,7 @@ def _session(journal: LinkedJournal, listener: socket.socket) -> None:
         gate = paper._bind_providers(market, depth)
         asyncio.run(paper.serve(journal, listener, market, depth, gate))
     paper._guard(journal, gate)
+    diagnostics.phase("pause")
     journal.pause()
     paper._guard(journal, gate)
 
@@ -129,7 +131,9 @@ def _run(checkout: Path, revision: str, mode: str, listener: socket.socket) -> N
     from scripts.continuation_probe import verify_platform
 
     print("Checking Windows database sharing on temporary files.", flush=True)
+    diagnostics.phase("probe")
     verify_platform(base)
+    diagnostics.phase("archives")
     with history.protect(base) as protect:
         print("Comparing both saved histories offline. Keep this window open.", flush=True)
         start, clock = now_ms(), monotonic()
@@ -144,6 +148,7 @@ def _run(checkout: Path, revision: str, mode: str, listener: socket.socket) -> N
         require(elapsed >= 0 and abs(elapsed-1000*(monotonic()-clock)) <= INTERVAL)
         print("Offline checks passed. The original history and checkpoint stay read-only.",
               flush=True)
+        diagnostics.phase("lease")
         with _segment(base, revision, new, parent, files, protect) as journal:
             _session(journal, listener)
     print("Paused. Continuation saved. No qualification credit.", flush=True)
@@ -151,24 +156,22 @@ def _run(checkout: Path, revision: str, mode: str, listener: socket.socket) -> N
 
 def main() -> int:
     logging.disable(logging.CRITICAL)
-    try:
-        if sys.platform != "win32" or len(sys.argv) != 4:
-            return 2
-        revision = sys.argv[2]
-        checkout, mode = host._handoff(revision, "--linked")
-        with socket.socket() as listener, socket.socket() as lab:
-            # Reserve the lab port without listening. This is a standalone paper trial.
-            for sock, port in ((listener, 8765), (lab, 8766)):
-                sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-                sock.bind(("127.0.0.1", port))
-            _run(checkout, revision, mode, listener)
-        return 0
-    except paper._EXIT_FAILURES as exc:
+    with diagnostics.session("continuation"):
         try:
-            print(f"Continuation stopped [{paper._stop_detail(exc)}]. Keep all files. No retry.")
-        except paper._EXIT_FAILURES:
-            pass
-        return 2
+            if sys.platform != "win32" or len(sys.argv) != 4:
+                return 2
+            revision = sys.argv[2]
+            checkout, mode = host._handoff(revision, "--linked")
+            with socket.socket() as listener, socket.socket() as lab:
+                # Reserve the lab port without listening. This is a standalone paper trial.
+                for sock, port in ((listener, 8765), (lab, 8766)):
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                    sock.bind(("127.0.0.1", port))
+                _run(checkout, revision, mode, listener)
+            return 0
+        except paper._EXIT_FAILURES as exc:
+            paper.report_stop(exc, continuation=True)
+            return 2
 
 
 if __name__ == "__main__":

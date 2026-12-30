@@ -1,6 +1,7 @@
 """Offline application boundaries. No sockets, public workers or real Windows session."""
 
 import asyncio
+import json
 import signal
 import sqlite3
 from contextlib import asynccontextmanager, closing
@@ -372,10 +373,19 @@ def check_failure(monkeypatch, capsys, error, expected):
     launch.assert_called_once_with(REVISION)
     out, err = capsys.readouterr()
     assert not err
-    assert out.splitlines() == [
+    assert out.splitlines()[:2] == [
         "Paper process stopped. Keep the original files. Do not reset balances or stops.",
         f"Paper stop detail [{expected}]. Do not retry.",
     ]
+    assert "private" not in out and "secret" not in out and "hidden" not in out
+    line, = [line for line in out.splitlines() if line.startswith("{")]
+    assert line == out.splitlines()[-1]
+    data = json.loads(line)
+    assert data["scope"] == "m13_paper_stop"
+    assert data["stage"] == expected.split("/")[0]
+    assert data["reason"] == expected.split("/")[-1]
+    assert data["saved_state"] == "unverified" and data["restart_authorised"] is False
+    return data
 
 
 @pytest.mark.parametrize("error, expected", [
@@ -501,7 +511,11 @@ def test_provider_guard_blocks_publication_and_retains_evidence(
     if stage == "append":
         assert journal.failed
     capsys.readouterr()
-    check_failure(monkeypatch, capsys, caught.value, "guard/"+fault)
+    data = check_failure(monkeypatch, capsys, caught.value, "guard/"+fault)
+    assert data["sites"][0].startswith("guard@")
+    assert data["point"] == ("before_publish" if stage == "append" else "before_capture")
+    if fault == "provider_busy":
+        assert data["gate"] == "drain_timeout" and data["active"] == 1
 
 
 @pytest.mark.parametrize("wall,elapsed", [(27, .027), (-1, 0), (2_001, 0)])

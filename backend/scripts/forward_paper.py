@@ -2,12 +2,14 @@
 
 import asyncio
 import logging
+import os
 import signal
 import socket
 import sqlite3
 import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from functools import partial
 from pathlib import Path
 from time import monotonic
 from types import CodeType, FrameType
@@ -19,13 +21,14 @@ from app.db import Base
 from app.forward.accounts import Forward
 from app.forward.inputs import capture
 from app.forward.markets import MarketWatch
-from app.forward.provider_gate import JournalPresent, ProviderBusy, ProviderGate
+from app.forward.provider_gate import GateFault, JournalPresent, ProviderBusy, ProviderGate, Store
 from app.forward.store import Journal
 from app.forward.web import Dashboard
 from app.market_data.source import now_ms
 from app.observer.prices import INTERVAL
 from app.observer.web import ORIGIN
 from app.risk.recording import Feeds
+from scripts import paper_diagnostics as diagnostics
 from scripts import windows_forward
 from scripts.live_observer import _Reader
 from scripts.m4_public_feeds import PublicFeedError, observe_feeds
@@ -64,8 +67,9 @@ class Server(_Reader):
 
 def _bind_providers(market: Engine, depth: Engine) -> ProviderGate:
     gate = ProviderGate()
-    for engine in (market, depth):
-        event.listen(engine, "checkout", gate.checkout)
+    providers: tuple[tuple[Engine, Store], ...] = ((market, "market"), (depth, "depth"))
+    for engine, name in providers:
+        event.listen(engine, "checkout", partial(gate.checkout, store=name))
         event.listen(engine, "checkin", gate.checkin)
         event.listen(engine, "detach", gate.detach)
     return gate
@@ -94,6 +98,8 @@ def _code(display: Dashboard) -> None:
 
 async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: MarketWatch,
                  stop: asyncio.Event, gate: ProviderGate) -> None:
+    progress = diagnostics.current.get()
+    diagnostics.phase("prices")
     run = journal.run
     last = baseline = now_ms()
     clock = monotonic()
@@ -119,6 +125,8 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             now = checked_time()
             raw = capture(feeds, now, watch.rules(now))
             display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal, gate))
+            if progress is not None:
+                progress.observed(run.count)
             due = run.start+(run.last+1)*INTERVAL
         try:
             await asyncio.wait_for(stop.wait(), min(0.25, max(0.001, (due-now_ms())/1000)))
@@ -128,6 +136,10 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
 
 async def serve(journal: Journal, listener: socket.socket, market: Engine, depth: Engine,
                 gate: ProviderGate) -> None:
+    progress = diagnostics.current.get()
+    if progress is not None:
+        progress.gate = gate
+    diagnostics.phase("dashboard")
     display = Dashboard()
     server = Server(display)
     watch = MarketWatch()
@@ -179,10 +191,57 @@ async def serve(journal: Journal, listener: socket.socket, market: Engine, depth
             server.should_exit = True
 
 
+def _reserve(path: Path, expected: set[str]) -> os.stat_result:
+    """Do not let SQLite adopt a file that arrived after the last inspection."""
+    host = windows_forward
+    root = path.parent
+    lease = host._lease
+    if (lease is None or lease[0] != root or not os.path.samestat(lease[1], host._safe(root))
+            or host.stopped(root) or host._files(root) != expected):
+        raise host.UnexpectedEntry
+    with path.open("xb") as stream:
+        original = os.fstat(stream.fileno())
+    if (not os.path.samestat(original, host._plain(path)) or host.stopped(root)
+            or host._files(root) != expected | {path.name}):
+        raise host.UnexpectedEntry
+    return original
+
+
+class _FreshJournal(Journal):
+    """Trial B has no path through interrupted recovery, including during startup races."""
+
+    def _connect(self, db: Path, fresh: bool) -> sqlite3.Connection:
+        if not fresh:
+            raise windows_forward.UnexpectedEntry
+        original = _reserve(db, {"RUN.lock"})
+        connection = sqlite3.connect(db.as_uri()+"?mode=rw", uri=True, isolation_level=None,
+                                     timeout=1)
+        try:
+            if not os.path.samestat(original, windows_forward._plain(db)):
+                raise windows_forward.UnsafeMetadata
+            return connection
+        except BaseException:
+            connection.close()
+            raise
+
+    def _publish(self) -> None:
+        if self.seq == 1 and os.path.lexists(self.anchor):
+            raise windows_forward.UnexpectedEntry
+        super()._publish()
+
+
 def _database(stack: ExitStack, path: Path) -> Engine:
+    reserved = None
+    if path.parent.name == windows_forward.TRIAL_B:
+        expected = {"RUN.lock", "ledger.db", "ANCHOR"}
+        if path.name == "depth.db":
+            expected.add("market.db")
+        reserved = _reserve(path, expected)
     engine = create_engine(URL.create("sqlite", database=str(path)), hide_parameters=True)
     stack.callback(engine.dispose)
     with engine.connect() as db:
+        if reserved and not os.path.samestat(reserved, windows_forward._plain(path)):
+            raise windows_forward.UnsafeMetadata
         if db.exec_driver_sql("PRAGMA quick_check(1)").scalar() != "ok":
             raise ValueError("invalid provider database")
     Base.metadata.create_all(engine)
@@ -197,35 +256,49 @@ def launch(revision: str) -> None:
         listener.bind(("127.0.0.1", 8765))
         root = windows_forward.preflight(revision)
         print("Trial A. Checking paper accounts before connecting.", flush=True)
-        journal = Journal(root, revision, now_ms())
-        try:
-            _guard(journal, ProviderGate())
-            if journal.active:
-                raise ValueError("interrupted session requires review")
-            journal.begin()
-            with ExitStack() as stack:
-                market = _database(stack, root/"market.db")
-                depth = _database(stack, root/"depth.db")
-                gate = _bind_providers(market, depth)
-                asyncio.run(serve(journal, listener, market, depth, gate))
-            _guard(journal, gate)
-            journal.pause()
-            print("Paused. Account history and database digests saved. No qualification credit.")
-        finally:
-            journal.close()
+        run_session(root, revision, listener)
+        print("Paused. Account history and database digests saved. No qualification credit.")
+
+
+def run_session(root: Path, revision: str, listener: socket.socket) -> None:
+    """Requires the supervised lease and an exclusive local dashboard socket."""
+    writer = _FreshJournal if root.name == windows_forward.TRIAL_B else Journal
+    journal = writer(root, revision, now_ms())
+    try:
+        _guard(journal, ProviderGate())
+        if journal.active:
+            raise ValueError("interrupted session requires review")
+        journal.begin()
+        with ExitStack() as stack:
+            market = _database(stack, root/"market.db")
+            depth = _database(stack, root/"depth.db")
+            gate = _bind_providers(market, depth)
+            asyncio.run(serve(journal, listener, market, depth, gate))
+        _guard(journal, gate)
+        diagnostics.phase("pause")
+        journal.pause()
+    finally:
+        journal.close()
 
 
 # Only inspect code identities after failure. Do not read frame locals, exception
 # text, class names, notes, SQL parameters, or other request and session data.
 _STAGES: dict[CodeType, str] = {
     launch.__code__: "session",
+    run_session.__code__: "session",
+    windows_forward._handoff.__code__: "handoff",
+    windows_forward._acquire.__code__: "lease",
     windows_forward.preflight.__code__: "preflight",
     _database.__code__: "provider_store",
+    _reserve.__code__: "file_check",
+    _FreshJournal._connect.__code__: "journal_create",
+    _FreshJournal._publish.__code__: "anchor_publish",
     serve.__code__: "service",
     follow.__code__: "sampling",
     _code.__code__: "dashboard_access",
     _guard.__code__: "guard",
     windows_forward._files.__code__: "file_check",
+    windows_forward.guard_state.__code__: "guard",
     windows_forward._prior.__code__: "state_check",
     windows_forward._supervised.__code__: "supervision",
     capture.__code__: "capture",
@@ -300,25 +373,86 @@ _EXIT_FAILURES = (Exception, BaseExceptionGroup, SystemExit, KeyboardInterrupt,
                   asyncio.CancelledError)
 
 
+def _evidence(exc: BaseException) -> tuple[str, GateFault | None]:
+    """Locate the two inspections without reading exception text or frame data."""
+    if isinstance(exc, BaseExceptionGroup):
+        found = [_evidence(child) for child in exc.exceptions]
+        return found[0] if all(pair == found[0] for pair in found) else ("multiple", None)
+    trace = exc.__traceback__
+    frames: set[CodeType] = set()
+    while trace:
+        frames.add(trace.tb_frame.f_code)
+        trace = trace.tb_next
+    point = "other"
+    if _guard.__code__ in frames:
+        if Journal.accept.__code__ in frames:
+            point = "before_publish"
+        elif follow.__code__ in frames:
+            point = "before_capture"
+        else:
+            point = "session_check"
+    return point, exc.fault if isinstance(exc, ProviderBusy) else None
+
+
+def _sites(exc: BaseException) -> Iterator[str]:
+    """At most one location per failure. Use known code objects and numeric lines only."""
+    if isinstance(exc, BaseExceptionGroup):
+        for child in exc.exceptions:
+            yield from _sites(child)
+        return
+    trace = exc.__traceback__
+    site = "unmapped"
+    while trace:
+        stage = _STAGES.get(trace.tb_frame.f_code)
+        if stage is not None:
+            site = f"{stage}@{trace.tb_lineno}"
+        trace = trace.tb_next
+    yield f"{site}/{_failure_kind(exc)}"
+
+
+def report_stop(exc: BaseException, *, continuation: bool = False) -> None:
+    """Reporting is best effort. A failed save or terminal can never authorise a retry."""
+    try:
+        detail = _stop_detail(exc)
+        point, fault = _evidence(exc)
+        sites = list(dict.fromkeys(_sites(exc)))[:4]
+        report = diagnostics.render(detail, point, fault, sites)
+    except _EXIT_FAILURES:
+        detail = "unknown"
+        report = (
+            "Stop detail unavailable. Keep all files. Do not retry.\n"
+            "Copy only the following JSON line for troubleshooting.\n"
+            '{"scope":"m13_paper_stop","version":1,"stage":"unknown","reason":"unknown",'
+            '"saved_state":"unverified","restart_authorised":false}'
+        )
+    try:
+        saved = diagnostics.save(report)
+    except _EXIT_FAILURES:
+        saved = False
+    try:
+        if continuation:
+            print(f"Continuation stopped [{detail}]. Keep all files. No retry.")
+        else:
+            print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
+            print(f"Paper stop detail [{detail}]. Do not retry.")
+        if saved:
+            print("A local copy is in %LOCALAPPDATA% under AutoTrader-M13-Stop-*.txt.")
+        print(report, flush=True)
+    except _EXIT_FAILURES:
+        pass
+
+
 def main() -> int:
     if len(sys.argv) != 4 or sys.argv[1] != "--revision" or sys.argv[3] != "--paper":
         return 2
     logging.disable(logging.CRITICAL)
-    try:
-        launch(sys.argv[2])
-        return 0
-    except _EXIT_FAILURES as exc:
+    with diagnostics.session("paper"):
         try:
-            detail = _stop_detail(exc)
-        except _EXIT_FAILURES:
-            detail = "unknown"
-        try:
-            print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
-            print(f"Paper stop detail [{detail}]. Do not retry.")
-        except _EXIT_FAILURES:
-            # A closed terminal must not turn a safe failure into a traceback.
-            pass
-        return 2
+            launch(sys.argv[2])
+            return 0
+        except _EXIT_FAILURES as exc:
+            report_stop(exc)
+            return 2
 
 
 if __name__ == "__main__":

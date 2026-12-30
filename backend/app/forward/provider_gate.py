@@ -2,15 +2,40 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Condition
+from time import monotonic_ns
+from typing import Literal
 
 # At most one existing stop-poll interval to drain the pools. Never retry a write.
 WAIT = 0.25
 
+Store = Literal["market", "depth"]
+FaultReason = Literal[
+    "drain_timeout", "checkout_timeout", "duplicate_checkout", "unknown_checkin",
+    "detached", "nested_inspection", "inspection_failed",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class GateFault:
+    """The first failure, without pool identities, paths or exception text."""
+
+    reason: FaultReason
+    active: int
+    waited_ms: int | None
+    market_active: int = 0
+    depth_active: int = 0
+    oldest_ms: int | None = None
+    blocked_store: Store | None = None
+
 
 class ProviderBusy(ValueError):
     """The two provider pools could not establish exclusive inspection."""
+
+    # Only the gate attaches evidence. Exception arguments are never a source.
+    fault: GateFault | None = None
 
 
 class JournalPresent(ValueError):
@@ -22,48 +47,88 @@ class ProviderGate:
 
     def __init__(self) -> None:
         self._condition = Condition()
-        self._active: set[object] = set()
+        self._active: dict[object, tuple[Store | None, int]] = {}
         self._inspecting = False
         self._broken = False
+        self._fault: GateFault | None = None
 
-    def _fail(self) -> None:
-        self._broken = True
-        self._condition.notify_all()
-        raise ProviderBusy
-
-    def checkout(self, connection: object, record: object, proxy: object) -> None:
+    @property
+    def fault(self) -> GateFault | None:
         with self._condition:
+            return self._fault
+
+    def _latch(
+        self, reason: FaultReason, started_ns: int | None = None,
+        blocked_store: Store | None = None,
+    ) -> None:
+        # Called under the condition. A late return or cleanup must not change the evidence.
+        self._broken = True
+        if self._fault is None:
+            now = monotonic_ns()
+            loans = self._active.values()
+            oldest = min((when for _, when in loans), default=None)
+            self._fault = GateFault(
+                reason=reason,
+                active=len(loans),
+                waited_ms=None if started_ns is None else (now - started_ns) // 1_000_000,
+                market_active=sum(store == "market" for store, _ in loans),
+                depth_active=sum(store == "depth" for store, _ in loans),
+                oldest_ms=None if oldest is None else (now - oldest) // 1_000_000,
+                blocked_store=blocked_store,
+            )
+
+    def _check(self) -> None:
+        if self._broken:
+            self._condition.notify_all()
+            error = ProviderBusy()
+            error.fault = self._fault
+            raise error
+
+    def checkout(
+        self, connection: object, record: object, proxy: object, *, store: Store | None = None,
+    ) -> None:
+        if type(store) is not str or store not in ("market", "depth"):
+            store = None
+        with self._condition:
+            started = monotonic_ns()
             ready = self._condition.wait_for(lambda: not self._inspecting or self._broken, WAIT)
-            if not ready or self._broken or record in self._active:
-                self._fail()
-            self._active.add(record)
+            if not ready:
+                self._latch("checkout_timeout", started, store)
+            elif not self._broken and record in self._active:
+                self._latch("duplicate_checkout")
+            self._check()
+            # Only count time after admission, excluding any wait behind an inspection.
+            self._active[record] = store, monotonic_ns()
 
     def checkin(self, connection: object, record: object) -> None:
         # An invalidated DBAPI handle can be None. Only release its own pool entry.
         with self._condition:
             if record not in self._active:
-                self._broken = True
-            self._active.discard(record)
+                self._latch("unknown_checkin")
+            self._active.pop(record, None)
             self._condition.notify_all()
 
     def detach(self, connection: object, record: object) -> None:
         # A detached connection can still write outside the pool.
         with self._condition:
-            self._broken = True
+            self._latch("detached")
             self._condition.notify_all()
 
     @contextmanager
     def inspect(self) -> Iterator[None]:
         with self._condition:
-            if self._inspecting or self._broken:
-                self._fail()
+            if self._inspecting:
+                self._latch("nested_inspection")
+            self._check()
             self._inspecting = True
         passed = False
         try:
             with self._condition:
+                started = monotonic_ns()
                 idle = self._condition.wait_for(lambda: not self._active or self._broken, WAIT)
-                if not idle or self._broken:
-                    self._fail()
+                if not idle:
+                    self._latch("drain_timeout", started)
+                self._check()
             # Hold admission closed but never hold the condition mutex during file I/O.
             yield
             passed = True
@@ -71,12 +136,11 @@ class ProviderGate:
             with self._condition:
                 # A failed scan must not release queued writes into a suspect directory.
                 if not passed:
-                    self._broken = True
+                    self._latch("inspection_failed")
                 self._inspecting = False
-                broken = self._broken
+                if passed:
+                    self._check()
                 self._condition.notify_all()
-        if broken:
-            raise ProviderBusy
 
     def verify(self, root: Path) -> None:
         for name in ("market.db-journal", "depth.db-journal"):
