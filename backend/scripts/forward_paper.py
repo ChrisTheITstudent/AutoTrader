@@ -13,13 +13,14 @@ from pathlib import Path
 from time import monotonic
 from types import CodeType, FrameType
 
-from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.exc import DBAPIError
 
 from app.db import Base
 from app.forward.accounts import Forward
 from app.forward.inputs import capture
 from app.forward.markets import MarketWatch
+from app.forward.provider_gate import JournalPresent, ProviderBusy, ProviderGate
 from app.forward.store import Journal
 from app.forward.web import Dashboard
 from app.market_data.source import now_ms
@@ -62,12 +63,29 @@ class Server(_Reader):
         self.stop.set()
 
 
-def _guard(journal: Journal) -> None:
+def _bind_providers(market: Engine, depth: Engine) -> ProviderGate:
+    gate = ProviderGate()
+    for engine in (market, depth):
+        event.listen(engine, "checkout", gate.checkout)
+        event.listen(engine, "checkin", gate.checkin)
+        event.listen(engine, "detach", gate.detach)
+    return gate
+
+
+def _check_stop(journal: Journal) -> None:
     if os.path.lexists(journal.root/"STOP"):
         if not journal.failed:
             journal.emergency()
         raise EmergencyStop("permanent emergency stop")
-    windows_forward.guard_state(journal.root)
+
+
+def _guard(journal: Journal, gate: ProviderGate) -> None:
+    _check_stop(journal)
+    with gate.inspect():
+        _check_stop(journal)
+        windows_forward.guard_state(journal.root)
+        gate.verify(journal.root)
+        _check_stop(journal)
 
 
 def _code(display: Dashboard) -> None:
@@ -76,24 +94,32 @@ def _code(display: Dashboard) -> None:
 
 
 async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: MarketWatch,
-                 stop: asyncio.Event) -> None:
+                 stop: asyncio.Event, gate: ProviderGate) -> None:
     run = journal.run
     last = baseline = now_ms()
     clock = monotonic()
     due = run.start + (run.last+1)*INTERVAL
-    while not stop.is_set():
+
+    def checked_time() -> int:
+        nonlocal last
         now = now_ms()
         if now < last or abs((now-baseline)-(monotonic()-clock)*1000) > INTERVAL:
             raise ClockChange("clock changed")
         last = now
+        return now
+
+    while not stop.is_set():
+        now = checked_time()
         if os.path.lexists(journal.root/"STOP"):
-            _guard(journal)
+            _guard(journal, gate)
         if now >= due:
-            _guard(journal)
+            _guard(journal, gate)
             if display.access.remaining() == 0:
                 _code(display)
+            # Refresh after draining the pools. capture() can itself borrow a connection.
+            now = checked_time()
             raw = capture(feeds, now, watch.rules(now))
-            display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal))
+            display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal, gate))
             due = run.start+(run.last+1)*INTERVAL
         try:
             await asyncio.wait_for(stop.wait(), min(0.25, max(0.001, (due-now_ms())/1000)))
@@ -101,7 +127,8 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             pass
 
 
-async def serve(journal: Journal, listener: socket.socket, market: Engine, depth: Engine) -> None:
+async def serve(journal: Journal, listener: socket.socket, market: Engine, depth: Engine,
+                gate: ProviderGate) -> None:
     display = Dashboard()
     server = Server(display)
     watch = MarketWatch()
@@ -124,14 +151,25 @@ async def serve(journal: Journal, listener: socket.socket, market: Engine, depth
                 await asyncio.sleep(.02)
             if server.stop.is_set() or task.done():
                 return
-            _guard(journal)
+            _guard(journal, gate)
             print(f"Forward paper only. Type {ORIGIN}/ in the address bar.")
             print("Ctrl+C pauses. Closing the browser leaves the simulation running.")
             _code(display)
             screen = group.create_task(markets())
+            failure: Exception | None = None
             try:
                 async with observe_feeds(market, depth) as feeds:
-                    await follow(journal, display, feeds, watch, server.stop)
+                    try:
+                        await follow(journal, display, feeds, watch, server.stop, gate)
+                    except Exception as exc:
+                        failure = exc
+                        raise
+            except PublicFeedError:
+                # A failed inspection also blocks final provider flushes. Preserve
+                # the original fault if worker shutdown reports a secondary one.
+                if failure is not None:
+                    raise failure from None
+                raise
             finally:
                 screen.cancel()
             if display.current:
@@ -162,15 +200,16 @@ def launch(revision: str) -> None:
         print("Trial A. Checking paper accounts before connecting.", flush=True)
         journal = Journal(root, revision, now_ms())
         try:
-            _guard(journal)
+            _guard(journal, ProviderGate())
             if journal.active:
                 raise ValueError("interrupted session requires review")
             journal.begin()
             with ExitStack() as stack:
                 market = _database(stack, root/"market.db")
                 depth = _database(stack, root/"depth.db")
-                asyncio.run(serve(journal, listener, market, depth))
-            _guard(journal)
+                gate = _bind_providers(market, depth)
+                asyncio.run(serve(journal, listener, market, depth, gate))
+            _guard(journal, gate)
             journal.pause()
             print("Paused. Account history and database digests saved. No qualification credit.")
         finally:
@@ -204,6 +243,10 @@ _STAGES: dict[CodeType, str] = {
 
 
 def _failure_kind(exc: BaseException) -> str:
+    if isinstance(exc, ProviderBusy):
+        return "provider_busy"
+    if isinstance(exc, JournalPresent):
+        return "journal_present"
     if isinstance(exc, windows_forward.ZeroLinks):
         return "zero_links"
     if isinstance(exc, windows_forward.UnsafeMetadata):

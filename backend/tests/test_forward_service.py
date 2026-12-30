@@ -15,7 +15,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from app.forward import web
+from app.forward import provider_gate, web
 from app.observer.web import ORIGIN
 from app.risk.recording import Feeds
 from app.watch_replay.ledger import RULES
@@ -104,7 +104,8 @@ def test_follow_publishes_committed_samples_without_filling_skipped_slots(local,
         stop.set()
 
     stop.wait = wake
-    asyncio.run(asyncio.wait_for(paper.follow(journal, display, feeds, watch, stop), 2))
+    asyncio.run(asyncio.wait_for(paper.follow(
+        journal, display, feeds, watch, stop, paper.ProviderGate()), 2))
     code = capsys.readouterr().out.splitlines()[-1]
     client = TestClient(display, base_url=ORIGIN)
     response = client.get(API, headers={"Authorization": "Bearer "+code})
@@ -140,7 +141,8 @@ def test_stop_blocks_the_next_publication_even_between_samples(local, when):
 
     stop = SimpleNamespace(is_set=lambda: False, wait=wake)
     with pytest.raises(ValueError, match="emergency stop") as caught:
-        asyncio.run(asyncio.wait_for(paper.follow(journal, display, feeds, watch, stop), 2))
+        asyncio.run(asyncio.wait_for(paper.follow(
+            journal, display, feeds, watch, stop, paper.ProviderGate()), 2))
     assert paper._stop_detail(caught.value) == "guard/emergency_stop"
     assert journal.failed and not journal.active
     assert watch.rules.call_count == int(when != "before")
@@ -158,13 +160,16 @@ def test_follow_rejects_clock_discontinuity_before_sampling(local, advance):
 
     stop = SimpleNamespace(is_set=lambda: False, wait=wake)
     with pytest.raises(ValueError, match="clock changed") as caught:
-        asyncio.run(asyncio.wait_for(paper.follow(journal, display, feeds, watch, stop), 2))
+        asyncio.run(asyncio.wait_for(paper.follow(
+            journal, display, feeds, watch, stop, paper.ProviderGate()), 2))
     assert paper._stop_detail(caught.value) == "sampling/clock_change"
     assert display.current["at_ms"] == T+100
     assert journal.run.count == watch.rules.call_count == 1
 
 
-@pytest.mark.parametrize("mode", ["pause", "reader_exit", "watch_exit", "startup_pause"])
+@pytest.mark.parametrize("mode", [
+    "pause", "reader_exit", "watch_exit", "startup_pause", "flush_error", "guard_error",
+])
 def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_path, mode):
     journal = SimpleNamespace(root=tmp_path)
     listener, market, depth, source = object(), object(), object(), object()
@@ -203,12 +208,20 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
             yield source
         finally:
             closed.append("feeds")
+            if mode in ("guard_error", "flush_error"):
+                raise paper.PublicFeedError("private flush failure")
 
-    async def follow(j, display, feeds, watch, stop):
+    gate = paper.ProviderGate()
+
+    async def follow(j, display, feeds, watch, stop, inspection):
+        assert inspection is gate
         assert (j, feeds, stop) == (journal, source, seen[0].stop)
         assert display.access.remaining() > 0
         await started.wait()
-        if mode != "pause":
+        if mode == "guard_error":
+            (tmp_path/"depth.db-journal").touch()
+            paper._guard(j, inspection)
+        if mode not in ("pause", "flush_error"):
             await stop.wait()
         display.current = {"status": "running", "at_ms": T}
         seen[0].handle_exit(signal.SIGINT, None)
@@ -220,8 +233,13 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
     monkeypatch.setattr(paper, "follow", follow)
     monkeypatch.setattr(paper.windows_forward, "guard_state", Mock())
     monkeypatch.setattr(paper.asyncio, "sleep", fast_sleep)
-    work = asyncio.wait_for(paper.serve(journal, listener, market, depth), 2)
-    if mode in ("reader_exit", "watch_exit"):
+    work = asyncio.wait_for(paper.serve(journal, listener, market, depth, gate), 2)
+    if mode in ("guard_error", "flush_error"):
+        with pytest.raises(ExceptionGroup) as group:
+            asyncio.run(work)
+        expected = "guard/journal_present" if mode == "guard_error" else "service/public_feed"
+        assert paper._stop_detail(group.value) == expected
+    elif mode in ("reader_exit", "watch_exit"):
         with pytest.raises(ExceptionGroup) as group:
             asyncio.run(work)
         assert group.value.subgroup(RuntimeError)
@@ -234,6 +252,8 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
     if mode == "pause":
         assert sorted(closed) == ["feeds", "watch"]
         assert display.current["status"] == "paused"
+    elif mode in ("guard_error", "flush_error"):
+        assert sorted(closed) == ["feeds", "watch"]
     elif mode == "watch_exit":
         assert closed == ["feeds"]
     else:
@@ -272,7 +292,8 @@ def test_launch_requires_exclusive_loopback_and_only_seals_a_clean_pause(
     if fault == "guard":
         guard.side_effect = OSError("guard")
 
-    async def serve(j, sock, market, depth):
+    async def serve(j, sock, market, depth, gate):
+        assert isinstance(gate, paper.ProviderGate)
         assert j == journal and sock == listener
         assert market.url.database == str(tmp_path/"market.db")
         assert depth.url.database == str(tmp_path/"depth.db")
@@ -437,3 +458,85 @@ def test_live_file_stop_uses_fixed_detail_without_paths(tmp_path, monkeypatch, c
     with pytest.raises(ValueError) as caught:
         guard._prior(tmp_path, REVISION, live_root=original)
     check_failure(monkeypatch, capsys, caught.value, "file_check/"+category)
+
+
+@pytest.mark.parametrize("stage", ["before", "append"])
+@pytest.mark.parametrize("fault", ["provider_busy", "journal_present", "emergency_stop"])
+def test_provider_guard_blocks_publication_and_retains_evidence(
+    local, monkeypatch, capsys, stage, fault,
+):
+    journal, display, feeds, watch, _, _ = local
+    gate = paper.ProviderGate()
+    record = object()
+    marker = journal.root/("STOP" if fault == "emergency_stop" else "market.db-journal")
+
+    def on_wait(timeout):
+        marker.touch()
+        gate.checkin(None, record)
+        return True
+
+    def disturb(*_):
+        if fault == "journal_present":
+            marker.touch()
+        else:
+            gate.checkout(None, record, None)
+            if fault == "emergency_stop":
+                monkeypatch.setattr(gate._condition, "wait", on_wait)
+            else:
+                monkeypatch.setattr(provider_gate, "WAIT", 0)
+        return []
+
+    if stage == "before":
+        disturb()
+    else:
+        watch.snapshot.side_effect = disturb
+    with pytest.raises(ValueError) as caught:
+        asyncio.run(asyncio.wait_for(
+            paper.follow(journal, display, feeds, watch, asyncio.Event(), gate), 2))
+    assert watch.rules.call_count == int(stage == "append")
+    assert display.current is None
+    assert journal.seq == 2 + int(fault == "emergency_stop")
+    assert journal.db.execute("SELECT count(slot) FROM events").fetchone() == (0,)
+    assert marker.exists() == (fault != "provider_busy")
+    if stage == "append":
+        assert journal.failed
+    capsys.readouterr()
+    check_failure(monkeypatch, capsys, caught.value, "guard/"+fault)
+
+
+@pytest.mark.parametrize("wall,elapsed", [(27, .027), (-1, 0), (2_001, 0)])
+def test_clock_and_capture_after_provider_inspection(local, monkeypatch, wall, elapsed):
+    journal, display, feeds, watch, clock, guard = local
+    gate = paper.ProviderGate()
+    stop = asyncio.Event()
+    record = object()
+    capture = paper.capture
+
+    def advance(*_):
+        clock.wall += wall
+        clock.elapsed += elapsed
+
+    def read(*args):
+        # The real capture can borrow a provider connection to look up a receipt.
+        with gate._condition:
+            assert not gate._inspecting
+        gate.checkout(None, record, None)
+        try:
+            stop.set()
+            return capture(*args)
+        finally:
+            gate.checkin(None, record)
+
+    guard.side_effect = advance
+    monkeypatch.setattr(paper, "capture", read)
+    operation = paper.follow(journal, display, feeds, watch, stop, gate)
+    if wall != 27:
+        with pytest.raises(paper.ClockChange):
+            asyncio.run(asyncio.wait_for(operation, 2))
+        watch.rules.assert_not_called()
+        assert journal.seq == 2
+    else:
+        asyncio.run(asyncio.wait_for(operation, 2))
+        watch.rules.assert_called_once_with(T+127)
+        assert display.current["at_ms"] == T+127
+        assert journal.seq == 3
