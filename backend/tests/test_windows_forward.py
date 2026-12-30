@@ -2,9 +2,11 @@
 
 import hashlib
 import os
+import stat
 import subprocess
 import sys
 import sysconfig
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -290,6 +292,96 @@ def test_tick_guard(trial, fault, monkeypatch):
         (root/"unrelated").touch()
     with pytest.raises(ValueError):
         paper.guard_state(root)
+
+
+@pytest.fixture
+def live_state(trial, monkeypatch):
+    _prior(trial.state)
+    assert paper.main() == 0
+    _child(trial, monkeypatch)
+    return paper.preflight(PIN)
+
+
+def _metadata_race(monkeypatch, trial, name, *observations):
+    """Simulate an unlink between directory enumeration and a fresh metadata query."""
+    target = trial.state/name
+    if not target.exists():
+        target.touch()
+    original = Path.lstat
+    seen = []
+
+    def lstat(path):
+        if path == trial.state and "redirect" in seen:
+            return original(trial.root)
+        if path != target:
+            return original(path)
+        result = observations[len(seen)]  # Unexpected attempts must fail the test.
+        seen.append(result)
+        if result == "gone":
+            path.unlink()
+        elif result == "denied":
+            raise PermissionError()
+        elif result == "stop":
+            (trial.state/"STOP").touch()
+        elif result == "space":
+            trial.free = paper.FREE-1
+        elif result in (0, 2, "directory", "reparse"):
+            return SimpleNamespace(
+                st_mode=stat.S_IFDIR if result == "directory" else stat.S_IFREG,
+                st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT if result == "reparse" else 0,
+                st_nlink=2 if result == 2 else 0, st_ino=0, st_dev=0,
+            )
+        return original(path)
+
+    monkeypatch.setattr(Path, "lstat", lstat)
+    return seen
+
+
+@pytest.mark.parametrize("name", ["market.db-journal", "depth.db-journal"])
+@pytest.mark.parametrize("after", ["gone", 1, 0, 2, "reparse", "directory", "denied",
+                                   "stop", "space", "redirect"])
+def test_live_journal_recheck_is_bounded_and_strict(live_state, trial, monkeypatch, name, after):
+    seen = _metadata_race(monkeypatch, trial, name, 0, after)
+    if after in ("gone", 1):
+        paper.guard_state(live_state)
+    else:
+        with pytest.raises(PermissionError if after == "denied" else ValueError):
+            paper.guard_state(live_state)
+    assert seen == [0, after]
+    assert (live_state/name).exists() == (after != "gone")
+
+
+@pytest.mark.parametrize("first", [2, "reparse", "directory", "denied"])
+def test_live_journal_rejects_unsafe_first_result(live_state, trial, monkeypatch, first):
+    seen = _metadata_race(monkeypatch, trial, "market.db-journal", first)
+    with pytest.raises(PermissionError if first == "denied" else ValueError):
+        paper.guard_state(live_state)
+    assert seen == [first]
+
+
+@pytest.mark.parametrize("name", [
+    "RUN.lock", "ANCHOR", "ledger.db", "market.db", "depth.db", "ANCHOR.next",
+    "ledger.db-journal", "depth.db-wal", "market.db-shm", "other.db-journal",
+])
+def test_live_guard_never_rechecks_other_files(live_state, trial, monkeypatch, name):
+    seen = _metadata_race(monkeypatch, trial, name, 0)
+    with pytest.raises(ValueError):
+        paper.guard_state(live_state)
+    assert seen == ([] if name == "other.db-journal" else [0])
+
+
+@pytest.mark.parametrize("reader", [False, True])
+def test_preflight_and_reader_keep_strict_link_checks(trial, monkeypatch, reader):
+    _prior(trial.state)
+    assert paper.main() == 0
+    _child(trial, monkeypatch)
+    seen = _metadata_race(monkeypatch, trial, "depth.db-journal", 0)
+    with pytest.raises(ValueError):
+        if reader:
+            paper._prior(trial.state, PIN)
+        else:
+            paper.preflight(PIN)
+    assert seen == [0] and paper._lease is None
 
 
 def test_ctrl_c_permits_bounded_shutdown(trial):

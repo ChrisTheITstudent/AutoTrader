@@ -5,7 +5,10 @@ Trial A, a separate supervised Windows paper session with private
 failure reporting. It uses public prices and simulated funds. It
 starts new accounts and research models. The earlier Windows session
 showed live updates, simulated purchases and research scores. Trial A
-still needs Windows verification. The earlier stops remain unexplained.
+started on Windows and showed prices and learning in both profiles.
+It then stopped with `file_check/validation` before Horizon lab opened.
+The later inventory found no current file anomaly or low-space warning.
+The causes of the Windows stops remain unknown.
 
 [Illustrated instructions](../USER_GUIDE.md#follow-paper-accounts-on-live-prices) |
 [Security](../../SECURITY.md#forward-simulation) |
@@ -13,6 +16,10 @@ still needs Windows verification. The earlier stops remain unexplained.
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
 ## Start and stop on Windows
+
+**Hold.** Keep both simulations and Horizon lab stopped. Preserve
+the pinned programs and histories. Do not repeat the first start.
+The steps below document the original procedure. Wait for a new handover.
 
 **Warning.** Public requests, storage and research updates continue
 when you lock or close the page. No time limit stops this process.
@@ -168,6 +175,29 @@ identifiers or database values. It writes no new file. See the
 The original writer remains pinned to its own revision. Do not
 change the writer revision on an existing run.
 
+The updated checks can report `zero_links`, `unsafe_metadata`,
+`unexpected_entry`, `low_space` or `stop_present` without naming a
+file. Trial A's earlier `validation` label cannot distinguish these.
+
+### Provider rollback journals
+
+An accelerated Linux test reproduced a timing race during SQLite
+commits. A provider rollback journal could report zero hard links
+while SQLite removed it. The next check found no file or a new
+regular file. This test cannot establish what happened on Windows.
+
+Only the running writer's file check can repeat the metadata query.
+For `market.db-journal` or `depth.db-journal`, the first result must
+show a regular file with no reparse point and zero links. The writer
+checks the path once more immediately. It must confirm that the file
+vanished or that it is a regular file with one link and no reparse
+point. It also rechecks the directory identity, stop marker and free
+space. A second zero count or any other failure stops the session.
+
+This check never repeats a transaction or restarts the simulator.
+Startup, recovery, the ledger, stop markers and all other file checks
+retain their existing rules. The pinned Trial A program is unchanged.
+
 ## Screening more markets
 
 BTC and ETH are controls because their reference, depth and risk paths
@@ -211,8 +241,9 @@ stop on the other holding. Linux Chromium checks covered 320 to
 1440 pixels, selection, gaps, lock and expiry. All screenshots use
 invented data. The Windows lease and socket behaviour were simulated.
 
-Check the PR handover for the reviewed revision and hosted checks.
-Verify the trial alone first. Check lab coexistence separately.
+See [PR #123 verification](SPRINT.md#verified-in-pr-123). Standalone
+stability, lab coexistence and continuation remain on hold. After a
+new handover, verify the simulator alone before lab coexistence.
 Record only the stage, counts and observed behaviour. If a failure
 occurs, report only the bracketed category or its absence. Do not
 upload codes, databases or terminal images. A clean pause and a

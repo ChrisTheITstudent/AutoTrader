@@ -407,3 +407,33 @@ def test_report_fails_closed(monkeypatch, capsys):
         monkeypatch.setattr(paper, "print", Mock(side_effect=failure), raising=False)
         assert paper.main() == 2
         assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("category", [
+    "zero_links", "unsafe_metadata", "unexpected_entry", "low_space", "stop_present",
+])
+def test_live_file_stop_uses_fixed_detail_without_paths(tmp_path, monkeypatch, capsys, category):
+    guard = paper.windows_forward
+    journal = tmp_path/"depth.db-journal"
+    original = tmp_path.lstat()
+    free = guard.FREE - int(category == "low_space")
+    monkeypatch.setattr(guard.shutil, "disk_usage", lambda _: SimpleNamespace(free=free))
+    if category == "zero_links":
+        journal.touch()
+        plain = guard._plain
+
+        def missing(path, *, directory=False):
+            if path == journal:
+                raise guard.ZeroLinks("private")
+            return plain(path, directory=directory)
+
+        monkeypatch.setattr(guard, "_plain", missing)
+    elif category == "unsafe_metadata":
+        journal.mkdir()
+    elif category == "unexpected_entry":
+        (tmp_path/"private").touch()
+    elif category == "stop_present":
+        (tmp_path/"STOP").touch()
+    with pytest.raises(ValueError) as caught:
+        guard._prior(tmp_path, REVISION, live_root=original)
+    check_failure(monkeypatch, capsys, caught.value, "file_check/"+category)
