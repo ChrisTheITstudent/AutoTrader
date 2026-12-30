@@ -84,7 +84,7 @@ def _provider(path: Path, *, depth: bool) -> None:
         require(roles == (int(not depth), int(depth)))
 
 
-def _replay(root: Path, revision: str, now: int) -> Review:
+def _replay(root: Path, revision: str, now: int) -> tuple[Review, Follower]:
     _provider(root/"market.db", depth=False)
     _provider(root/"depth.db", depth=True)
     with closing(_connect(root/"ledger.db")) as db:
@@ -104,16 +104,23 @@ def _replay(root: Path, revision: str, now: int) -> Review:
     require([p.name for p in run.profiles] == ["Baseline", "Stress"])
     baseline, stress = (min(m["updates"] for m in p.signals.study.summary())
                         for p in run.profiles)
-    return Review(run.count, run.eligible, run.last+1-run.count, baseline, stress)
+    return Review(run.count, run.eligible, run.last+1-run.count, baseline, stress), watch
 
 
 def review(source: Path, checkpoint: Path, revision: str, now: int) -> Review:
     """Return counts only. Matching copies do not establish independent provenance."""
+    return verified_pair(source, checkpoint, revision, now)[0]
+
+
+def verified_pair(
+    source: Path, checkpoint: Path, revision: str, now: int,
+) -> tuple[Review, Follower, dict[str, str]]:
+    """Only for separately protected, stationary inputs. Never grant restart permission."""
     require(re.fullmatch("[0-9a-f]{40}", revision) is not None)
     require(type(now) is int and now > 0)
     original = _inspect(source, revision)
     saved = _inspect(checkpoint, revision)
     require(original.root[:2] != saved.root[:2] and original.digests == saved.digests)
-    result = _replay(checkpoint, revision, now)
+    result, watch = _replay(checkpoint, revision, now)
     require(_inspect(source, revision) == original and _inspect(checkpoint, revision) == saved)
-    return result
+    return result, watch, original.digests

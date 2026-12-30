@@ -74,6 +74,8 @@ def _link(prev: str, data: bytes) -> str:
 class Journal:
     """Single writer under the process lease. Replay never starts the public adapters."""
 
+    _requires_pause = False
+
     def __init__(self, root: Path, revision: str, now: int):
         require(re.fullmatch("[0-9a-f]{40}", revision) is not None)
         self.root, self.revision = root, revision
@@ -87,22 +89,36 @@ class Journal:
         require(fresh == (not self.anchor.exists()) and not (root/"STOP").exists())
         if fresh:
             require(not any(p.name != "RUN.lock" for p in root.iterdir()))
-        self.db = sqlite3.connect(db, isolation_level=None, timeout=1)
+        self.db = self._connect(db, fresh)
         try:
             self.db.execute("PRAGMA trusted_schema=OFF")
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_ROW+4096)
             if fresh:
                 self.db.execute(SCHEMA)
-                self.identity = secrets.token_hex(16)
-                self.run = Forward(now)
-                self._append(dict(kind="start", version=VERSION, revision=revision,
-                                  run_id=self.identity, start=now))
+                self._append(self._initial(now))
             else:
                 self._recover(now)
         except BaseException:
             self.db.close()
             raise
+
+    def _connect(self, db: Path, fresh: bool) -> sqlite3.Connection:
+        return sqlite3.connect(db, isolation_level=None, timeout=1)
+
+    def _initial(self, now: int) -> Row:
+        self.identity = secrets.token_hex(16)
+        self.run = Forward(now)
+        return dict(kind="start", version=VERSION, revision=self.revision,
+                    run_id=self.identity, start=now)
+
+    def _load_header(self, item: Row) -> None:
+        require(item["kind"] == "start" and item["version"] == VERSION
+                and item["revision"] == self.revision
+                and re.fullmatch("[a-f0-9]{32}", item["run_id"]) is not None)
+        self.identity = item["run_id"]
+        self.run = Forward(item["start"])
+        self.last_time = self.run.start
 
     def close(self) -> None:
         self.db.close()
@@ -151,14 +167,10 @@ class Journal:
             kind = item["kind"]
             require(item.get("slot") == slot)
             if not self.seq:
-                require(kind == "start" and item["version"] == VERSION
-                        and item["revision"] == self.revision
-                        and re.fullmatch("[a-f0-9]{32}", item["run_id"]) is not None)
-                self.identity = item["run_id"]
-                self.run = Forward(item["start"])
-                self.last_time = self.run.start
+                self._load_header(item)
             elif kind == "open":
                 require(item["previous_clean"] is (not self.active))
+                require(not self._requires_pause or not self.active)
                 self.active = True
                 self.restart = bool(self.run.count)
                 seal = None
@@ -177,7 +189,9 @@ class Journal:
             prior = self.head
             self.seq, self.head = seq, digest
         require(self.seq > 0 and now >= self.last_time)
-        if self.next.exists():
+        if self._requires_pause:
+            require(not self.active and seal is not None and not os.path.lexists(self.next))
+        elif self.next.exists():
             staged = _read(self.next)
             require(re.fullmatch("[a-f0-9]{64}", staged) is not None)
             if self.head == anchor:

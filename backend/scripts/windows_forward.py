@@ -9,6 +9,8 @@ import shutil
 import stat
 import subprocess
 import sys
+from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
 from typing import BinaryIO
@@ -18,6 +20,8 @@ SCRIPT = Path(__file__).absolute()
 GUARD_SHA256 = "e01f6482b021ff5bda3a957a29f98af38fe4a62e9cfacee445200e10ec8731db"
 GATE = "AUTOTRADER_M13_FORWARD_PAPER"
 STATE = "AutoTrader-M13-Trial-A"
+LINKED = "AutoTrader-M13-Continuation-A"
+CLAIM = "AutoTrader-M13-Continuation-A.once"
 FREE = 512 * 1024 * 1024
 FILES = {"RUN.lock", "ANCHOR", "ANCHOR.next", "market.sha256", "market.next",
          "ledger.db", "market.db", "depth.db"}
@@ -199,19 +203,31 @@ def _supervised() -> bool:
 _lease: tuple[Path, os.stat_result, BinaryIO, str] | None = None
 
 
-def preflight(revision: str) -> Path:
-    """Run once in the supervised child before database access or public connections."""
-    global _lease
+_guard_parent: Callable[[], None] | None = None
+
+
+def _handoff(revision: str, option: str) -> tuple[Path, str]:
     _require(_lease is None)
     guard, checkout = _checkout(revision)
     _require(Path.cwd() == checkout/"backend")
-    _require(sys.argv[1:] == ["--revision", revision, "--paper"])
+    _require(sys.argv[1:] == ["--revision", revision, option])
     pid, pin, tick, wall, mode = os.environ.get(GATE, "").split()
     _require(pid == str(os.getppid()) and pin == revision and _supervised())
     _require(dict(os.environ) == {**guard._environment(), GATE: os.environ[GATE]})
     guard._verify(checkout, revision, prepared=True)
     _require(guard._elapsed((int(tick), int(wall))) < guard.STARTUP)
-    root = checkout.parent/STATE
+    return checkout, mode
+
+
+def preflight(revision: str) -> Path:
+    """The normal writer can only use the original state and handoff."""
+    checkout, mode = _handoff(revision, "--paper")
+    return _acquire(checkout.parent/STATE, revision, mode)
+
+
+def _acquire(root: Path, revision: str, mode: str) -> Path:
+    global _lease
+    _require(_lease is None)
     files = _files(root)
     _require(mode in ("start", "resume"))
     # A fresh trial cannot adopt another process's lock, even an empty one.
@@ -248,6 +264,10 @@ def guard_state(root: Path) -> None:
     _require(root == expected and os.path.samestat(_plain(root, directory=True), original))
     _require(_supervised() and not getproxies())
     _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
+    if root.name == LINKED:
+        if _guard_parent is None:
+            raise ValueError("unprotected continuation")
+        _guard_parent()
     _require(_prior(root, revision, live_root=original))
     _require(os.path.samestat(_plain(root/"RUN.lock"), os.fstat(stream.fileno())))
 
@@ -275,25 +295,45 @@ def _startup_state(state: Path, revision: str) -> bool:
     return _prior(state, revision)
 
 
+@lru_cache(maxsize=1)
+def ancestors(base: Path) -> tuple[str, ...]:
+    # Pin one unambiguous, existing archive for this process. Never choose by age.
+    archives = [p.name for p in base.iterdir()
+                if re.fullmatch("AutoTrader-M13-Checkpoint-[0-9]+", p.name)]
+    _require(len(archives) == 1)
+    return STATE, STATE+"-Checkpoint", "AutoTrader-M13-Forward-v1", archives[0]
+
+
+def stopped(state: Path) -> bool:
+    if os.path.lexists(state/"STOP"):
+        return True
+    return state.name == LINKED and any(
+        os.path.lexists(state.parent/name/"STOP") for name in ancestors(state.parent)
+    )
+
+
 def _watch(
     child: subprocess.Popen[bytes], state: Path, guard: ModuleType, revision: str,
 ) -> int:
     stopping = emergency = None
+    pending = state.name == LINKED and not os.path.lexists(state)
     try:
         while True:
             try:
-                _plain(state, directory=True)
-                if emergency is None and os.path.lexists(state/"STOP"):
+                pending = pending and not os.path.lexists(state)
+                volume = state.parent if pending else state
+                _plain(volume, directory=True)
+                if emergency is None and stopped(state):
                     emergency = guard._stamp()
                 if emergency is not None:
                     # Permit the child to record the stop even on the last tick.
                     _require(guard._elapsed(emergency) < 4)
                 else:
-                    _require(shutil.disk_usage(state).free >= FREE)
+                    _require(shutil.disk_usage(volume).free >= FREE)
                 if stopping is not None:
                     _require(guard._elapsed(stopping) < 20)
                 result = child.wait(timeout=0.25)
-                if emergency is not None or os.path.lexists(state/"STOP"):
+                if emergency is not None or stopped(state):
                     return 2
                 return 0 if result == 0 else 2
             except subprocess.TimeoutExpired:
@@ -307,8 +347,31 @@ def _watch(
         if child.poll() is None:
             child.kill()
             child.wait(timeout=5)
-        if emergency is not None or os.path.lexists(state/"STOP"):
-            _seal_stop(state, revision)
+        if emergency is not None or stopped(state):
+            if state.name != LINKED or os.path.lexists(state/"RUN.lock"):
+                _seal_stop(state, revision)
+
+
+def _prepare(checkout: Path, revision: str, guard: ModuleType) -> None:
+    backend = checkout/"backend"
+    env = guard._environment()
+
+    def setup(*args: str, timeout: int) -> None:
+        subprocess.run(args, cwd=backend, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       check=True, timeout=timeout)
+
+    print("Preparing a fresh environment for paper simulation.", flush=True)
+    (checkout/"logs").mkdir()
+    (backend/".venv").mkdir()
+    setup(sys.executable, *FLAGS, "-m", "venv", ".venv", timeout=180)
+    setup(str(backend/".venv/Scripts/python.exe"), "-I", "-B", "-m", "pip", "--isolated",
+          "install", "--no-input", "--disable-pip-version-check", "--no-cache-dir",
+          "--retries", "0", "--require-hashes", "--only-binary=:all:", "--no-deps",
+          "-r", "requirements.lock", timeout=900)
+    guard._verify(checkout, revision, prepared=True)
+    setup(sys.executable, *FLAGS, "-c", CHECK, timeout=60)
+    guard._verify(checkout, revision, prepared=True)
 
 
 def launch(revision: str, *, new: bool) -> int:
@@ -334,32 +397,15 @@ def launch(revision: str, *, new: bool) -> int:
             with (state/"RUN.lock").open("r+b") as probe:
                 _lock(probe)
         mode = "resume" if resume else "start"
-        backend = checkout/"backend"
-        env = guard._environment()
-
-        def setup(*args: str, timeout: int) -> None:
-            subprocess.run(args, cwd=backend, env=env, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           check=True, timeout=timeout)
-
-        stage = "locked package setup"
-        print("Preparing a fresh environment for paper simulation.", flush=True)
-        (checkout/"logs").mkdir()
-        (backend/".venv").mkdir()
-        setup(sys.executable, *FLAGS, "-m", "venv", ".venv", timeout=180)
-        setup(str(backend/".venv/Scripts/python.exe"), "-I", "-B", "-m", "pip", "--isolated",
-              "install", "--no-input", "--disable-pip-version-check", "--no-cache-dir",
-              "--retries", "0", "--require-hashes", "--only-binary=:all:", "--no-deps",
-              "-r", "requirements.lock", timeout=900)
-        stage = "offline preflight"
-        guard._verify(checkout, revision, prepared=True)
-        setup(sys.executable, *FLAGS, "-c", CHECK, timeout=60)
-        guard._verify(checkout, revision, prepared=True)
+        stage = "locked package setup or offline preflight"
+        _prepare(checkout, revision, guard)
         _require(os.path.samestat(_plain(state, directory=True), original))
         _require(_startup_state(state, revision) == resume)
         if new:
             _require(not _files(state))
         stage = "paper session"
+        backend = checkout/"backend"
+        env = guard._environment()
         tick, wall = guard._stamp()
         child = subprocess.Popen(
             [sys.executable, *FLAGS, "-c", CHILD, "--revision", revision, "--paper"],
@@ -373,7 +419,62 @@ def launch(revision: str, *, new: bool) -> int:
         return 2
 
 
+def _linked_launch(revision: str, action: str, expected: str) -> int:
+    """Never start or resume the original directory through this command."""
+    stage = "release verification"
+    try:
+        _require(action in ("--continue-a", "--resume-a"))
+        _require(re.fullmatch(r"[0-9]{1,12}(,[0-9]{1,12}){4}", expected) is not None)
+        guard, checkout = _checkout(revision)
+        guard._verify(checkout, revision, prepared=False)
+        base = checkout.parent
+        root, record = base/LINKED, base/CLAIM
+        new = action == "--continue-a"
+
+        def check() -> None:
+            if stopped(root):
+                # Never seal an ancestor. Only a previously claimed child may be sealed.
+                if os.path.lexists(record) and os.path.lexists(root/"RUN.lock"):
+                    _plain(record)
+                    _seal_stop(root, revision)
+                raise StopPresent
+            _require(shutil.disk_usage(base).free >= 2*1024**3)
+            for name in ancestors(base):
+                _plain(base/name, directory=True)
+            if new:
+                _require(not os.path.lexists(record) and not os.path.lexists(root))
+            else:
+                _plain(record)
+                _require(_prior(root, revision))
+                with (root/"RUN.lock").open("r+b") as probe:
+                    _lock(probe)
+
+        stage = "continuation preconditions"
+        check()
+        stage = "locked setup or offline preflight"
+        _prepare(checkout, revision, guard)
+        check()
+        stage = "supervised continuation"
+        mode = ("first" if new else "paused")+"."+expected
+        tick, wall = guard._stamp()
+        env = {**guard._environment(), GATE: f"{os.getpid()} {revision} {tick} {wall} {mode}"}
+        code = BOOT + "runpy.run_module('scripts.continued_paper', run_name='__main__')"
+        child = subprocess.Popen(
+            [sys.executable, *FLAGS, "-c", code, "--revision", revision, "--linked"],
+            cwd=checkout/"backend", env=env,
+        )
+        _require(_watch(child, root, guard, revision) == 0)
+        _require(not stopped(root) and _startup_state(root, revision))
+        _plain(record)
+        return 0
+    except (Exception, KeyboardInterrupt):
+        print(f"Stopped at {stage}. Preserve all files. Do not retry.")
+        return 2
+
+
 def main() -> int:
+    if len(sys.argv) == 5 and sys.argv[1] == "--revision":
+        return _linked_launch(sys.argv[2], sys.argv[3], sys.argv[4])
     if (len(sys.argv) != 4 or sys.argv[1] != "--revision"
             or sys.argv[3] not in ("--new", "--resume")):
         return 2

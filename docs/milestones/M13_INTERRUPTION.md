@@ -10,7 +10,8 @@ The [offline review](../../backend/app/horizons/interruption.py) checks
 one interrupted first session. It returns counts for recorded, eligible
 and missed observations and the minimum model updates in each profile.
 It always reports `restart_authorised=False` on success. A failed check
-returns no report. No launcher calls this module.
+returns no report. The [continuation](M13_LINKED_PAPER.md) also uses
+the verified reader under separate Windows file guards.
 
 Two copies can share the same error. Matching them cannot prove their
 origin or identify the cause of a stop. The review cannot recover an
@@ -20,8 +21,8 @@ observation that the writer did not commit.
 
 Use isolated, stationary copies only. The caller must verify the local
 paths, clock, original release and ownership of the copies. The caller
-must exclude writes and replacements throughout the check. No Windows
-wrapper or permission to inspect the owner's files is included.
+must exclude writes and replacements throughout the check. The standalone
+report cannot grant permission to start a writer.
 
 - Check both folders for exactly five regular files. Reject a stop,
   a staged write, database sidecars, unexpected links or a changed pin.
@@ -60,12 +61,9 @@ The files stayed unchanged. Neither this experiment nor the tests used
 the owner's Windows history. The report alone does not compare two
 engines or reconstruct the inputs to the market comparison screen.
 
-## Next decision
+## Separate continuation
 
-Owner approval is required before building a separate writer that can
-use a verified history from an earlier revision. Keep the original
-launcher unchanged. The design must prevent duplicate continuations,
-preserve all stops and record the gap. Test failures during creation,
-publication, pause and replay before considering a Windows handover.
-The [provider inspection change](M13_PROVIDER_INSPECTIONS.md) still needs
-full Windows verification. M13 and M13.1 remain open.
+The owner approved a separate supervised paper continuation. Only the
+[linked writer](M13_LINKED_PAPER.md) can use the verified parent. Keep
+the existing first-start and normal resume restrictions. The original
+programs and Horizon lab must stay closed. M13 and M13.1 remain open.
