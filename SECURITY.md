@@ -23,7 +23,7 @@ procedure below.
 
 ## Forward simulation
 
-Only the [continuation handover](docs/milestones/M13_CONTINUATION.md)
+Only the [continuation handover](docs/milestones/M13_LINKED_PAPER.md)
 applies to the interrupted trial. Keep both earlier programs and Horizon
 lab stopped. Preserve the new folder and the separate claim together.
 The original history stays read-only. The two readers must agree before

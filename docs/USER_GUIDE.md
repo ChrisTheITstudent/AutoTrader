@@ -4,7 +4,7 @@
 
 ## Continue Trial A
 
-Use only the [supervised continuation](milestones/M13_CONTINUATION.md)
+Use only the [supervised continuation](milestones/M13_LINKED_PAPER.md)
 with the new handover. Keep both original programs stopped. The earlier
 first-start instructions below are for reference. Keep Horizon lab closed.
 
@@ -158,7 +158,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [continuation checks](milestones/M13_CONTINUATION.md#before-starting).
+1. Follow the [continuation checks](milestones/M13_LINKED_PAPER.md#before-starting).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -290,7 +290,7 @@ change while the simulator is off. It cannot recover missed observations.
 5. Keep both parent copies, the continuation folder, its claim and every checkout.
 
 If the confirmation is missing, treat the session as interrupted.
-Even after a clean pause, a resume needs [separate verification](milestones/M13_CONTINUATION.md#pause-or-stop).
+Even after a clean pause, a resume needs [separate verification](milestones/M13_LINKED_PAPER.md#pause-or-stop).
 The first start command cannot resume the trial. Never edit a database,
 clear a stop or reset a balance.
 

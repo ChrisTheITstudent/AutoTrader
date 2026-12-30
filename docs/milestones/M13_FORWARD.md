@@ -17,7 +17,7 @@ The causes of the Windows stops remain unknown.
 
 ## Separate supervised continuation
 
-Use the [new handover](M13_CONTINUATION.md) only. The historical steps
+Use the [new handover](M13_LINKED_PAPER.md) only. The historical steps
 below and the original resume procedure cannot continue this trial.
 
 ## Start and stop on Windows

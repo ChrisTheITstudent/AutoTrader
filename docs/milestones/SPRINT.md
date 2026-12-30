@@ -18,7 +18,7 @@ Never transfer model updates, balances, positions or fills into the trial.
 | M13-60. Verify [provider journal checks](M13_FORWARD.md#provider-rollback-journals) | Engineering | The immediate second check in PR #124 still observed zero links on Windows. Keep the failure on record. |
 | M13-61. Coordinate [provider inspections](M13_PROVIDER_INSPECTIONS.md) | Engineering | The standalone Windows test passed with synthetic transactions. Full Windows integration and sustained stability remain open. |
 | M13-62. Review [interrupted histories](M13_INTERRUPTION.md) | Engineering | Check two stationary copies offline. Compare internal state in synthetic tests. No migration or launch. |
-| M13-63. Build the [continuation](M13_CONTINUATION.md) | Engineering | Owner approved. Keep original files read-only. Verify both engines before a separate claim. Test interruptions and clean replay. |
+| M13-63. Build the [continuation](M13_LINKED_PAPER.md) | Engineering | Owner approved. Keep original files read-only. Verify both engines before a separate claim. Test interruptions and clean replay. |
 | M13-64. Verify standalone operation | Chris and Engineering | Pending Windows checks. Verify the original account history, stop handling, incoming prices and both research profiles before any lab work. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |

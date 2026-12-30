@@ -10,7 +10,7 @@ The [offline review](../../backend/app/horizons/interruption.py) checks
 one interrupted first session. It returns counts for recorded, eligible
 and missed observations and the minimum model updates in each profile.
 It always reports `restart_authorised=False` on success. A failed check
-returns no report. The [continuation](M13_CONTINUATION.md) also uses
+returns no report. The [continuation](M13_LINKED_PAPER.md) also uses
 the verified reader under separate Windows file guards.
 
 Two copies can share the same error. Matching them cannot prove their
@@ -64,6 +64,6 @@ engines or reconstruct the inputs to the market comparison screen.
 ## Separate continuation
 
 The owner approved a separate supervised paper continuation. Only the
-[linked writer](M13_CONTINUATION.md) can use the verified parent. Keep
+[linked writer](M13_LINKED_PAPER.md) can use the verified parent. Keep
 the existing first-start and normal resume restrictions. The original
 programs and Horizon lab must stay closed. M13 and M13.1 remain open.
