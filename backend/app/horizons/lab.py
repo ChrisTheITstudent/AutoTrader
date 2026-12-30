@@ -12,6 +12,7 @@ from app.forward.store import require
 from app.horizons.costs import CostsStudy
 from app.horizons.learning import Study
 from app.horizons.reader import Follower
+from app.horizons.strategies import Strategies
 from app.watch_replay.comparison import ACCOUNTS, _costed
 
 PROFILES = ("Baseline", "Stress")
@@ -65,6 +66,7 @@ class Trace:
 class Analysis:
     def __init__(self, name: str):
         self.study = Study()
+        self.strategies = Strategies(name)
         self.costs = CostsStudy(name)
         self.traces = {k: Trace() for k in ACCOUNTS}
 
@@ -72,6 +74,7 @@ class Analysis:
         broken = result["broken"]
         prices = _costed(ev.tick, ev.market, profile.costs) if ev.market and not broken else {}
         self.study.step(ev.tick.at_ms, prices)
+        self.strategies.step(ev, prices, self.study, broken)
         data = result["profiles"][profile.name]
         self.costs.step(ev, data, broken)
         for key, account in data["accounts"].items():
@@ -84,7 +87,8 @@ class Analysis:
             rows.append(dict(id=k, name=view["name"], point=view["points"][-1],
                              summary=view["summary"], reasons=self.traces[k].report()))
         return dict(accounts=rows, history=self.traces[key].history(),
-                    costs=self.costs.view(), learning=self.study.view())
+                    costs=self.costs.view(), learning=self.study.view(),
+                    strategies=self.strategies.view())
 
 
 class Lab:

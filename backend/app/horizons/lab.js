@@ -37,6 +37,12 @@
   const models = ["logistic","ridge","forest","ensemble"];
   const labels = ["Cash","Hold BTC","Hold ETH","Momentum","Mean reversion","Reversal",
     "Logistic","Ridge","Forest","Ensemble","Consensus","Adaptive"];
+  const research = [
+    ["bottom","Bottom Reversal","Tests a recovery after a dip and two consecutive rises."],
+    ["peak","Peak Exit","Looks for two declines after the position has shown a gain."],
+    ["trailing","Dynamic Trailing","Raises the exit floor as gains grow, allowing for recent price changes."],
+    ["adaptive_exit","Adaptive Entry and Exit","Compares forecasts with past errors and combines peak and trailing exits."]
+  ];
   ids.forEach((id,i) => $("account").add(new Option(labels[i],id)));
   models.forEach(m => $("model").add(new Option(display(m),m)));
   horizons.forEach(n => $("seconds").add(new Option(period(n), String(n))));
@@ -57,6 +63,33 @@
   function check(ok) {
     if (!ok) throw new Error("Unverified lab data");
   }
+  function checkBalance(d, {point:p,summary:s}) {
+    check(p.at_ms === d.at_ms && p.slot === d.slot && [p.cash,p.available_aud,p.reserved_aud,p.fees]
+      .every(x => cash(x) && x >= 0) && within(p.cash,Number(p.available_aud)+Number(p.reserved_aud)) &&
+      (p.equity === null ? s.net_aud === null && p.asset_aud === null :
+        cash(p.equity) && cash(p.asset_aud) && cash(s.net_aud) &&
+        within(p.equity,Number(p.cash)+Number(p.asset_aud)) && within(s.net_aud,p.equity-50)));
+  }
+  function checkStrategies(d) {
+    check(Array.isArray(d.strategies) && d.strategies.length === research.length);
+    check([d.costs.taker_bps,d.costs.fx_bps].every(n=>count(n) && n>0));
+    d.strategies.forEach((row,i)=>{
+      const {point:p,summary:s} = row;
+      checkBalance(d,row);
+      check(row.id === research[i][0] && row.name === research[i][1] &&
+        [s.closed,s.wins,s.losses,row.loss_breaches,row.triggers].every(count) &&
+        s.wins+s.losses <= s.closed && row.loss_breaches <= s.losses &&
+        cash(s.fees_aud) && within(s.fees_aud,p.fees) && cash(s.drawdown_pct) && s.drawdown_pct >= 0 &&
+        cash(row.worst_overrun_aud) && row.worst_overrun_aud >= 0 &&
+        (row.worst_overrun_aud > 0) === (row.loss_breaches > 0) &&
+        [row.position_net_aud,row.peak_aud,row.exit_floor_aud].every(x=>x===null || cash(x)) &&
+        (row.budget_aud===null || cash(row.budget_aud) && row.budget_aud >= 0) &&
+        (row.horizon_s===null || count(row.horizon_s) && row.horizon_s > 0) &&
+        (p.asset===null || symbols.includes(p.asset)) && typeof s.pending === "boolean" &&
+        typeof p.action === "string" && p.action.length && typeof p.reason === "string" &&
+        [p.stop,row.exit_reason].every(x=>x===null || typeof x==="string" && x.length));
+    });
+  }
   function validate(d) {
     check(d.scope === "m13_horizons" && d.credit === 0 && /^[a-f0-9]{32}$/.test(d.run_id) &&
       ["following","paused","stale"].includes(d.status) && d.profile === $("profile").value &&
@@ -68,13 +101,10 @@
       (d.status !== "following" || d.now_ms-d.at_ms <= 6000));
     if (observed) check(observed.run === d.run_id && observed.slot <= d.slot &&
       observed.now <= d.now_ms && observed.samples <= d.samples && observed.eligible <= d.eligible);
-    for (const {point:p,summary:s,reasons} of d.accounts) {
-      check(p.at_ms === d.at_ms && p.slot === d.slot && [p.cash,p.available_aud,p.reserved_aud,p.fees]
-        .every(x => cash(x) && x >= 0) && within(p.cash,Number(p.available_aud)+Number(p.reserved_aud)) &&
-        (p.equity === null ? s.net_aud === null && p.asset_aud === null :
-          cash(p.equity) && cash(p.asset_aud) && cash(s.net_aud) &&
-          within(p.equity,Number(p.cash)+Number(p.asset_aud)) && within(s.net_aud,p.equity-50)) &&
-        reasons.every(r => count(r.count) && typeof r.reason === "string"));
+    checkStrategies(d);
+    for (const account of d.accounts) {
+      checkBalance(d,account);
+      check(account.reasons.every(r => count(r.count) && typeof r.reason === "string"));
     }
     let last = -1;
     for (const p of d.history) {
@@ -157,6 +187,10 @@
     set("state",live ? "Following · "+fixed(lag/1000,1)+" s old" :
       data.status === "paused" ? "Paused · history" : "Stale · history");
     $("state").className = live ? "mint" : "gold";
+    if (current === "strategies") {
+      set("strategyState",$("state").textContent+" · "+time(data.at_ms)+" AEST");
+      $("strategyState").className = $("state").className;
+    }
     if (current === "learning") {
       const due = study().next_ms;
       const wait = Math.ceil((due-data.now_ms-ms)/1000);
@@ -423,6 +457,41 @@
       a.reasons.map(item=>[display(item.action),display(item.reason),num(item.count)]));
     else set("reasons","No grouped reasons yet.");
   }
+  function strategies() {
+    const c=data.costs;
+    set("strategyProfile",data.profile+" · Results in AUD");
+    set("strategyCosts","Per side · Exchange "+bp(c.taker_bps)+" · Conversion "+bp(c.fx_bps)+
+      ". One basis point (bp) is 0.01%.");
+    table("strategyResults",["Strategy","Net worth","Net P&L","Fees paid","Wins / closed",
+      "Worst drawdown","Loss triggers","Overruns","Largest overrun"],data.strategies.map(r=>{
+        const s=r.summary;
+        return [r.name,money(r.point.equity),pnl(s.net_aud),money(s.fees_aud),
+          num(s.wins)+" / "+num(s.closed),fixed(s.drawdown_pct)+"%",num(r.triggers),
+          num(r.loss_breaches),r.loss_breaches ? "$"+r.worst_overrun_aud : missing];
+      }));
+    $("strategyCards").replaceChildren(...data.strategies.map((r,i)=>{
+      const card=node("article",null,"panel"), p=r.point;
+      const header=node("div",null,"row"), values=node("dl");
+      header.append(node("h3",r.name),node("strong",p.asset||"Cash","blue"));
+      const status=[display(p.action),p.reason.replaceAll("_"," ")];
+      if (r.summary.pending && p.action!=="pending") status.push("Pending");
+      card.append(header,node("p",research[i][2]),node("p",status.filter(Boolean).join(" · "),"notice"));
+      if (p.stop) card.append(node("p","Risk block · "+display(p.stop),"gold"));
+      if (r.exit_reason) card.append(node("p","Exit triggered · "+display(r.exit_reason),"gold"));
+      const metrics=[
+        ["Position P&L",pnl(r.position_net_aud),tone(r.position_net_aud)],
+        ["Peak P&L",pnl(r.peak_aud)],["Horizon",r.horizon_s==null?missing:period(r.horizon_s)],
+        ["Loss budget",money(r.budget_aud)],["Exit floor",pnl(r.exit_floor_aud)]
+      ];
+      for (const [name,value,cls] of metrics) {
+        const field=node("div");
+        field.append(node("dt",name),node("dd",value,cls));
+        values.append(field);
+      }
+      card.append(values);
+      return card;
+    }));
+  }
   function costs() {
     const c=data.costs;
     set("costNote",data.profile+" · Taker "+bp(c.taker_bps)+" · Conversion "+bp(c.fx_bps)+
@@ -490,7 +559,10 @@
       b.setAttribute("aria-pressed",String(show));
       $(b.dataset.view).hidden=!show;
     }
-    ({learning,accounts,costs,health})[current]();
+    for (const id of ["accountControl","rangeControl","tracker"]) {
+      $(id).hidden=current==="strategies";
+    }
+    ({learning,accounts,strategies,costs,health})[current]();
     draw();
     clockTick();
   }

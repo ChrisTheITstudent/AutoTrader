@@ -80,6 +80,36 @@ Keep the lab closed for the first stability check. If the trial stops,
 follow the [unexpected stop procedure](#if-the-paper-process-stops-unexpectedly).
 Never repeat the first start to recover a session.
 
+## Compare the four research strategies
+
+**Development preview.** Keep Horizon lab closed while Trial C runs.
+The new **Strategies** tab is separate from the twelve paper accounts
+in the active simulator. This preview uses invented prices.
+
+![Four hypothetical accounts with net returns, paid fees, loss overruns and current position checks.](images/horizon-strategies.webp)
+
+**Baseline** and **Stress** each have four independent AUD 50 accounts.
+The lab tests the same observations under different fees and delays.
+
+| Strategy | What it tests |
+|---|---|
+| Bottom Reversal | Buy after a dip and two rises. Test a recovery towards the earlier price. |
+| Peak Exit | After a gain, request a sale on two consecutive declines. |
+| Dynamic Trailing | Raise the exit floor as net gains increase. Allow for recent price variation. |
+| Adaptive Entry and Exit | Compare forecasts after recent errors. Combine the selected time limit with peak and trailing exits. |
+
+**Net P&L** includes paid fees and estimated sale costs. Do not
+deduct fees again. **Position P&L** estimates the result if the current
+holding could be sold now. The **Loss budget** starts at AUD 0.25 for
+an AUD 50 account and can change for later purchases.
+
+**An exit can fail or fill late.** A loss trigger requests protection.
+It cannot guarantee a maximum sale loss. An **Overrun** means a closed
+trade lost more than its budget. For example, a loss of AUD 0.36 with
+a budget of AUD 0.25 has an overrun of AUD 0.11. A dash can indicate
+a missing value or no position. The [strategy rules](milestones/M13_STRATEGIES.md)
+explain each decision and its limits.
+
 ## Compare forecasts in Horizon lab
 
 **On hold.** Keep the lab closed throughout Trial C. The following

@@ -36,8 +36,8 @@
       </div>
       <div class="controls">
         <label>Cost profile<select id="profile"><option>Baseline</option><option>Stress</option></select></label>
-        <label>Account<select id="account"></select></label>
-        <label>History<select id="range"><option value="240">4 minutes</option>
+        <label id="accountControl">Account<select id="account"></select></label>
+        <label id="rangeControl">History<select id="range"><option value="240">4 minutes</option>
           <option value="1800">30 minutes</option><option value="3600" selected>1 hour</option>
           <option value="14400">4 hours</option><option value="86400">24 hours</option></select></label>
       </div>
@@ -57,6 +57,7 @@
     <nav aria-label="Research views">
       <button data-view="learning" aria-pressed="true">Learning</button>
       <button data-view="accounts">Accounts</button>
+      <button data-view="strategies" aria-pressed="false">Strategies</button>
       <button data-view="costs">Costs</button>
       <button data-view="health">Health</button>
     </nav>
@@ -133,6 +134,31 @@
         <p id="decision"></p>
         <div class="scroll" id="reasons" tabindex="0" role="region" aria-label="Decision reasons"></div>
       </article>
+    </section>
+    <section id="strategies" aria-labelledby="strategyHeading" hidden>
+      <div class="heading">
+        <div class="row">
+          <h2 id="strategyHeading">Entry and exit strategies</h2>
+          <strong id="strategyState"></strong>
+        </div>
+        <p>Each strategy starts with its own AUD 50. The lab rebuilds these hypothetical accounts from
+          verified observations. It sends no orders and earns no qualification credit.</p>
+      </div>
+      <article class="panel">
+        <h3 id="strategyProfile"></h3>
+        <p id="strategyCosts"></p>
+        <p class="strategyHint">Scroll across the table for fees, drawdown and loss overruns.</p>
+        <div class="scroll" id="strategyResults" tabindex="0" role="region"
+             aria-label="After-cost results and losses by strategy"></div>
+        <p>Net P&amp;L includes paid fees and estimated exit costs. Do not deduct fees again.
+          An overrun is a closed loss above the position's budget.</p>
+      </article>
+      <div class="heading">
+        <h2>Position checks</h2>
+        <p>Position P&amp;L estimates the result of selling now. The exit floor is a trigger.
+          Delays and price gaps can cause a larger loss. A dash means unavailable or not applicable.</p>
+      </div>
+      <div id="strategyCards"></div>
     </section>
     <section id="costs" hidden>
       <div class="heading"><h2>Cost experiments</h2>
