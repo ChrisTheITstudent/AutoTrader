@@ -52,6 +52,7 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(host, "_bootstrap", lambda: helper)
     monkeypatch.setattr(host, "_lease", None)
     monkeypatch.setattr(host, "_guard_parent", None)
+    monkeypatch.setattr(host, "_waiting_parent", None)
     monkeypatch.setattr(host, "_lock", Mock())
     monkeypatch.setattr(host, "_prepare", Mock())
     monkeypatch.setattr(host, "_supervised", lambda: True)
@@ -67,10 +68,12 @@ def setup(tmp_path, monkeypatch):
     ports = [MagicMock(), MagicMock()]
     monkeypatch.setattr(trial, "socket", SimpleNamespace(socket=Mock(side_effect=ports),
                                                         SOL_SOCKET=1, SO_EXCLUSIVEADDRUSE=2))
-    case = SimpleNamespace(root=root, claim=claim, ports=ports, before=lambda: None,
+    case = SimpleNamespace(root=root, option="--trial-b", claim=claim, ports=ports,
+                           before=lambda: None,
                            during=lambda: None, helper=helper, session=trial.paper.run_session)
 
     def session(path, revision, listener):
+        root = case.root
         assert path == root and revision == PIN and listener is ports[0].__enter__.return_value
         assert {p.name for p in root.iterdir()} == {"RUN.lock"}
         assert (root/"RUN.lock").read_bytes() == host._pin(PIN)
@@ -85,7 +88,8 @@ def setup(tmp_path, monkeypatch):
     def spawn(command, *, env, cwd):
         assert cwd == backend and set(env) == {"PATH", host.GATE}
         assert command[1:5] == [*host.FLAGS, "-c"] and "scripts.trial_b" in command[5]
-        assert command[-3:] == ["--revision", PIN, "--trial-b"]
+        assert command[-3:] == ["--revision", PIN, case.option]
+        assert env[host.GATE].split()[-1].startswith(case.option[2:]+".")
         host.os.environ = env.copy()
         case.before()
         result = trial.main()
@@ -94,9 +98,21 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(trial.paper, "run_session", Mock(side_effect=session))
     monkeypatch.setattr(host.subprocess, "Popen", Mock(side_effect=spawn))
     yield case
-    assert host._guard_parent is None
+    assert host._guard_parent is host._waiting_parent is None
     if host._lease is not None:
         host._lease[2].close()
+
+
+@pytest.fixture
+def trial_c(tmp_path, setup):
+    previous = tmp_path/host.TRIAL_B
+    previous.mkdir()
+    for name in trial._COMPLETE:
+        raw = host._pin(host.TRIAL_B_PIN) if name == "RUN.lock" else b"prior B"
+        (previous/name).write_bytes(raw)
+    setup.root = tmp_path/host.TRIAL_C
+    setup.option = host.sys.argv[3] = "--trial-c"
+    return setup
 
 
 def test_new_identity_and_separate_one_time_handoff(tmp_path, setup):
@@ -311,3 +327,203 @@ def test_bootstrap_import_failure_reaches_parent_without_private_traceback(tmp_p
         cwd=tmp_path, timeout=30, capture_output=True,
     )
     assert result.returncode == 3 and not result.stdout and not result.stderr
+
+
+def test_trial_c_separate_claim_and_read_only_trial_b(trial_c, tmp_path, monkeypatch):
+    previous = tmp_path/host.TRIAL_B
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in previous.iterdir()}
+    hold = Mock(wraps=history.hold_file)
+    monkeypatch.setattr(history, "hold_file", hold)
+
+    def during():
+        assert trial.diagnostics.current.get().mode == "trial_c"
+        hold.assert_any_call(previous/"RUN.lock")
+        host.check_waiting(trial_c.root)
+
+    trial_c.during = during
+    assert host.main() == 0
+    assert host.main() == 2
+    host._prepare.assert_called_once()
+    trial.paper.run_session.assert_called_once()
+    assert trial_c.root != previous
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in previous.iterdir()}
+    for port, sock in zip((8765, 8766), trial_c.ports, strict=True):
+        sock.__enter__.return_value.bind.assert_called_once_with(("127.0.0.1", port))
+
+
+@pytest.mark.parametrize("change", ["wrong_mode", "switch_option", "existing"])
+def test_c_rejects_crossed_handoff_and_prior_claim(trial_c, change):
+    def crossed():
+        if change == "switch_option":
+            host.sys.argv[3] = "--trial-b"
+        else:
+            host.os.environ[host.GATE] = host.os.environ[host.GATE].replace("trial-c.", "trial-b.")
+
+    if change == "existing":
+        trial_c.root.mkdir()
+    else:
+        trial_c.before = crossed
+    assert host.main() == 2
+    assert not list(trial_c.root.iterdir())
+    trial.paper.run_session.assert_not_called()
+    host._lock.assert_not_called()
+
+
+@pytest.mark.parametrize("when", ["before", "setup", "probe", "waiting", "active"])
+@pytest.mark.parametrize("fault", ["pin", "sidecar", "empty", "stop", "replaced"])
+def test_c_checks_b_throughout_run(trial_c, tmp_path, when, fault):
+    previous = tmp_path/host.TRIAL_B
+    changed = []
+    pin = previous/"RUN.lock"
+
+    def change(*_):
+        if fault == "pin":
+            pin.write_bytes(host._pin(PIN))
+        elif fault == "sidecar":
+            (previous/"depth.db-wal").touch()
+        elif fault == "empty":
+            (previous/"market.db").write_bytes(b"")
+        elif fault == "stop":
+            (previous/"STOP").touch()
+        elif when in ("waiting", "active"):
+            path = previous/"ledger.db"
+            path.rename(tmp_path/"earlier")
+            path.write_bytes((tmp_path/"earlier").read_bytes())
+        else:
+            previous.rename(tmp_path/"moved")
+            previous.mkdir()
+        changed.append(True)
+        if when == "waiting":
+            host.check_waiting(trial_c.root)
+            pytest.fail("Missed observation did not reject an unsafe prior folder")
+
+    if when == "before":
+        change()
+    elif when == "setup":
+        host._prepare.side_effect = change
+    elif when == "probe":
+        trial.verify_platform.side_effect = change
+    else:
+        trial_c.during = change
+    assert host.main() == 2 and changed == [True]
+    if pin.exists():
+        assert pin.read_bytes() == host._pin(PIN if fault == "pin" else host.TRIAL_B_PIN)
+    if when in ("before", "setup"):
+        assert not trial_c.root.exists()
+    elif when == "probe":
+        assert not list(trial_c.root.iterdir())
+    elif fault == "stop":
+        assert (trial_c.root/"RUN.lock").read_bytes() == host._pin(PIN)+b"EMERGENCY\n"
+
+
+def test_waiting_never_allows_trial_b(setup):
+    setup.during = lambda: host.check_waiting(setup.root)
+    assert host.main() == 2
+    trial.paper.report_stop.assert_called_once()
+
+
+@pytest.mark.parametrize("residual", [False, True])
+def test_waiting_omits_only_transient_names_and_never_clears_them(
+    trial_c, monkeypatch, residual,
+):
+    paths = {trial_c.root/name for name in host.PROVIDER_JOURNALS}
+    observed = []
+
+    def during():
+        for name in paths:
+            name.write_bytes(b"temporary")
+        real = type(trial_c.root).lstat
+
+        def track(path):
+            if path in paths:
+                observed.append(path)
+            return real(path)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(type(trial_c.root), "lstat", track)
+            host.check_waiting(trial_c.root)
+        assert not observed
+        assert all(p.read_bytes() == b"temporary" for p in paths)
+        if not residual:
+            # Simulate SQLite removing its journals before the mandatory full inspection.
+            for name in paths:
+                name.unlink()
+
+    trial_c.during = during
+    assert host.main() == (2 if residual else 0)
+    assert all(name.exists() == residual for name in paths)
+
+
+@pytest.mark.parametrize("fault", [
+    "STOP", "ledger.db-journal", "depth.db-wal", "market.db-shm", "ANCHOR.next", "other",
+    "missing", "empty", "hardlink", "pin", "lease", "space", "console", "parent", "proxy",
+    "unprotected",
+])
+def test_waiting_cannot_ignore_non_provider_faults(trial_c, monkeypatch, tmp_path, fault):
+    root = trial_c.root
+    checked = []
+
+    def during():
+        if fault == "missing":
+            (root/"market.db").unlink()
+        elif fault == "empty":
+            (root/"ledger.db").write_bytes(b"")
+        elif fault == "hardlink":
+            os.link(root/"ANCHOR", tmp_path/"extra")
+        elif fault == "pin":
+            (root/"RUN.lock").write_bytes(host._pin("d"*40))
+        elif fault == "lease":
+            lock = root/"RUN.lock"
+            lock.rename(tmp_path/"original")
+            lock.write_bytes(host._pin(PIN))
+        elif fault == "space":
+            monkeypatch.setattr(host.shutil, "disk_usage", lambda _: SimpleNamespace(free=0))
+        elif fault == "console":
+            host.sys.stdin = None
+        elif fault == "parent":
+            monkeypatch.setattr(host, "_supervised", lambda: False)
+        elif fault == "proxy":
+            monkeypatch.setattr(host, "getproxies", lambda: {"private": "private"})
+        elif fault == "unprotected":
+            host._waiting_parent = None
+        else:
+            (root/fault).touch()
+        checked.append(True)
+        host.check_waiting(root)
+        pytest.fail("Waiting check ignored a safety fault")
+
+    trial_c.during = during
+    assert host.main() == 2 and checked
+    trial.paper.report_stop.assert_called_once()
+
+
+def test_trial_c_two_real_journals_can_wait_then_pass_full_guard(trial_c, monkeypatch):
+    paper = trial.paper
+    raw = tape([100])[0]
+    monkeypatch.setattr(paper, "now_ms", lambda: T)
+    monkeypatch.setattr(paper, "run_session", trial_c.session)
+    waiting = Mock(wraps=host.check_waiting)
+    monkeypatch.setattr(host, "check_waiting", waiting)
+
+    async def serve(journal, listener, market, depth, gate):
+        paper._guard(journal, gate)
+        with market.begin() as first, depth.begin() as second:
+            for db in (first, second):
+                db.exec_driver_sql("CREATE TABLE fixture(n INTEGER)")
+                db.exec_driver_sql("INSERT INTO fixture VALUES (1)")
+            assert all((trial_c.root/name).exists() for name in host.PROVIDER_JOURNALS)
+            paper._monitor_gap(journal, gate)
+            waiting.assert_called_once_with(trial_c.root)
+            assert journal.seq == 2 and journal.run.count == 0
+        assert not gate.occupied()
+        paper._guard(journal, gate)
+        journal.accept(raw, lambda _: [], lambda: paper._guard(journal, gate))
+
+    monkeypatch.setattr(paper, "serve", serve)
+    assert host.main() == 0
+    waiting.assert_called_once_with(trial_c.root)
+    paper.report_stop.assert_not_called()
+    uri = (trial_c.root/"ledger.db").as_uri()+"?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        assert db.execute("SELECT count(slot) FROM events").fetchone() == (1,)
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]

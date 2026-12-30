@@ -24,6 +24,10 @@ STATE = "AutoTrader-M13-Trial-A"
 LINKED = "AutoTrader-M13-Continuation-A"
 CLAIM = "AutoTrader-M13-Continuation-A.once"
 TRIAL_B = "AutoTrader-M13-Trial-B"
+TRIAL_C = "AutoTrader-M13-Trial-C"
+TRIAL_B_PIN = "1a089741eecb64fa91c93bd56b78683720056a4d"
+TRIALS = {"--trial-b": TRIAL_B, "--trial-c": TRIAL_C}
+TRIAL_FILES = frozenset({"RUN.lock", "ANCHOR", "ledger.db", "market.db", "depth.db"})
 LINKED_PIN = "1b0e3e681cdd3c0291d8d229b24880322336ce3a"
 FREE = 512 * 1024 * 1024
 FILES = {"RUN.lock", "ANCHOR", "ANCHOR.next", "market.sha256", "market.next",
@@ -216,6 +220,7 @@ _lease: tuple[Path, os.stat_result, BinaryIO, str] | None = None
 
 
 _guard_parent: Callable[[], None] | None = None
+_waiting_parent: Callable[[], None] | None = None
 
 
 def _handoff(revision: str, option: str) -> tuple[Path, str]:
@@ -240,7 +245,7 @@ def preflight(revision: str) -> Path:
 def _acquire(root: Path, revision: str, mode: str) -> Path:
     global _lease
     _require(_lease is None)
-    if root.name == TRIAL_B:
+    if root.name in (TRIAL_B, TRIAL_C):
         _require(mode == "start" and not stopped(root))
     files = _files(root)
     _require(mode in ("start", "resume"))
@@ -278,12 +283,41 @@ def guard_state(root: Path) -> None:
     _require(root == expected and os.path.samestat(_plain(root, directory=True), original))
     _require(_supervised() and not getproxies())
     _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
-    if root.name in (LINKED, TRIAL_B):
+    if root.name in (LINKED, TRIAL_B, TRIAL_C):
         if _guard_parent is None:
             raise ValueError("unprotected history")
         _guard_parent()
     _require(_prior(root, revision, live_root=original))
     _require(os.path.samestat(_plain(root/"RUN.lock"), os.fstat(stream.fileno())))
+
+
+def check_waiting(root: Path) -> None:
+    """Check a missed Trial C observation while provider writes can still be in flight.
+
+    Never inspect a transient provider journal or certify a tick here. The caller must
+    still perform the full idle checks before capture, publication or a clean pause.
+    """
+    if (_lease is None or root.name != TRIAL_C or _guard_parent is None
+            or _waiting_parent is None):
+        raise ValueError("no supervised Trial C")
+    expected, original, stream, revision = _lease
+    _require(root == expected and os.path.samestat(_safe(root), original))
+    _require(_supervised() and not getproxies() and not stopped(root))
+    _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
+    _waiting_parent()
+    # Names only. SQLite can remove a rollback journal during this enumeration.
+    names = {p.name for p in root.iterdir()}
+    if names - PROVIDER_JOURNALS != TRIAL_FILES:
+        raise UnexpectedEntry
+    files = {name: _plain(root/name) for name in TRIAL_FILES}
+    _require(all(info.st_size > 0 for info in files.values()))
+    pin = files["RUN.lock"]
+    _require(pin.st_size == len(_pin(revision)))
+    _require(os.path.samestat(pin, os.fstat(stream.fileno())))
+    with (root/"RUN.lock").open("rb", buffering=0) as lock:
+        _require(os.path.samestat(pin, os.fstat(lock.fileno())))
+        _require(lock.read(128) == _pin(revision))
+    _require(os.path.samestat(_safe(root), original) and not stopped(root))
 
 
 def _seal_stop(state: Path, revision: str) -> None:
@@ -318,12 +352,21 @@ def ancestors(base: Path) -> tuple[str, ...]:
     return STATE, STATE+"-Checkpoint", "AutoTrader-M13-Forward-v1", archives[0]
 
 
+def _trial_sources(name: str) -> dict[str, str]:
+    """One predecessor list for setup, supervision and every child guard."""
+    _require(name in (TRIAL_B, TRIAL_C))
+    prior = {LINKED: LINKED_PIN}
+    if name == TRIAL_C:
+        prior[TRIAL_B] = TRIAL_B_PIN
+    return prior
+
+
 def stopped(state: Path) -> bool:
-    if state.name == TRIAL_B:
+    if state.name in (TRIAL_B, TRIAL_C):
         # A missing STOP is the only acceptable negative result.
-        for name in (TRIAL_B, LINKED, *ancestors(state.parent)):
+        for name in (state.name, *_trial_sources(state.name), *ancestors(state.parent)):
             folder = state.parent/name
-            if name != TRIAL_B:
+            if name != state.name:
                 _plain(folder, directory=True)
             try:
                 (folder/"STOP").lstat()
@@ -379,7 +422,7 @@ def _watch(
         if emergency is not None or stopped(state):
             if claimed is not None:
                 _require(os.path.samestat(_plain(state, directory=True), claimed))
-            if state.name not in (LINKED, TRIAL_B) or os.path.lexists(state/"RUN.lock"):
+            if state.name not in (LINKED, TRIAL_B, TRIAL_C) or os.path.lexists(state/"RUN.lock"):
                 _seal_stop(state, revision)
 
 
@@ -503,40 +546,44 @@ def _linked_launch(revision: str, action: str, expected: str) -> int:
         return 2
 
 
-def _trial_b_mode(info: os.stat_result) -> str:
-    return f"trial-b.{info.st_dev}.{info.st_ino}"
+def _trial_mode(option: str, info: os.stat_result) -> str:
+    _require(option in TRIALS)
+    return f"{option[2:]}.{info.st_dev}.{info.st_ino}"
 
 
-def _trial_b_launch(revision: str) -> int:
+def _trial_launch(revision: str, option: str) -> int:
     """Claim one new folder. The child must prove it received this exact directory."""
     stage = "release"
-    stages = {"release": "release verification", "preflight": "Trial B safety checks",
-              "setup": "package setup or offline checks", "supervision": "supervised Trial B"}
+    label = "Trial C" if option == "--trial-c" else "Trial B"
+    stages = {"release": "release verification", "preflight": f"{label} safety checks",
+              "setup": "package setup or offline checks", "supervision": f"supervised {label}"}
     child: subprocess.Popen[bytes] | None = None
     child_exit: int | None = None
     try:
         guard, checkout = _checkout(revision)
         guard._verify(checkout, revision, prepared=False)
         base = checkout.parent
-        root = base/TRIAL_B
+        root = base/TRIALS[option]
+        prior = _trial_sources(root.name)
 
         def check() -> None:
             _require(not os.path.lexists(root))
             _require(not stopped(root) and shutil.disk_usage(base).free >= 2*1024**3)
             _require(0 < _plain(base/CLAIM).st_size <= 2048)
-            linked = base/LINKED
-            files = {"RUN.lock", "ANCHOR", "ledger.db", "market.db", "depth.db"}
-            _require({p.name for p in linked.iterdir()} == files)
-            _require(all(_plain(linked/name).st_size > 0 for name in files))
-            for name in (LINKED, *ancestors(base)):
+            for name in prior:
+                folder = base/name
+                _plain(folder, directory=True)
+                _require({p.name for p in folder.iterdir()} == TRIAL_FILES)
+                _require(all(_plain(folder/file).st_size > 0 for file in TRIAL_FILES))
+            for name in (*prior, *ancestors(base)):
                 path = base/name/"RUN.lock"
                 _plain(path)
                 with path.open("rb", buffering=0) as stream:
                     raw = stream.read(128)
                 # Reject a latch before setup. The child pins every earlier release.
                 _require(re.fullmatch(rb"forward-paper-v1 [0-9a-f]{40}\n", raw) is not None)
-                if name == LINKED:
-                    _require(raw == _pin(LINKED_PIN))
+                if name in prior:
+                    _require(raw == _pin(prior[name]))
 
         stage = "preflight"
         check()
@@ -550,9 +597,9 @@ def _trial_b_launch(revision: str) -> int:
         _require(os.path.samestat(_plain(root, directory=True), original))
         stage = "supervision"
         tick, wall = guard._stamp()
-        handoff = f"{os.getpid()} {revision} {tick} {wall} {_trial_b_mode(original)}"
+        handoff = f"{os.getpid()} {revision} {tick} {wall} {_trial_mode(option, original)}"
         child = subprocess.Popen(
-            [sys.executable, *FLAGS, "-c", TRIAL_CHILD, "--revision", revision, "--trial-b"],
+            [sys.executable, *FLAGS, "-c", TRIAL_CHILD, "--revision", revision, option],
             cwd=checkout/"backend", env={**guard._environment(), GATE: handoff},
         )
         if _watch(child, root, guard, revision, claimed=original) != 0:
@@ -583,8 +630,8 @@ def _trial_b_launch(revision: str) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] == "--revision" and sys.argv[3] == "--trial-b":
-        return _trial_b_launch(sys.argv[2])
+    if len(sys.argv) == 4 and sys.argv[1] == "--revision" and sys.argv[3] in TRIALS:
+        return _trial_launch(sys.argv[2], sys.argv[3])
     if len(sys.argv) == 5 and sys.argv[1] == "--revision":
         return _linked_launch(sys.argv[2], sys.argv[3], sys.argv[4])
     if (len(sys.argv) != 4 or sys.argv[1] != "--revision"

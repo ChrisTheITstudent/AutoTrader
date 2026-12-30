@@ -5,6 +5,7 @@ import logging
 import os
 import socket
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 
 from scripts import forward_paper as paper
@@ -15,23 +16,30 @@ from scripts.continuation_probe import verify_platform
 from scripts.windows_forward import _plain, _require
 
 _INITIAL = {"RUN.lock", "ledger.db", "ANCHOR"}
-_COMPLETE = _INITIAL | {"market.db", "depth.db"}
+_COMPLETE = host.TRIAL_FILES
 
 
-def _run(base: Path, revision: str, mode: str, listener: socket.socket) -> None:
-    root, linked, claim = base/host.TRIAL_B, base/host.LINKED, base/host.CLAIM
-    pin = linked/"RUN.lock"
-    _require(mode == host._trial_b_mode(_plain(root, directory=True)))
+def _run(
+    base: Path, revision: str, mode: str, listener: socket.socket, option: str,
+) -> None:
+    root, claim = base/host.TRIALS[option], base/host.CLAIM
+    label = "Trial C" if root.name == host.TRIAL_C else "Trial B"
+    _require(mode == host._trial_mode(option, _plain(root, directory=True)))
     _require(not host.stopped(root) and not host._files(root))
     diagnostics.phase("probe")
     print("Checking Windows database sharing on temporary files.", flush=True)
     verify_platform(base)
     diagnostics.phase("archives")
-    with history.protect(base) as protect, history.hold_file(pin), history.hold_file(claim):
-        previous = _plain(linked, directory=True)
-        _require({p.name for p in linked.iterdir()} == _COMPLETE)
-        _require(all(_plain(linked/name).st_size > 0 for name in _COMPLETE))
-        original_pin, original_claim = _plain(pin), _plain(claim)
+    with history.protect(base) as protect, history.hold_file(claim), ExitStack() as stack:
+        prior = host._trial_sources(root.name)
+        folders, files = {}, {}
+        for name in prior:
+            folder = base/name
+            stack.enter_context(history.hold_file(folder/"RUN.lock"))
+            folders[name] = _plain(folder, directory=True)
+            _require({p.name for p in folder.iterdir()} == _COMPLETE)
+            files[name] = {file: history._stamp(_plain(folder/file)) for file in _COMPLETE}
+        original_claim = _plain(claim)
         _require(0 < original_claim.st_size <= 2048)
         with claim.open("rb") as stream:
             record = json.loads(stream.read(2049))
@@ -41,15 +49,19 @@ def _run(base: Path, revision: str, mode: str, listener: socket.socket) -> None:
 
         def check() -> None:
             protect()
-            current = _plain(linked, directory=True)
-            _require(os.path.samestat(previous, current)
-                     and previous.st_mtime_ns == current.st_mtime_ns)
-            _require(os.path.samestat(original_pin, _plain(pin))
-                     and os.path.samestat(original_claim, _plain(claim)))
-            with pin.open("rb", buffering=0) as lock:
-                _require(lock.read(128) == host._pin(host.LINKED_PIN))
+            _require(os.path.samestat(original_claim, _plain(claim)))
+            for name, pin in prior.items():
+                folder = base/name
+                current = _plain(folder, directory=True)
+                _require(os.path.samestat(folders[name], current)
+                         and folders[name].st_mtime_ns == current.st_mtime_ns)
+                _require({p.name for p in folder.iterdir()} == _COMPLETE)
+                _require(all(history._stamp(_plain(folder/file)) == stamp
+                             for file, stamp in files[name].items()))
+                with (folder/"RUN.lock").open("rb", buffering=0) as lock:
+                    _require(lock.read(128) == host._pin(pin))
             _require(host._supervised() and not host.stopped(root))
-            _require(mode == host._trial_b_mode(host._safe(root)))
+            _require(mode == host._trial_mode(option, host._safe(root)))
 
         # The first inspection precedes provider creation. No later check can
         # accept missing stores, staged files or even a transient sidecar.
@@ -63,38 +75,45 @@ def _run(base: Path, revision: str, mode: str, listener: socket.socket) -> None:
             _require(all(_plain(root/name).st_size > 0 for name in names))
             initial = False
 
+        def waiting() -> None:
+            _require(not initial and root.name == host.TRIAL_C)
+            check()
+
         diagnostics.phase("lease")
         check()
         host._acquire(root, revision, "start")
         check()
         _require(host._files(root) == {"RUN.lock"})
         host._guard_parent = inspect
+        host._waiting_parent = waiting if root.name == host.TRIAL_C else None
         try:
             diagnostics.phase("session")
-            print("Trial B. Starting new paper accounts. Keep Horizon Lab closed.", flush=True)
+            print(f"{label}. Starting new paper accounts. Keep Horizon Lab closed.", flush=True)
             paper.run_session(root, revision, listener)
             _require(not initial)
             host.guard_state(root)
         finally:
             host._guard_parent = None
-    print("Trial B paused. Keep all files. No qualification credit.", flush=True)
+            host._waiting_parent = None
+    print(f"{label} paused. Keep all files. No qualification credit.", flush=True)
 
 
 def main() -> int:
     logging.disable(logging.CRITICAL)
-    with diagnostics.session("trial_b"):
+    option = sys.argv[3] if len(sys.argv) == 4 else ""
+    with diagnostics.session("trial_c" if option == "--trial-c" else "trial_b"):
         try:
             diagnostics.phase("handoff")
-            if sys.platform != "win32" or len(sys.argv) != 4:
+            if sys.platform != "win32" or option not in host.TRIALS:
                 raise ValueError("supervised Windows session required")
             revision = sys.argv[2]
-            checkout, mode = host._handoff(revision, "--trial-b")
+            checkout, mode = host._handoff(revision, option)
             diagnostics.phase("ports")
             with socket.socket() as listener, socket.socket() as lab:
                 for sock, port in ((listener, 8765), (lab, 8766)):
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                     sock.bind(("127.0.0.1", port))
-                _run(checkout.parent, revision, mode, listener)
+                _run(checkout.parent, revision, mode, listener, option)
             return 0
         except paper._EXIT_FAILURES as exc:
             paper.report_stop(exc)

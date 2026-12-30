@@ -2,13 +2,13 @@
 
 ## Trial A
 
-**30 December 2026, Brisbane | M13 supervised paper trial**
+**31 December 2026, Brisbane | M13 supervised paper trial**
 
-**Keep all earlier runs and Horizon lab closed.** The continuation
-reached incoming prices but stopped during a provider check. The prior
-category alone cannot identify the trigger. Use an independent paper
-session and collect the first connection fault on any further stop.
-Keep every older history and claim. Do not transfer learning or balances.
+**Keep all earlier runs and Horizon lab closed.** Trial B recorded a
+provider inspection timeout before price capture. The cause of the
+delay remains unknown. Trial C starts separate paper accounts and
+tests how the writer handles a busy database. Preserve every earlier
+history, checkpoint and claim. No balances or learning transfer.
 
 | Work | Owner | Acceptance |
 |---|---|---|
@@ -19,8 +19,9 @@ Keep every older history and claim. Do not transfer learning or balances.
 | M13-62. Review [interrupted histories](M13_INTERRUPTION.md) | Engineering | Check two stationary copies offline. Compare internal state in synthetic tests. No migration or launch. |
 | M13-63. Build the [continuation](M13_LINKED_PAPER.md) | Engineering | Owner approved. Keep original files read-only. Verify both engines before a separate claim. Test interruptions and clean replay. |
 | M13-64. Verify standalone operation | Chris and Engineering | Startup reached public updates. Sustained stability failed. Do not repeat the continuation. |
-| M13-65. Diagnose [provider stops](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report) | Engineering | Report the first timing or tracking failure, the publication point and aggregate counts. Keep the inspection limit and every stop. |
-| M13-66. Run [Trial B](../USER_GUIDE.md#start-trial-b) | Chris and Engineering | Verify a fresh identity, incoming prices and learning. Check sustained stability and clean pause separately. Native Windows evidence pending. |
+| M13-65. Diagnose [provider stops](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report) | Engineering | The Windows report distinguished a drain timeout from a blocked checkout. The 250 ms inspection limit remains in force. |
+| M13-66. Run [Trial B](../USER_GUIDE.md#start-trial-b) | Chris and Engineering | Incoming prices reached publication. Sustained stability failed. Preserve the interrupted history and do not retry. |
+| M13-67. Run [Trial C](../USER_GUIDE.md#start-trial-c) | Chris and Engineering | Four synthetic launcher integration cases passed, including emergency handling. Verify native Windows startup, learning in both profiles, gaps under load, sustained updates and clean pause. Review the single diagnostic line if it stops. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
@@ -28,6 +29,15 @@ Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #128
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/128#pullrequestreview-6559691051)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52742824069)
+preceded merge `1a089741eecb64fa91c93bd56b78683720056a4d`.
+The [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52743876413)
+passed, including 3,237 backend tests and 97 frontend tests.
+Preserve this revision as Trial B's original program.
 
 ## Verified in PR #127
 
