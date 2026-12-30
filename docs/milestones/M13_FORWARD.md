@@ -15,10 +15,26 @@ The causes of the Windows stops remain unknown.
 [Current sprint](SPRINT.md#trial-a) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
+## Fresh Trial B
+
+The [Trial B child](../../backend/scripts/trial_b.py) starts independent
+paper accounts. The supervisor verifies a fresh checkout and the earlier
+pins, checks for stops and prepares locked dependencies before exclusively
+creating `%LOCALAPPDATA%\AutoTrader-M13-Trial-B`. Only `--trial-b` can
+request this action. The handoff binds the child to that directory.
+It reserves both local ports, runs the Windows probe and holds the
+earlier files read-only. It rejects existing stores, links, sidecars
+and staged files. It cannot resume or import a previous run.
+
+Use the [Trial B procedure](../USER_GUIDE.md#start-trial-b) once.
+Keep all earlier programs and Horizon lab closed. An earlier STOP marker or
+emergency latch blocks the new trial. The [earlier continuation](M13_LINKED_PAPER.md)
+remains closed. The historical procedures below do not start Trial B.
+
 ## Separate supervised continuation
 
-Use the [new handover](M13_LINKED_PAPER.md) only. The historical steps
-below and the original resume procedure cannot continue this trial.
+Preserve the original folders, continuation and external claim.
+Do not repeat the continuation procedure.
 
 ## Start and stop on Windows
 
@@ -164,21 +180,13 @@ different code revision. Check capacity before long runs.
 
 ### Failure reporting in the updated child
 
-After a caught failure, the child keeps the original warning and exit
-status 2. It can print one extra line with a fixed stage and category.
-For example, `file_check/access_denied` identifies a file check and
-`sampling/clock_change` identifies a clock discontinuity. A stage
-describes where the error surfaced. It cannot prove the underlying cause.
-Concurrent failures with different labels produce `multiple`.
-Unknown failures can produce `unknown`. An external termination or
-closed console can leave no detail.
-
-The classifier uses known code objects, exception types and SQLite
-error numbers. It emits no exception text, stack frames, session
-identifiers or database values. It writes no new file. See the
-[unexpected stop procedure](../USER_GUIDE.md#if-the-paper-process-stops-unexpectedly).
-The original writer remains pinned to its own revision. Do not
-change the writer revision on an existing run.
+A handled failure retains exit status 2 and the bracketed category.
+The [copyable report](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report)
+uses approved categories, numeric locations and aggregate timings.
+The process does not print exception messages or values from the
+stack. No diagnostic file enters the data or program folders. A
+failed report cannot enable another attempt. The old pinned versions
+cannot produce these fields. Never patch an existing checkout.
 
 The updated checks can report `zero_links`, `unsafe_metadata`,
 `unexpected_entry`, `low_space` or `stop_present` without naming a
@@ -250,7 +258,7 @@ See [PR #123 verification](SPRINT.md#verified-in-pr-123). Standalone
 stability, lab coexistence and continuation remain on hold. After a
 new handover, verify the simulator alone before lab coexistence.
 Record only the stage, counts and observed behaviour. If a failure
-occurs, report only the bracketed category or its absence. Do not
+occurs, use the [stop procedure](../USER_GUIDE.md#if-the-paper-process-stops-unexpectedly). Do not
 upload codes, databases or terminal images. A clean pause and a
 separately verified resume remain pending. Preserve the earlier
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision).

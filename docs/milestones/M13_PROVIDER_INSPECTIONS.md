@@ -43,6 +43,41 @@ the clock again. Price capture can then use the database. A second
 inspection runs before publication. There is no transaction retry,
 price backfill, model transfer or change to risk or qualification rules.
 
+## Read a stop report
+
+The [paper reporter](../../backend/scripts/paper_diagnostics.py) prints
+a short explanation and one JSON line after a handled failure. Read
+the line in order. All intervals are in milliseconds.
+
+| Field | Meaning |
+|---|---|
+| `phase`, `stage`, `reason` | Last activity, location of the failure and error category |
+| `point` | A check before price capture, before publication, or elsewhere |
+| `sites` | Up to four fixed stage labels with source line numbers and categories. Use the matching release. |
+| `gate` | First recorded problem in the connection tracker, even if cleanup raises a different error |
+| `waited_ms`, `limit_ms` | Measured wait and configured inspection limit. Scheduling can increase the measured time. |
+| `active`, `market_active`, `depth_active` | Outstanding connections at that instant, in total and by database |
+| `oldest_ms`, `blocked_store` | Age of the oldest outstanding connection and which store requested a blocked checkout, when known |
+| `last_published` | Most recent observation count published by this process. A rejected update cannot advance it. |
+| `elapsed_ms`, `publication_age_ms` | Time to reporting from child startup and from the last publication, including cleanup |
+| `child_exit` | Abnormal child exit status if the supervisor observed one |
+
+A missing field or `null` means the information was unavailable.
+For example, a `drain_timeout` with two active market connections means
+the check could not start because those connections had not returned.
+A `checkout_timeout` means a worker waited too long for inspection
+to finish. Neither result proves database damage or identifies the
+reason for the delay. Other categories identify duplicate checkout,
+unmatched return, detachment, a second inspection or an incomplete
+check. No report verifies saved history or grants a restart.
+
+The child uses a new text file in the verified local profile after
+lease acquisition if space and permission allow. The file name contains
+the UTC report time. The child never overwrites a report. The program
+never reads a report to decide whether to launch. A supervisor failure
+can produce a shorter line. A closed terminal, power loss or termination
+of both processes can leave no report. Keep all files in that case.
+
 ## Verification
 
 Exercise overlapping transactions on both stores, cancellation,

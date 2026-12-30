@@ -4,12 +4,11 @@
 
 **30 December 2026, Brisbane | M13 supervised paper trial**
 
-**Hold the original launches.** Trial A stopped with `file_check/validation`
-before Horizon lab opened. The later inventory found no current
-file anomaly or low-space warning. The Windows cause remains unknown.
-Keep both original programs and the lab stopped. Use only the new handover.
-Preserve both checkouts, both histories and the earlier checkpoints.
-Never transfer model updates, balances, positions or fills into the trial.
+**Keep all earlier runs and Horizon lab closed.** The continuation
+reached incoming prices but stopped during a provider check. The prior
+category alone cannot identify the trigger. Use an independent paper
+session and collect the first connection fault on any further stop.
+Keep every older history and claim. Do not transfer learning or balances.
 
 | Work | Owner | Acceptance |
 |---|---|---|
@@ -19,7 +18,9 @@ Never transfer model updates, balances, positions or fills into the trial.
 | M13-61. Coordinate [provider inspections](M13_PROVIDER_INSPECTIONS.md) | Engineering | The standalone Windows test passed with synthetic transactions. Full Windows integration and sustained stability remain open. |
 | M13-62. Review [interrupted histories](M13_INTERRUPTION.md) | Engineering | Check two stationary copies offline. Compare internal state in synthetic tests. No migration or launch. |
 | M13-63. Build the [continuation](M13_LINKED_PAPER.md) | Engineering | Owner approved. Keep original files read-only. Verify both engines before a separate claim. Test interruptions and clean replay. |
-| M13-64. Verify standalone operation | Chris and Engineering | Pending Windows checks. Verify the original account history, stop handling, incoming prices and both research profiles before any lab work. |
+| M13-64. Verify standalone operation | Chris and Engineering | Startup reached public updates. Sustained stability failed. Do not repeat the continuation. |
+| M13-65. Diagnose [provider stops](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report) | Engineering | Report the first timing or tracking failure, the publication point and aggregate counts. Keep the inspection limit and every stop. |
+| M13-66. Run [Trial B](../USER_GUIDE.md#start-trial-b) | Chris and Engineering | Verify a fresh identity, incoming prices and learning. Check sustained stability and clean pause separately. Native Windows evidence pending. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
@@ -27,6 +28,16 @@ Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #127
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/127#pullrequestreview-6559248075)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52734576300)
+preceded merge `1b0e3e681cdd3c0291d8d229b24880322336ce3a`.
+The [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52737663793)
+passed. The next trial must distinguish a blocked file check from a
+worker waiting to use a database. An offline reproduction alone cannot
+identify the earlier Windows cause.
 
 ## Verified in PR #126
 
