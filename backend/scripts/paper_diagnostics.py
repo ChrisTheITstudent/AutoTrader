@@ -3,19 +3,22 @@
 import json
 import os
 import shutil
+import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from time import monotonic_ns
+from pathlib import Path
+from time import monotonic_ns, time_ns
 from typing import Literal
 
 from app.forward.provider_gate import WAIT, GateFault, ProviderGate
 from scripts import windows_forward as host
+from scripts.windows_health import Monitor
 from scripts.windows_observer import _profile
 
-_Mode = Literal["paper", "continuation", "trial_b"]
+_Mode = Literal["paper", "continuation", "trial_b", "trial_c"]
 _REASONS = {
     "provider_busy": "The program could not isolate the price databases for inspection.",
     "journal_present": "A temporary database journal remained after the connections returned.",
@@ -57,6 +60,9 @@ class _Progress:
     gate: ProviderGate | None = None
     published: int | None = None
     published_at: int | None = None
+    busy_slots: int = 0
+    monitor: Monitor | None = None
+    incident: tuple[int, int] | None = None
 
     def observed(self, count: int) -> None:
         # Only called after publication and construction of the dashboard view.
@@ -69,11 +75,42 @@ current: ContextVar[_Progress | None] = ContextVar("paper_stop", default=None)
 
 @contextmanager
 def session(mode: _Mode) -> Iterator[None]:
-    token = current.set(_Progress(mode, monotonic_ns()))
+    state = _Progress(mode, monotonic_ns())
+    token = current.set(state)
     try:
         yield
     finally:
         current.reset(token)
+        if state.monitor is not None:
+            with suppress(Exception):
+                state.monitor.stop()
+
+
+def start_pc(root: Path) -> None:
+    state = current.get()
+    if (state is None or state.mode != "trial_c" or state.monitor is not None
+            or sys.platform != "win32" or host._lease is None or host._lease[0] != root
+            or root.name != host.TRIAL_C):
+        return
+    with suppress(Exception):
+        monitor = Monitor(root.drive)
+        monitor.start()
+        state.monitor = monitor
+
+
+def note_failure() -> None:
+    """Freeze the diagnostic window before closing the feed workers whenever possible."""
+    state = current.get()
+    if state is None or state.mode != "trial_c" or state.incident is not None:
+        return
+    state.incident = monotonic_ns(), time_ns()
+    if state.gate is not None:
+        first = state.gate.failed_at
+        if first is not None and state.started <= first[0] <= state.incident[0]:
+            state.incident = first
+    if state.monitor is not None:
+        with suppress(Exception):
+            state.monitor.stop()
 
 
 def phase(name: str) -> None:
@@ -89,6 +126,25 @@ def _number(value: int | None) -> int | None:
     return value if type(value) is int and 0 <= value < 10**12 else None
 
 
+def _pc_lines(summary: object) -> list[str]:
+    if not isinstance(summary, dict):
+        return ["Windows measurements unavailable."]
+    lines = []
+    cpu, write = summary.get("cpu_peak_5s_pct"), summary.get("disk_write_peak_5s_ms")
+    if type(cpu) is int:
+        lines.append(f"Peak system CPU in the last 5 seconds was {cpu}%.")
+    if type(write) is int:
+        lines.append(f"Highest average disk write time in the last 5 seconds was {write} ms.")
+    flags = summary.get("events_60s")
+    if isinstance(flags, dict):
+        for key, name in (("storage", "storage"), ("sleep_wake", "sleep or wake"),
+                          ("clock_change", "clock change"),
+                          ("resource_exhaustion", "resource exhaustion")):
+            if flags.get(key) is True:
+                lines.append(f"Windows logged a {name} event in the previous minute.")
+    return lines
+
+
 def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -> str:
     # detail and point come solely from the program's fixed code and type tables.
     stage, _, reason = detail.partition("/")
@@ -97,7 +153,7 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
     state = current.get()
     now = monotonic_ns()
     data: dict[str, object] = dict(
-        scope="m13_paper_stop", version=1, release="M13-65", stage=stage, reason=reason,
+        scope="m13_paper_stop", version=1, release="M13-67", stage=stage, reason=reason,
         point=point, sites=sites, saved_state="unverified", restart_authorised=False,
     )
     if state is not None:
@@ -108,6 +164,14 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
         # A worker failure may have been wrapped during shutdown.
         if state.gate is not None and state.gate.fault is not None:
             fault = state.gate.fault
+        if state.mode == "trial_c":
+            data["busy_slots"] = _number(state.busy_slots)
+            data["pc"] = None
+            if state.incident is not None:
+                data["report_delay_ms"] = _number((now-state.incident[0])//1_000_000)
+                if state.monitor is not None:
+                    with suppress(Exception):
+                        data["pc"] = state.monitor.report(*state.incident)
     lines = [_REASONS[reason]]
     if (type(fault) is GateFault and type(fault.reason) is str and fault.reason in _GATE):
         blocked = fault.blocked_store
@@ -117,7 +181,16 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
                     blocked_store=blocked if type(blocked) is str and
                     blocked in ("market", "depth") else None,
                     waited_ms=_number(fault.waited_ms), limit_ms=round(WAIT*1000))
+        for store, marker, age_ms in (
+            ("market", fault.market_phase, fault.market_oldest_ms),
+            ("depth", fault.depth_phase, fault.depth_oldest_ms),
+        ):
+            if type(marker) is str and marker in ("execute", "commit", "rollback", "other"):
+                data[store+"_phase"] = marker
+                data[store+"_oldest_ms"] = _number(age_ms)
         lines.append(_GATE[fault.reason])
+    if "pc" in data:
+        lines.extend(_pc_lines(data["pc"]))
     lines.extend([
         "Saved progress needs verification. Keep all files. Never clear a stop. Do not retry.",
         "Copy only the following JSON line for troubleshooting.",
@@ -133,14 +206,14 @@ def save(body: str) -> bool:
         return False
     root, original, _, _ = lease
     base = _profile()
-    if (root.parent != base or root.name not in (host.STATE, host.LINKED, host.TRIAL_B)
+    if (root.parent != base or root.name not in (host.STATE, host.LINKED, *host.TRIALS.values())
             or not os.path.samestat(original, host._plain(root, directory=True))
             or shutil.disk_usage(base).free < host.FREE + 65536):
         return False
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%fZ")
     path = base/f"AutoTrader-M13-Stop-{stamp}.txt"
     raw = (body+"\n").encode("ascii")
-    if len(raw) > 2048:
+    if len(raw) > 3072:
         return False
     with path.open("xb") as file:
         if file.write(raw) != len(raw):

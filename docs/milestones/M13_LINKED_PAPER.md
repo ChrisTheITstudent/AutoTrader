@@ -2,8 +2,8 @@
 
 **Historical procedure. Keep the continuation closed.** Preserve the
 originals and the claim. Do not run the steps below. Use only the
-[separate Trial B handover](../USER_GUIDE.md#start-trial-b). The
-Trial B emergency command applies only to Trial B.
+[separate Trial C handover](../USER_GUIDE.md#start-trial-c). Keep Trial B
+closed too. The Trial C emergency command applies only to Trial C.
 
 ## Before starting
 

@@ -208,6 +208,9 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
         try:
             yield source
         finally:
+            if mode == "watch_exit":
+                # A failed sibling cancels follow. Freeze the evidence before draining.
+                paper.diagnostics.note_failure.assert_called_once_with()
             closed.append("feeds")
             if mode in ("guard_error", "flush_error"):
                 raise paper.PublicFeedError("private flush failure")
@@ -228,6 +231,7 @@ def test_serve_supervises_workers_and_revokes_access_on_exit(monkeypatch, tmp_pa
         seen[0].handle_exit(signal.SIGINT, None)
         assert stop.is_set()
 
+    monkeypatch.setattr(paper.diagnostics, "note_failure", Mock())
     monkeypatch.setattr(paper.Server, "serve", reader)
     monkeypatch.setattr(paper.MarketWatch, "run", watch_run)
     monkeypatch.setattr(paper, "observe_feeds", observe)

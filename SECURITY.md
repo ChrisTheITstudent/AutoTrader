@@ -2,6 +2,9 @@
 
 ## Horizon lab
 
+**On hold.** Keep the lab closed during Trial C. The procedure below
+applies to Trial A only.
+
 **Warning.** Both dashboards contain private account history. Keep both
 ports local. Use a trusted Windows profile. Never share a session code.
 
@@ -23,13 +26,17 @@ procedure below.
 
 ## Forward simulation
 
-Use only the [Trial B handover](docs/USER_GUIDE.md#start-trial-b).
-Keep the original simulation, Trial A, its continuation and Horizon lab
-closed. Preserve the claim and every history. Never edit a pin or remove
-a stop. Do not apply a new program to an old folder.
+Use only the reviewed [Trial C handover](docs/USER_GUIDE.md#start-trial-c).
+Keep the original simulation, Trial A, its continuation, Trial B and
+Horizon lab closed. Preserve the claim and every history. Never edit a
+pin or remove a stop. Do not apply a new program to an old folder.
 
 The [diagnostic line](docs/milestones/M13_PROVIDER_INSPECTIONS.md#read-a-stop-report)
-contains fixed labels, code locations and aggregate counts or times.
+uses fixed labels, code locations and aggregate measurements. After
+Trial C acquires its lease, a background worker samples Windows resource
+counters locally. A handled failure can include storage, power, clock
+and resource event flags from the Windows System log. The report omits
+event text, machine and user names, paths, SQL and credentials.
 Share only this line for troubleshooting. Never send the terminal image,
 code, program folder or database. Optional local reports stay outside
 the program and account folders. No report is uploaded automatically.
@@ -40,7 +47,7 @@ research updates. Keep all practice collectors disabled. Do not start
 the old observer. Never enter credentials for a market or broker.
 
 Keep the archived simulator stopped. Preserve its checkout, history
-and both checkpoints. Trial A uses `%LOCALAPPDATA%\AutoTrader-M13-Trial-A`.
+and both checkpoints. Trial C uses `%LOCALAPPDATA%\AutoTrader-M13-Trial-C`.
 The first start refuses an existing trial folder. Never remove or
 rename the folder to repeat the start.
 

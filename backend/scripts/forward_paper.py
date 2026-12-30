@@ -21,7 +21,14 @@ from app.db import Base
 from app.forward.accounts import Forward
 from app.forward.inputs import capture
 from app.forward.markets import MarketWatch
-from app.forward.provider_gate import GateFault, JournalPresent, ProviderBusy, ProviderGate, Store
+from app.forward.provider_gate import (
+    WAIT,
+    GateFault,
+    JournalPresent,
+    ProviderBusy,
+    ProviderGate,
+    Store,
+)
 from app.forward.store import Journal
 from app.forward.web import Dashboard
 from app.market_data.source import now_ms
@@ -72,6 +79,7 @@ def _bind_providers(market: Engine, depth: Engine) -> ProviderGate:
         event.listen(engine, "checkout", partial(gate.checkout, store=name))
         event.listen(engine, "checkin", gate.checkin)
         event.listen(engine, "detach", gate.detach)
+        gate.trace(engine)
     return gate
 
 
@@ -91,6 +99,28 @@ def _guard(journal: Journal, gate: ProviderGate) -> None:
         _check_stop(journal)
 
 
+def _monitor_gap(journal: Journal, gate: ProviderGate) -> None:
+    """No price access here. Stop on a broken gate, lease, unsafe file or emergency."""
+    try:
+        _check_stop(journal)
+        if gate.occupied():
+            windows_forward.check_waiting(journal.root)
+            _check_stop(journal)
+            gate.occupied()  # Recheck the latch after the filesystem calls.
+        else:
+            _guard(journal, gate)
+    except BaseException:
+        gate.retire()
+        raise
+
+
+async def _sleep_until(stop: asyncio.Event, seconds: float) -> None:
+    try:
+        await asyncio.wait_for(stop.wait(), max(0.001, min(WAIT, seconds)))
+    except TimeoutError:
+        pass
+
+
 def _code(display: Dashboard) -> None:
     print("Private dashboard code. Keep it on this PC. It expires in one hour.")
     print(display.access.issue(), flush=True)
@@ -104,6 +134,8 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
     last = baseline = now_ms()
     clock = monotonic()
     due = run.start + (run.last+1)*INTERVAL
+    schedule = journal.root.name == windows_forward.TRIAL_C
+    skipped = False
 
     def checked_time() -> int:
         nonlocal last
@@ -117,7 +149,27 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
         now = checked_time()
         if windows_forward.stopped(journal.root):
             _guard(journal, gate)
+        if skipped and now < due:
+            _monitor_gap(journal, gate)
+        if (schedule and not skipped and due <= now < due+INTERVAL and gate.occupied()):
+            # Brief overlaps are common. Poll only before starting an inspection.
+            # A busy store after the admission window costs one entire observation.
+            remaining = (due-now)/1000 + WAIT
+            if remaining > 0:
+                await _sleep_until(stop, min(remaining, 0.015))
+                continue
+            _monitor_gap(journal, gate)
+            skipped = True
+            due += INTERVAL
+            if progress is not None:
+                progress.busy_slots += 1
+                if progress.busy_slots == 1:
+                    print("Provider storage busy. Missed one observation. No backfill.", flush=True)
+            await _sleep_until(stop, (due-now_ms())/1000)
+            continue
         if now >= due:
+            # No second deferral. A new checkout racing occupied() also has to
+            # drain under the original guard. No guard failure can be retried.
             _guard(journal, gate)
             if display.access.remaining() == 0:
                 _code(display)
@@ -127,11 +179,9 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal, gate))
             if progress is not None:
                 progress.observed(run.count)
+            skipped = False
             due = run.start+(run.last+1)*INTERVAL
-        try:
-            await asyncio.wait_for(stop.wait(), min(0.25, max(0.001, (due-now_ms())/1000)))
-        except TimeoutError:
-            pass
+        await _sleep_until(stop, (due-now_ms())/1000)
 
 
 async def serve(journal: Journal, listener: socket.socket, market: Engine, depth: Engine,
@@ -172,7 +222,13 @@ async def serve(journal: Journal, listener: socket.socket, market: Engine, depth
                 async with observe_feeds(market, depth) as feeds:
                     try:
                         await follow(journal, display, feeds, watch, server.stop, gate)
+                    except asyncio.CancelledError:
+                        # A sibling task may have failed. Its exception still belongs
+                        # to the task group, but the incident precedes feed cleanup.
+                        diagnostics.note_failure()
+                        raise
                     except Exception as exc:
+                        diagnostics.note_failure()
                         failure = exc
                         raise
             except PublicFeedError:
@@ -232,7 +288,7 @@ class _FreshJournal(Journal):
 
 def _database(stack: ExitStack, path: Path) -> Engine:
     reserved = None
-    if path.parent.name == windows_forward.TRIAL_B:
+    if path.parent.name in windows_forward.TRIALS.values():
         expected = {"RUN.lock", "ledger.db", "ANCHOR"}
         if path.name == "depth.db":
             expected.add("market.db")
@@ -262,7 +318,8 @@ def launch(revision: str) -> None:
 
 def run_session(root: Path, revision: str, listener: socket.socket) -> None:
     """Requires the supervised lease and an exclusive local dashboard socket."""
-    writer = _FreshJournal if root.name == windows_forward.TRIAL_B else Journal
+    diagnostics.start_pc(root)
+    writer = _FreshJournal if root.name in windows_forward.TRIALS.values() else Journal
     journal = writer(root, revision, now_ms())
     try:
         _guard(journal, ProviderGate())
@@ -297,6 +354,8 @@ _STAGES: dict[CodeType, str] = {
     follow.__code__: "sampling",
     _code.__code__: "dashboard_access",
     _guard.__code__: "guard",
+    _monitor_gap.__code__: "gap_check",
+    windows_forward.check_waiting.__code__: "gap_check",
     windows_forward._files.__code__: "file_check",
     windows_forward.guard_state.__code__: "guard",
     windows_forward._prior.__code__: "state_check",
@@ -384,7 +443,9 @@ def _evidence(exc: BaseException) -> tuple[str, GateFault | None]:
         frames.add(trace.tb_frame.f_code)
         trace = trace.tb_next
     point = "other"
-    if _guard.__code__ in frames:
+    if _monitor_gap.__code__ in frames:
+        point = "missed_slot"
+    elif _guard.__code__ in frames:
         if Journal.accept.__code__ in frames:
             point = "before_publish"
         elif follow.__code__ in frames:
@@ -413,6 +474,7 @@ def _sites(exc: BaseException) -> Iterator[str]:
 def report_stop(exc: BaseException, *, continuation: bool = False) -> None:
     """Reporting is best effort. A failed save or terminal can never authorise a retry."""
     try:
+        diagnostics.note_failure()
         detail = _stop_detail(exc)
         point, fault = _evidence(exc)
         sites = list(dict.fromkeys(_sites(exc)))[:4]
@@ -426,18 +488,19 @@ def report_stop(exc: BaseException, *, continuation: bool = False) -> None:
             '"saved_state":"unverified","restart_authorised":false}'
         )
     try:
-        saved = diagnostics.save(report)
-    except _EXIT_FAILURES:
-        saved = False
-    try:
         if continuation:
             print(f"Continuation stopped [{detail}]. Keep all files. No retry.")
         else:
             print("Paper process stopped. Keep the original files. Do not reset balances or stops.")
             print(f"Paper stop detail [{detail}]. Do not retry.")
-        if saved:
-            print("A local copy is in %LOCALAPPDATA% under AutoTrader-M13-Stop-*.txt.")
+        if windows_forward._lease is not None:
+            print("If saved, look in %LOCALAPPDATA% for AutoTrader-M13-Stop-*.txt.")
         print(report, flush=True)
+    except _EXIT_FAILURES:
+        pass
+    # The same storage stall may delay saving. Flush the terminal first.
+    try:
+        diagnostics.save(report)
     except _EXIT_FAILURES:
         pass
 

@@ -1,23 +1,45 @@
 # AutoTrader AI on Windows
 
-**M13 · 30 December 2026**
+**M13 · 31 December 2026**
 
-## Start Trial B
+## Start Trial C
 
-**Keep every earlier run and Horizon lab closed.** Trial B starts
+**Keep every earlier run and Horizon lab closed.** Trial C starts
 independent paper accounts with AUD 50 each. It imports no orders,
 balances or model updates. The earlier files stay on your PC.
 Real orders and qualification credit remain disabled.
 
-1. Use ordinary PowerShell in the original Windows profile. Keep
-   ports 8765 and 8766 free. Allow at least 2 GiB of free space.
-2. Use only the reviewed **Trial B** handover. Run it once.
+Trial C requires a new folder, `%LOCALAPPDATA%\AutoTrader-M13-Trial-C`.
+The launcher creates it. If it already exists, leave it untouched and
+stop. Never rename or remove a folder to repeat a start.
+
+Use the original Windows profile with ports 8765 and 8766 free.
+Allow at least 2 GiB of free space. Keep all previous folders intact.
+
+1. Open ordinary PowerShell.
+2. Run the reviewed **M13-67 Trial C** handover once.
 3. Wait for the Windows sharing check and **Forward paper only**.
-4. [Open Paper accounts](#open-paper-accounts). Check the new run
-   identifier privately. Confirm that the first observation count
-   and both learning counters advance as prices arrive.
-5. If the process stops, follow the [stop procedure](#if-the-paper-process-stops-unexpectedly).
-   Keep the entire trial folder even if it is empty. Do not retry.
+4. [Open Paper accounts](#open-paper-accounts).
+5. Check the new run identifier privately.
+6. Confirm that the observation count advances as prices arrive.
+7. Check that learning updates increase in **Baseline** and **Stress**.
+
+If the session stops unexpectedly, follow the [stop procedure](#if-the-paper-process-stops-unexpectedly).
+Keep the entire trial folder even if it is empty. Do not retry.
+
+If you see **Provider storage busy. Missed one observation. No backfill.**
+while prices are running, leave the window open. The program has
+skipped one price check to let a database operation finish. It reports
+the first such gap once. Check that prices and observations continue
+to advance. A stop message means you must preserve everything and
+follow the stop procedure.
+
+## Start Trial B
+
+**Historical only.** Trial B stopped. Preserve its checkout and
+`%LOCALAPPDATA%\AutoTrader-M13-Trial-B`. Never rerun its handover.
+The [current trial](#start-trial-c) checks these files at startup and
+during operation.
 
 ## Continue Trial A
 
@@ -59,6 +81,9 @@ follow the [unexpected stop procedure](#if-the-paper-process-stops-unexpectedly)
 Never repeat the first start to recover a session.
 
 ## Compare forecasts in Horizon lab
+
+**On hold.** Keep the lab closed throughout Trial C. The following
+instructions describe an earlier procedure for Trial A.
 
 Use Horizon lab to compare ten forecast periods from five seconds
 to four hours. It reads the Trial A paper accounts and rebuilds
@@ -158,16 +183,16 @@ an exchange. It cannot qualify a strategy for real trading.
 
 | If you want to… | Use… |
 |---|---|
-| Compare forecast periods on the current run | [Horizon lab](#compare-forecasts-in-horizon-lab) |
+| Read about forecast comparisons in Trial A (on hold) | [Horizon lab](#compare-forecasts-in-horizon-lab) |
 | See accounts change as prices arrive | [Open Paper accounts](#open-paper-accounts) |
 | Inspect the original 30-minute recording | [Account replay](#compare-the-recorded-session) |
 | Practise with invented data | [The offline dashboard](#your-first-practice-session-on-windows) |
-| Stop collection and save your place | [Pause and resume](#pause-and-resume-the-simulation) |
+| Pause collection and keep the history | [Pause](#pause-and-resume-the-simulation) |
 | Block this run permanently | [Emergency stop](#stop-the-simulation-permanently) |
 
 ### Open Paper accounts
 
-**Use only the Trial B handover.** Do not repeat an earlier command.
+**Use only the Trial C handover.** Do not repeat an earlier command.
 
 **Warning.** Closing the browser leaves observation, simulation and
 research running. There is no 30-minute time limit. Keep the PowerShell
@@ -175,7 +200,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [Trial B startup checks](#start-trial-b).
+1. Follow the [Trial C startup checks](#start-trial-c).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -302,12 +327,12 @@ change while the simulator is off. It cannot recover missed observations.
 
 1. If the lab is open, close it with **Ctrl+C** in the lab window.
 2. In the simulator's PowerShell window, press **Ctrl+C** once.
-3. Wait for **Trial B paused. Keep all files. No qualification credit.**
+3. Wait for **Trial C paused. Keep all files. No qualification credit.**
 4. Wait for the PowerShell prompt before closing the window.
-5. Keep the Trial B folder, every earlier folder, the claim and each checkout.
+5. Keep the Trial C folder, every earlier folder, the claim and each checkout.
 
 If the confirmation is missing, treat the session as interrupted.
-Trial B has no resume command in this release.
+Trial C has no resume command in this release.
 The first start command cannot resume the trial. Never edit a database,
 clear a stop or reset a balance.
 
@@ -329,6 +354,13 @@ describes the failed check. A timeout can occur while the program waits
 for a database connection or while it inspects files. The last published
 count is a troubleshooting clue. A replay must verify saved progress.
 
+In Trial C the same line can include `busy_slots` and a `pc` section.
+The latter summarises recent CPU load, memory, disk activity, timing
+and selected Windows event categories. It can help explain a delay.
+A missing value or `null` means the measurement was unavailable.
+There is no separate PC report to collect. Nothing is sent automatically.
+Keep Windows logs private.
+
 `file_check/validation` means a file safety check failed. A later
 inspection can find normal files even when the check failed earlier.
 Never delete a temporary database file to try to correct this.
@@ -349,17 +381,17 @@ verified restart. An eligible sale still requires all normal checks.
 
 ### Stop the simulation permanently
 
-**Warning.** This command permanently stops Trial B.
-Use it only for an emergency after the Trial B folder exists.
+**Warning.** This command permanently stops Trial C.
+Use it only for an emergency after the Trial C folder exists.
 Never put the marker in an archived or original folder.
 For a normal break, [pause instead](#pause-and-resume-the-simulation).
 If the command fails, do not assume the stop took effect.
 
 1. Open a second PowerShell window with the same Windows user account.
-2. Create the file named `STOP` in the existing Trial B folder.
+2. Create the file named `STOP` in the existing Trial C folder.
 
 ~~~powershell
-New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-B\STOP') -ErrorAction Stop
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-C\STOP') -ErrorAction Stop
 ~~~
 
 3. Check that the simulator stops in the first PowerShell window.

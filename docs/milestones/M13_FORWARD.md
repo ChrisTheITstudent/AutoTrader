@@ -1,35 +1,48 @@
 # M13 - Paper accounts on incoming public prices
 
-**30 December 2026, Brisbane. M13 remains open.** Chris selected
-Trial A, a separate supervised Windows paper session with private
-failure reporting. It uses public prices and simulated funds. It
-starts new accounts and research models. The earlier Windows session
-showed live updates, simulated purchases and research scores. Trial A
-started on Windows and showed prices and learning in both profiles.
-It then stopped with `file_check/validation` before Horizon lab opened.
-The later inventory found no current file anomaly or low-space warning.
-The causes of the Windows stops remain unknown.
+**31 December 2026, Brisbane. M13 remains open.** Trial B stopped
+before price capture when provider connections remained in use at
+the inspection deadline. The reason for the delay is unknown. Trial C
+tests a scheduling change and collects local diagnostics. Keep all
+earlier sessions, their programs and Horizon lab closed.
 
 [Illustrated instructions](../USER_GUIDE.md#follow-paper-accounts-on-live-prices) |
 [Security](../../SECURITY.md#forward-simulation) |
 [Current sprint](SPRINT.md#trial-a) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
+## Fresh Trial C
+
+Use only the reviewed [Trial C procedure](../USER_GUIDE.md#start-trial-c)
+once. The [supervisor](../../backend/scripts/windows_forward.py) verifies
+a fresh checkout, checks earlier histories for stops and prepares locked
+dependencies. It creates `%LOCALAPPDATA%\AutoTrader-M13-Trial-C` exclusively.
+The `--trial-c` handoff binds the [shared child](../../backend/scripts/trial_b.py)
+to that new directory. The child reserves both local ports, tests Windows
+database sharing on disposable files and checks the earlier histories
+before acquiring the new writer lease.
+
+The child retains the [earlier protections](../../backend/scripts/windows_ancestry.py)
+on the original run, checkpoints and Trial A. It holds the continuation
+claim and the continuation and Trial B pins read-only. It checks the
+identities and metadata of the five plain files in each of those last
+two histories throughout the session. An unexpected file, changed pin,
+stop or emergency latch blocks operation. Trial C never connects to an
+earlier database through SQLite or attempts to repair it.
+
+Each strategy starts with AUD 50 in each profile. No earlier balances,
+orders or learning transfer. Trial C has no resume path. The
+[provider schedule](M13_PROVIDER_INSPECTIONS.md#trial-c-scheduling)
+can miss one observation during contention. Every capture and publication
+still requires a successful inspection. A [stop report](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report)
+can help identify the timing of another failure.
+
 ## Fresh Trial B
 
-The [Trial B child](../../backend/scripts/trial_b.py) starts independent
-paper accounts. The supervisor verifies a fresh checkout and the earlier
-pins, checks for stops and prepares locked dependencies before exclusively
-creating `%LOCALAPPDATA%\AutoTrader-M13-Trial-B`. Only `--trial-b` can
-request this action. The handoff binds the child to that directory.
-It reserves both local ports, runs the Windows probe and holds the
-earlier files read-only. It rejects existing stores, links, sidecars
-and staged files. It cannot resume or import a previous run.
-
-Use the [Trial B procedure](../USER_GUIDE.md#start-trial-b) once.
-Keep all earlier programs and Horizon lab closed. An earlier STOP marker or
-emergency latch blocks the new trial. The [earlier continuation](M13_LINKED_PAPER.md)
-remains closed. The historical procedures below do not start Trial B.
+**Historical only.** Trial B used revision
+`1a089741eecb64fa91c93bd56b78683720056a4d`. Preserve its checkout and
+`%LOCALAPPDATA%\AutoTrader-M13-Trial-B`. Do not repeat the
+[Trial B procedure](../USER_GUIDE.md#start-trial-b).
 
 ## Separate supervised continuation
 
@@ -38,7 +51,12 @@ Do not repeat the continuation procedure.
 
 ## Start and stop on Windows
 
-**Hold.** Keep both simulations and Horizon lab stopped. Preserve
+**Historical Trial A procedure.** Trial A showed prices and learning
+in both profiles on Windows. It stopped with `file_check/validation`
+before Horizon lab opened. A later inventory found no current file
+anomaly or low-space warning. The earlier cause remains unknown.
+
+**Hold.** Keep earlier simulations and Horizon lab stopped. Preserve
 the pinned programs and histories. Do not repeat the first start.
 The steps below document the original procedure. Wait for a new handover.
 
@@ -72,7 +90,8 @@ Never supply an exchange key. Never expose the local port to a network.
 9. To pause, follow the [pause procedure](../USER_GUIDE.md#pause-and-resume-the-simulation).
    A missing confirmation, lost file or failed check requires review.
 
-For an emergency, follow the [permanent stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently).
+The current [permanent stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently)
+applies only to Trial C.
 Do not delete, move, patch or replace any part of the saved run.
 An emergency prevents further processing. It does not simulate a sale.
 If a code leaks, stop the process and preserve the local evidence.
@@ -194,12 +213,15 @@ file. Trial A's earlier `validation` label cannot distinguish these.
 
 ### Provider rollback journals
 
-An accelerated Linux test reproduced a timing race during SQLite
-commits. A provider rollback journal could report zero hard links
+Trial C uses [coordinated inspections](M13_PROVIDER_INSPECTIONS.md).
+A provider rollback journal present at a full inspection stops the run.
+
+**Earlier approach in PR #124.** An accelerated Linux test reproduced
+a timing race during SQLite commits. A provider rollback journal could report zero hard links
 while SQLite removed it. The next check found no file or a new
 regular file. This test cannot establish what happened on Windows.
 
-Only the running writer's file check can repeat the metadata query.
+That version allowed the running writer to repeat a metadata query.
 For `market.db-journal` or `depth.db-journal`, the first result must
 show a regular file with no reparse point and zero links. The writer
 checks the path once more immediately. It must confirm that the file
@@ -243,6 +265,10 @@ market hours, licensing and fees need separate verification before
 any non-crypto connection. No broker or paid service was added.
 
 ## Development record and acceptance
+
+Four synthetic Trial C launcher integration cases passed, including
+an emergency stop. Native Windows startup, sustained price updates
+and a clean pause still need verification.
 
 On 28 December 2026 the Windows handoff, account writer, journal,
 market screen, local reader and UI received 166 focused synthetic
