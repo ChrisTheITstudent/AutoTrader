@@ -15,7 +15,10 @@ Never transfer model updates, balances, positions or fills into the trial.
 |---|---|---|
 | M13-58. Isolate the [new session](M13_FORWARD.md#start-and-stop-on-windows) | Engineering | PR #123 verified exclusive creation, stop handling, revision checks and independent initial state in offline tests. |
 | M13-59. Check the [paper simulator alone](../USER_GUIDE.md#start-with-trial-a) | Chris | Startup, price updates and learning in both profiles observed. Standalone stability failed. |
-| M13-60. Verify [provider journal checks](M13_FORWARD.md#provider-rollback-journals) | Engineering | Reproduce the race on Linux. Test one fresh check, unsafe replacements and persistent failures. Native Windows verification remains open. |
+| M13-60. Verify [provider journal checks](M13_FORWARD.md#provider-rollback-journals) | Engineering | The immediate second check in PR #124 still observed zero links on Windows. Keep the failure on record. |
+| M13-61. Coordinate [provider inspections](M13_PROVIDER_INSPECTIONS.md) | Engineering | The standalone Windows test passed with synthetic transactions. Full Windows integration and sustained stability remain open. |
+| M13-62. Review [interrupted histories](M13_INTERRUPTION.md) | Engineering | Check two stationary copies offline. Compare internal state in synthetic tests. No migration or launch. |
+| M13-63. Decide whether to build a separate continuation | Chris | Pending. Keep normal revision and clean pause requirements. Approve the design before implementing a new writer. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
@@ -23,6 +26,16 @@ Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #125
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/125#pullrequestreview-6558118654)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52720590313)
+preceded merge `c2fe586196268ff8ce2342c7e91fa0e446a6da49`.
+All four [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52721589463)
+passed, including 2,984 backend tests and 97 frontend tests.
+The next review must compare the learned parameters and outstanding
+orders as well as the dashboard totals. Keep launch holds in effect.
 
 ## Verified in PR #123
 
