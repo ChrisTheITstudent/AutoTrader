@@ -5,17 +5,18 @@
 **Warning.** Both dashboards contain private account history. Keep both
 ports local. Use a trusted Windows profile. Never share a session code.
 
-1. Leave the original writer, checkout and data folder unchanged.
+1. Complete the [Trial A stability check](docs/USER_GUIDE.md#start-with-trial-a) with only the paper simulator running.
 2. Check for at least 2 GiB of local free space before setup.
 3. Use the [reviewed lab procedure](docs/milestones/M13_1.md#protect-the-active-run).
 4. Check port 8766 before entering the separate lab code.
 5. Close only the lab if it stalls or the paper writer slows down.
 6. If a check fails, keep all files. Never clear a lock or stop marker.
 
-The lab opens only the existing ledger in read-only mode. It checks
-the run pin and anchor and observes the original stop marker. Setup
-needs Git and locked packages. The viewer starts no collector. It has
-no control over the original simulator on port 8765. Its in-memory
+The lab reads only the existing Trial A ledger. Both programs must
+use the same verified revision. The lab checks the run pin and
+anchor and observes the Trial A stop marker. Setup needs Git and
+locked packages. The viewer starts no collector. It has
+no control over the trial simulator on port 8765. Its in-memory
 results have no authority to trade or to grant qualification credit.
 For a compromised machine or leaked paper code, follow the writer
 procedure below.
@@ -26,6 +27,11 @@ Only the separate [Windows paper session](docs/milestones/M13_FORWARD.md)
 has approval for ongoing public reads, simulated trading and automatic
 research updates. Keep all practice collectors disabled. Do not start
 the old observer. Never enter credentials for a market or broker.
+
+Keep the archived simulator stopped. Preserve its checkout, history
+and both checkpoints. Trial A uses `%LOCALAPPDATA%\AutoTrader-M13-Trial-A`.
+The first start refuses an existing trial folder. Never remove or
+rename the folder to repeat the start.
 
 1. Use the verified launcher in an ordinary, local, private terminal.
 2. Confirm the exact loopback address before entering the session code.

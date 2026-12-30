@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import os
 import socket
 import sys
 from pathlib import Path
@@ -14,7 +13,7 @@ from app.horizons.lab import Lab
 from app.horizons.reader import Publishing
 from app.horizons.web import ADDRESS, ORIGIN, Viewer
 from app.market_data.source import now_ms
-from scripts.windows_forward import STATE, _supervised
+from scripts.windows_forward import _supervised
 
 
 def _monitor() -> None:
@@ -64,8 +63,8 @@ async def follow(view: Viewer, server: uvicorn.Server) -> None:
         server.should_exit = True
 
 
-async def serve(root: Path, listener: socket.socket) -> None:
-    view = Viewer(Lab(root, now_ms()))
+async def serve(root: Path, listener: socket.socket, revision: str) -> None:
+    view = Viewer(Lab(root, now_ms(), revision))
     server = uvicorn.Server(uvicorn.Config(
         view, host=ADDRESS[0], port=ADDRESS[1], proxy_headers=False, access_log=False,
         log_config=None, lifespan="off", ws="none", server_header=False,
@@ -90,13 +89,12 @@ def main() -> int:
     try:
         if sys.platform != "win32":
             raise ValueError("Windows required")
-        preflight()
+        root, revision = preflight()
         _monitor()
-        root = Path(os.environ["LOCALAPPDATA"])/STATE
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             listener.bind(ADDRESS)
-            asyncio.run(serve(root, listener))
+            asyncio.run(serve(root, listener, revision))
     except KeyboardInterrupt:
         pass
     except (Exception, SystemExit):

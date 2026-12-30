@@ -15,7 +15,6 @@ from app.forward.store import MAX_ROW, SCHEMA, ZERO, _link, _unpack, require
 from app.paper.history import encode
 from scripts.windows_forward import _pin, _plain
 
-WRITER = "df318627e1a421d64ba4dbb1771986f0cb44507c"
 BATCH = 16
 Sink = Callable[[Forward, Evidence, Row], None]
 
@@ -51,13 +50,13 @@ def _anchor(path: Path) -> str:
     return raw.decode("ascii")
 
 
-def _pinned(root: Path) -> None:
+def _pinned(root: Path, revision: str) -> None:
     require(not os.path.lexists(root/"STOP"))
     for name in ("RUN.lock", "ledger.db", "ANCHOR"):
         _plain(root/name)
     # A buffered read could cross the exclusive writer byte at offset 256.
     with (root/"RUN.lock").open("rb", buffering=0) as file:
-        require(file.read(128) == _pin(WRITER))
+        require(file.read(128) == _pin(revision))
     for suffix in ("-wal", "-shm"):
         require(not os.path.lexists(root/("ledger.db"+suffix)))
     for name in ("ledger.db-journal", "ANCHOR.next"):
@@ -89,7 +88,9 @@ def _connect(path: Path) -> sqlite3.Connection:
 class Follower:
     """Recompute the pinned transition before offering it to independent research."""
 
-    def __init__(self, root: Path, sink: Sink):
+    def __init__(self, root: Path, sink: Sink, revision: str):
+        require(re.fullmatch("[0-9a-f]{40}", revision) is not None)
+        self.revision = revision
         self.root, self.sink = root, sink
         self.path = root/"ledger.db"
         self.directory = _plain(root, directory=True)
@@ -104,7 +105,7 @@ class Follower:
         require(not self.failed and os.path.samestat(
             self.directory, _plain(self.root, directory=True)))
         require(os.path.samestat(self.original, _plain(self.path)))
-        _pinned(self.root)
+        _pinned(self.root, self.revision)
 
     def _batch(self) -> list[tuple[int, int | None, bytes, str]]:
         self.guard()
@@ -137,7 +138,8 @@ class Follower:
         kind = item["kind"]
         require(item.get("slot") == slot)
         if not self.seq:
-            require(kind == "start" and item["revision"] == WRITER and item["version"] == VERSION
+            require(kind == "start" and item["revision"] == self.revision
+                    and item["version"] == VERSION
                     and re.fullmatch("[0-9a-f]{32}", item["run_id"]) is not None)
             self.run = Forward(item["start"])
             self.identity = item["run_id"]

@@ -253,7 +253,7 @@ def test_signal_handler_restores_previous_handler_even_on_failure(monkeypatch):
     ]
 
 
-@pytest.mark.parametrize("fault", ["none", "bind", "guard", "serve", "stop"])
+@pytest.mark.parametrize("fault", ["none", "bind", "guard", "serve", "stop", "interrupted"])
 def test_launch_requires_exclusive_loopback_and_only_seals_a_clean_pause(
     monkeypatch, tmp_path, fault,
 ):
@@ -261,7 +261,7 @@ def test_launch_requires_exclusive_loopback_and_only_seals_a_clean_pause(
     listener.__enter__.return_value = listener
     sockets = SimpleNamespace(socket=Mock(return_value=listener), AF_INET=2, SOCK_STREAM=1,
                               SOL_SOCKET=7, SO_EXCLUSIVEADDRUSE=9)
-    journal = Mock(root=tmp_path, failed=False)
+    journal = Mock(root=tmp_path, failed=False, active=fault == "interrupted")
     events = []
     journal.pause.side_effect = lambda: events.append("pause")
     journal.close.side_effect = lambda: events.append("close")
@@ -311,7 +311,9 @@ def test_launch_requires_exclusive_loopback_and_only_seals_a_clean_pause(
         paper.Journal.assert_not_called()
     else:
         preflight.assert_called_once_with(REVISION)
-        expected = [] if fault == "guard" else ["serve", "depth.db", "market.db"]
+        if fault == "interrupted":
+            journal.begin.assert_not_called()
+        expected = [] if fault in ("guard", "interrupted") else ["serve", "depth.db", "market.db"]
         assert events == expected + (["pause"] if fault == "none" else []) + ["close"]
         assert journal.emergency.called == (fault == "stop")
 

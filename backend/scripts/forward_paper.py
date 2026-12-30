@@ -159,10 +159,12 @@ def launch(revision: str) -> None:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         listener.bind(("127.0.0.1", 8765))
         root = windows_forward.preflight(revision)
-        print("Checking saved paper accounts before connecting.", flush=True)
+        print("Trial A. Checking paper accounts before connecting.", flush=True)
         journal = Journal(root, revision, now_ms())
         try:
             _guard(journal)
+            if journal.active:
+                raise ValueError("interrupted session requires review")
             journal.begin()
             with ExitStack() as stack:
                 market = _database(stack, root/"market.db")

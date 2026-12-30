@@ -11,8 +11,7 @@ from pathlib import Path
 from types import ModuleType
 
 SCRIPT = Path(__file__).absolute()
-BOOTSTRAP = "115983973bbfc7a9e79e9714adc9f72fa00a3e51c8859ef08a3e092e56066d56"
-WRITER = "df318627e1a421d64ba4dbb1771986f0cb44507c"
+BOOTSTRAP = "de886406ba27a41230fb2376d5fd50af0755d975e8993b64b9089f50989be0aa"
 GATE = "AUTOTRADER_HORIZON_READER"
 SETUP_SPACE = 1536 * 1024 * 1024  # Leave room for the running writer and setup.
 FLAGS = ("-I", "-B", "-S")
@@ -57,7 +56,8 @@ def _checkout(revision: str, prepared: bool) -> tuple[ModuleType, ModuleType, Pa
     forward._plain(root/".git", directory=True)
     guard._verify(root, revision, prepared=prepared)
     # Never call the writer's preflight, STOP handling or lease acquisition.
-    check(forward._prior(root.parent/forward.STATE, WRITER))
+    # The independent checkouts must share the same verified release.
+    check(forward._prior(root.parent/forward.STATE, revision))
     return forward, guard, root
 
 
@@ -66,7 +66,7 @@ def _deny_process(event: str, args: tuple[object, ...]) -> None:
         raise PermissionError("no child process")
 
 
-def preflight() -> None:
+def preflight() -> tuple[Path, str]:
     check(sys.argv[1:] == ["--reader"])
     pid, revision, tick, wall = os.environ.get(GATE, "").split()
     forward, guard, root = _checkout(revision, True)
@@ -76,6 +76,7 @@ def preflight() -> None:
     check(guard._elapsed((int(tick), int(wall))) < guard.STARTUP)
     # Git verification above is finished. The running viewer needs no subprocess.
     sys.addaudithook(_deny_process)
+    return root.parent/forward.STATE, revision
 
 
 def launch(revision: str) -> int:

@@ -1,5 +1,41 @@
 # AutoTrader sprint board
 
+## Trial A
+
+**30 December 2026, Brisbane | M13 supervised paper trial**
+
+Chris selected an independent trial. Keep the earlier simulation
+stopped. Preserve its checkout, history and both checkpoints. Never
+transfer model updates, balances, positions or fills into the trial.
+The following plan supersedes earlier launch and recovery instructions.
+
+| Work | Owner | Acceptance |
+|---|---|---|
+| M13-58. Isolate the [new session](M13_FORWARD.md#start-and-stop-on-windows) | Engineering | Check exclusive first creation, existing folders, stop markers and revision mismatches. Verify fresh accounts and learning. |
+| M13-59. Check the [paper simulator alone](../USER_GUIDE.md#start-with-trial-a) | Chris | Windows check pending. Verify a new run and advancing prices, observations and research in both profiles. On failure, preserve the files and report only the stop category or its absence. |
+| M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | Pending stability check. Compare the same trial account and observation. Monitor age, missed intervals and free space. |
+| M13-55. Verify continuity | Engineering and Chris | Pending. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
+
+Record the simulator's behaviour before adding the lab. This makes
+it possible to compare delays with and without the reader. Retain the
+[M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
+M13.1 remain open. Qualification credit stays at zero.
+
+## Verified in PR #122
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/122#pullrequestreview-6542817390)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52490505640)
+preceded merge `0aae186e79d14812e5bd4609671325719aeff7f2`.
+All four [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52491993514)
+passed, including 2,890 backend tests and 97 frontend tests.
+M13-56 added private failure categories. In the M13-57 synthetic
+test, the simulator retained completed learning and blocked new
+purchases after a missing midnight valuation. The cause of the
+earlier stops remains unknown.
+These checks did not exercise the owner's Windows session.
+
+## Earlier sprint records
+
 **29 December 2026, Brisbane | M13 reliability interruption**
 
 Keep the existing run and both checkpoints intact. A retrospective

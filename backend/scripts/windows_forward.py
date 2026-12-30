@@ -17,7 +17,7 @@ from urllib.request import getproxies
 SCRIPT = Path(__file__).absolute()
 GUARD_SHA256 = "e01f6482b021ff5bda3a957a29f98af38fe4a62e9cfacee445200e10ec8731db"
 GATE = "AUTOTRADER_M13_FORWARD_PAPER"
-STATE = "AutoTrader-M13-Forward-v1"
+STATE = "AutoTrader-M13-Trial-A"
 FREE = 512 * 1024 * 1024
 FILES = {"RUN.lock", "ANCHOR", "ANCHOR.next", "market.sha256", "market.next",
          "ledger.db", "market.db", "depth.db"}
@@ -169,8 +169,13 @@ def preflight(revision: str) -> Path:
     root = checkout.parent/STATE
     files = _files(root)
     _require(mode in ("start", "resume"))
+    # A fresh trial cannot adopt another process's lock, even an empty one.
+    if mode == "start":
+        _require(not files)
+    else:
+        _require("RUN.lock" in files and not files.intersection(SIDECARS | {"ANCHOR.next"}))
     file = root/"RUN.lock"
-    stream: BinaryIO = file.open("r+b" if file.name in files else "x+b")
+    stream: BinaryIO = file.open("x+b" if mode == "start" else "r+b")
     try:
         _lock(stream)
         _require(os.path.samestat(_plain(file), os.fstat(stream.fileno())))
@@ -261,7 +266,7 @@ def _watch(
             _seal_stop(state, revision)
 
 
-def launch(revision: str) -> int:
+def launch(revision: str, *, new: bool) -> int:
     stage = "checkout"
     try:
         guard, checkout = _checkout(revision)
@@ -269,10 +274,15 @@ def launch(revision: str) -> int:
         state = checkout.parent/STATE
         stage = "storage or stop check"
         _require(shutil.disk_usage(checkout.parent).free >= FREE)
-        state.mkdir(exist_ok=True)
+        if new:
+            # Atomic first claim. Never adopt, repair or reopen an existing directory.
+            state.mkdir()
         original = _plain(state, directory=True)
         resume = _startup_state(state, revision)
-        if os.path.lexists(state/"RUN.lock"):
+        _require(resume == (not new))
+        if new:
+            _require(not _files(state))
+        else:
             # Avoid a second package setup during a run. The child locks again
             # for its entire lifetime, including recovery and final writes.
             _plain(state/"RUN.lock")
@@ -302,6 +312,8 @@ def launch(revision: str) -> int:
         guard._verify(checkout, revision, prepared=True)
         _require(os.path.samestat(_plain(state, directory=True), original))
         _require(_startup_state(state, revision) == resume)
+        if new:
+            _require(not _files(state))
         stage = "paper session"
         tick, wall = guard._stamp()
         child = subprocess.Popen(
@@ -317,9 +329,10 @@ def launch(revision: str) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) != 3 or sys.argv[1] != "--revision":
+    if (len(sys.argv) != 4 or sys.argv[1] != "--revision"
+            or sys.argv[3] not in ("--new", "--resume")):
         return 2
-    return launch(sys.argv[2])
+    return launch(sys.argv[2], new=sys.argv[3] == "--new")
 
 
 if __name__ == "__main__":
