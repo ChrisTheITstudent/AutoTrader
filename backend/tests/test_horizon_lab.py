@@ -1,20 +1,20 @@
-"""The read-only app follows the original M13 history. All observations are invented."""
+"""The read-only app follows the paired M13 trial. All observations are invented."""
 
 import asyncio
 from contextlib import closing
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from test_forward_accounts import T, tape
-from test_horizon_reader import append, files
+from test_horizon_reader import PIN, append, files
 
 from app.forward.store import Journal
 from app.horizons import web
 from app.horizons.lab import PROFILES, TIERS, Lab, Trace
-from app.horizons.reader import WRITER, Publishing
+from app.horizons.reader import Publishing
 from app.observer.prices import INTERVAL
 from app.watch_replay.comparison import ACCOUNTS
 from scripts import horizon_lab, windows_forward, windows_lab
@@ -29,9 +29,8 @@ def prices():
 
 @pytest.fixture
 def active(tmp_path):
-    assert WRITER == windows_lab.WRITER
-    (tmp_path/"RUN.lock").write_bytes(windows_forward._pin(WRITER))
-    with closing(Journal(tmp_path, WRITER, T)) as j:
+    (tmp_path/"RUN.lock").write_bytes(windows_forward._pin(PIN))
+    with closing(Journal(tmp_path, PIN, T)) as j:
         j.begin()
         for file in ("market.db", "depth.db"):
             (tmp_path/file).write_bytes(b"fixture")
@@ -39,7 +38,7 @@ def active(tmp_path):
 
 
 def test_tick_replay_matches_including_all_fills_profiles_and_original_ten_seconds(active, prices):
-    lab = Lab(active.root, T)
+    lab = Lab(active.root, T, PIN)
     for row in prices[:30]:
         append(active, row)
     now = prices[29]["at_ms"]
@@ -68,7 +67,7 @@ def test_tick_replay_matches_including_all_fills_profiles_and_original_ten_secon
 
 
 def test_live_continuation_paused_and_interrupted_windows_never_invent_an_outcome(active, prices):
-    lab = Lab(active.root, T)
+    lab = Lab(active.root, T, PIN)
     for raw in prices[:10]:
         append(active, raw)
     now = prices[-1]["at_ms"]
@@ -85,7 +84,7 @@ def test_live_continuation_paused_and_interrupted_windows_never_invent_an_outcom
     assert lab.advance(now)
     assert lab.snapshot("Stress", "cash", now)["status"] == "paused"
     active.close()
-    with closing(Journal(active.root, WRITER, prices[12]["at_ms"])) as again:
+    with closing(Journal(active.root, PIN, prices[12]["at_ms"])) as again:
         again.begin()
         append(again, prices[12])
         append(again, prices[13])
@@ -94,7 +93,7 @@ def test_live_continuation_paused_and_interrupted_windows_never_invent_an_outcom
         assert result["run_id"] == report["run_id"]
         assert result["history"][-1]["segment"] > report["history"][-1]["segment"]
         assert result["costs"]["accounts"][1]["fills"] == 1
-        fresh = Lab(active.root, T)
+        fresh = Lab(active.root, T, PIN)
         while not fresh.advance(now):
             pass
         replayed = fresh.snapshot("Baseline", "btc", now)
@@ -122,7 +121,7 @@ def test_bounded_history_avoids_bridging_a_decimated_gap_or_duplicate_times():
 
 def test_fixed_loopback_viewer_only_authorises_projections(active, prices, monkeypatch):
     append(active, prices[0])
-    lab = Lab(active.root, T)
+    lab = Lab(active.root, T, PIN)
     view = web.Viewer(lab)
     client = TestClient(view, base_url=web.ORIGIN)
     stamp = prices[0]["at_ms"]
@@ -173,6 +172,27 @@ def test_lost_supervisor_stops_the_lab(monkeypatch):
         horizon_lab._monitor()
 
 
+def test_reader_uses_only_the_verified_trial_path_and_revision(active, monkeypatch, capsys):
+    listener = MagicMock()
+    transport = SimpleNamespace(socket=Mock(return_value=listener), AF_INET=2, SOCK_STREAM=1,
+                                SOL_SOCKET=1, SO_EXCLUSIVEADDRUSE=4)
+    preflight = Mock(return_value=(active.root, PIN))
+    # End at the handoff to Lab without starting a server or touching the network.
+    factory = Mock(side_effect=ValueError("private"))
+    monkeypatch.setattr(windows_lab, "preflight", preflight)
+    monkeypatch.setattr(horizon_lab, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(horizon_lab, "socket", transport)
+    monkeypatch.setattr(horizon_lab, "logging", Mock())
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: T)
+    monkeypatch.setattr(horizon_lab, "Lab", factory)
+    monkeypatch.setattr(horizon_lab, "_monitor", lambda: None)
+    monkeypatch.setenv("LOCALAPPDATA", str(active.root.parent/"untrusted"))
+    assert horizon_lab.main() == 2
+    preflight.assert_called_once_with()
+    factory.assert_called_once_with(active.root, T, PIN)
+    assert "private" not in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("mode", ["follow", "busy", "clock", "exit"])
 def test_worker_exits_without_any_writer_control(mode, monkeypatch, capsys):
     server = SimpleNamespace(started=mode != "exit", should_exit=False)
@@ -202,3 +222,39 @@ def test_worker_exits_without_any_writer_control(mode, monkeypatch, capsys):
     assert server.should_exit
     assert ("private" in capsys.readouterr().out) == (mode in ("follow", "busy"))
     assert view.lab.advance.called == (mode in ("follow", "busy"))
+
+
+def test_new_trial_leaves_an_interrupted_run_intact_and_starts_independently(tmp_path, prices):
+    old = tmp_path/"AutoTrader-M13-Forward-v1"
+    old.mkdir()
+    previous = "b"*40
+    (old/"RUN.lock").write_bytes(windows_forward._pin(previous))
+    with closing(Journal(old, previous, T)) as history:
+        history.begin()
+        for row in prices[:30]:
+            append(history, row)
+        for profile in history.run.profiles:
+            assert min(m["updates"] for m in profile.signals.study.summary()) > 0
+        assert any(a.trades for p in history.run.profiles for a in p.accounts.values())
+    before = files(history)
+
+    fresh = tmp_path/windows_forward.STATE
+    fresh.mkdir()
+    (fresh/"RUN.lock").write_bytes(windows_forward._pin(PIN))
+    start = T+30*INTERVAL
+    with closing(Journal(fresh, PIN, start)) as j:
+        assert j.identity != history.identity and j.run.start == start
+        assert not j.restart and not j.active and j.run.count == j.run.eligible == 0
+        assert len(j.run.profiles) == 2
+        for p in j.run.profiles:
+            assert len(p.accounts) == 12
+            assert all(m["updates"] == m["pending"] == 0 for m in p.signals.study.summary())
+            for a in p.accounts.values():
+                assert a.paper.account.cash_aud == 50
+                assert not a.trades and not a.paper.pending and not a.plan.asset
+        j.begin()
+        append(j, prices[30])
+        lab = Lab(fresh, start, PIN)
+        assert lab.advance(prices[30]["at_ms"])
+        assert lab.reader.identity == j.identity and lab.reader.run.count == 1
+    assert files(history) == before

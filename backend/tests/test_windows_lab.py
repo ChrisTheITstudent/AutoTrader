@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, Mock, call
 
 import pytest
 
-from app.horizons.reader import WRITER
 from scripts import windows_forward as paper
 from scripts import windows_lab as lab
 from scripts import windows_observer as observer
@@ -35,7 +34,7 @@ def trial(tmp_path, monkeypatch):
     # Simulated paper state is separate and contains no actual session data.
     state = tmp_path/paper.STATE
     state.mkdir()
-    (state/"RUN.lock").write_bytes(paper._pin(WRITER))
+    (state/"RUN.lock").write_bytes(paper._pin(PIN))
     (state/"ANCHOR").write_bytes(b"1"*64)
     (state/"ledger.db").write_bytes(b"simulation")
     (state/"market.db").write_bytes(b"synthetic")
@@ -97,7 +96,6 @@ def trial(tmp_path, monkeypatch):
 
 
 def test_child_uses_fixed_reader_hash_locked_install_and_independent_gate(trial, capsys):
-    assert lab.WRITER == WRITER
     assert lab.BOOTSTRAP == hashlib.sha256(
         paper.SCRIPT.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     before = _state(trial.state)
@@ -117,6 +115,17 @@ def test_child_uses_fixed_reader_hash_locked_install_and_independent_gate(trial,
     assert paper.GATE not in kw["env"] and observer.GATE not in kw["env"]
     assert "PRIVATE" not in capsys.readouterr().out
     assert _state(trial.state) == before
+
+
+def test_never_follow_an_original_run_even_if_its_pin_matches(trial):
+    assert paper.STATE == "AutoTrader-M13-Trial-A"
+    legacy = trial.root.parent/"AutoTrader-M13-Forward-v1"
+    trial.state.rename(legacy)
+    before = _state(legacy)
+    assert lab.main() == 2
+    assert not trial.calls and not trial.state.exists()
+    trial.spawn.assert_not_called()
+    assert _state(legacy) == before
 
 
 @pytest.mark.parametrize("fault", [
@@ -179,7 +188,7 @@ def test_source_is_never_created_repaired_locked_or_restarted(trial, fault):
         for p in state.iterdir():
             p.unlink()
     elif fault == "pin":
-        (state/"RUN.lock").write_bytes(paper._pin(PIN))
+        (state/"RUN.lock").write_bytes(paper._pin("d"*40))
     elif fault == "empty":
         (state/"ledger.db").write_bytes(b"")
     elif fault == "anchor":
@@ -189,7 +198,7 @@ def test_source_is_never_created_repaired_locked_or_restarted(trial, fault):
     elif fault == "stop-dir":
         (state/"STOP").mkdir()
     elif fault == "latched":
-        (state/"RUN.lock").write_bytes(paper._pin(WRITER)+b"EMERGENCY\n")
+        (state/"RUN.lock").write_bytes(paper._pin(PIN)+b"EMERGENCY\n")
     elif fault == "extra":
         (state/"unexpected").touch()
     elif fault == "link":
@@ -239,7 +248,7 @@ def test_child_checks_fresh_parent_context_before_disabling_spawns(trial, fault,
         (trial.state/"STOP").touch()
     before = _state(trial.state)
     if fault == "none":
-        lab.preflight()
+        assert lab.preflight() == (trial.state, PIN)
         assert trial.verified == [False, True, True]
         trial.guard._elapsed.assert_called_once_with((21, 22))
         lab.sys.addaudithook.assert_called_once_with(lab._deny_process)

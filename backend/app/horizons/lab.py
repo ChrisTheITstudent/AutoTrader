@@ -88,10 +88,10 @@ class Analysis:
 
 
 class Lab:
-    def __init__(self, root: Path, now: int):
+    def __init__(self, root: Path, now: int, revision: str):
         self.started = now
         self.studies = {name: Analysis(name) for name in PROFILES}
-        self.reader = Follower(root, self._step)
+        self.reader = Follower(root, self._step, revision)
         self.ready = False
 
     def _step(self, run: Forward, ev: Evidence, result: Row) -> None:

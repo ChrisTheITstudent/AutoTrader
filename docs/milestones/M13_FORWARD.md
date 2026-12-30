@@ -1,16 +1,15 @@
 # M13 - Paper accounts on incoming public prices
 
-**28 December 2026, Brisbane. M13 remains open.** Chris approved a
-separate owner-started Windows process for ongoing public observation,
-operational paper trading and automatic research learning. This is the
-first implementation. Engineering used synthetic prices only.
-Chris observed live updates, benchmark purchases and research scores
-on Windows. Endurance, recovery and qualification remain unverified.
-Use [Horizon lab](M13_1.md) alongside the original session.
+**30 December 2026, Brisbane. M13 remains open.** Chris selected
+Trial A, a separate supervised Windows paper session with private
+failure reporting. It uses public prices and simulated funds. It
+starts new accounts and research models. The earlier Windows session
+showed live updates, simulated purchases and research scores. Trial A
+still needs Windows verification. The earlier stops remain unexplained.
 
 [Illustrated instructions](../USER_GUIDE.md#follow-paper-accounts-on-live-prices) |
 [Security](../../SECURITY.md#forward-simulation) |
-[Current sprint](SPRINT.md#sprint-12-goal) |
+[Current sprint](SPRINT.md#trial-a) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
 ## Start and stop on Windows
@@ -20,29 +19,30 @@ when you lock or close the page. No time limit stops this process.
 The first session requires supervision. Use a trusted private PC.
 Never supply an exchange key. Never expose the local port to a network.
 
-1. Use standard PowerShell on the original private Windows profile.
+1. Leave the earlier simulator and lab stopped. Keep both checkpoints
+   and the earlier checkout and run folder intact.
+2. Use standard PowerShell on the original private Windows profile.
    Do not run as administrator. Do not use a proxy, a remote console,
    redirection or a synced folder.
-2. Check that you have Git for Windows with private repository access
+3. Check that you have Git for Windows with private repository access
    and 64-bit Python 3.12. Keep the system clock accurate.
-3. Close the practice server. Keep port 8765 free. Check free space
+4. Close the practice server. Keep port 8765 free. Check free space
    on the local disk. Allow for package setup and growing history.
-4. Use the **Forward** command in the verified merge handover.
-   Check that it names `windows_forward.py`. Never reuse the one-time
-   observer command. Each start uses a new checkout of the pinned
-   version. A changed revision or launcher must stop the procedure.
-5. Wait for the terminal to finish verification. Type
-   `http://127.0.0.1:8765/` in the address bar. Use the current
-   private code from that terminal. Keep it out of URLs and reports.
-   The terminal supplies a new code each hour.
-6. Check the sample time and the eligible count before you interpret
-   any gain. Check the account, cost profile and reason for its latest
-   decision. Compare the **Trades** and **Learning** tabs separately.
-7. Press **Ctrl+C** once in the original window to pause. Wait for
-   confirmation that the account history and database digests were
-   saved. Keep the complete folder. For a later restart, use the
-   [resume procedure](#resume-the-original-version). A stop, lost file
-   or failed check requires review.
+5. If `%LOCALAPPDATA%\AutoTrader-M13-Trial-A` exists, stop. Keep it
+   intact, even if it appears empty. Do not create this folder yourself.
+6. Use the **Forward** command in the reviewed Trial A handover once.
+   It starts `windows_forward.py` with `--revision`, the exact verified
+   merge revision and `--new`. If a check fails, preserve all files.
+   Do not retry or use a different launcher.
+7. Wait for **Forward paper only**. Open `http://127.0.0.1:8765/`.
+   Use the current private code from that terminal. Keep it out of
+   URLs and reports. The terminal supplies a new code each hour.
+8. Complete the [stability check](../USER_GUIDE.md#start-with-trial-a)
+   with the simulator alone. Verify advancing prices, observations
+   and research updates. Keep [Horizon lab](M13_1.md) closed until
+   this check passes.
+9. To pause, follow the [pause procedure](../USER_GUIDE.md#pause-and-resume-the-simulation).
+   A missing confirmation, lost file or failed check requires review.
 
 For an emergency, follow the [permanent stop procedure](../USER_GUIDE.md#stop-the-simulation-permanently).
 Do not delete, move, patch or replace any part of the saved run.
@@ -51,20 +51,14 @@ If a code leaks, stop the process and preserve the local evidence.
 
 ## Resume the original version
 
-**Warning.** Use this procedure only after a confirmed clean pause.
-Keep the original Forward checkout and the entire run folder. Never
-fetch into the checkout, change the stored revision or clear a stop.
+**Warning.** Leave the archived run in `AutoTrader-M13-Forward-v1`
+stopped. Its earlier handover does not apply to Trial A.
 
-1. Check that the original writer has exited. Close the lab first.
-2. Use the original Windows profile. Check that port 8765 is free.
-3. Use **Resume After Pause** from the M13.1 handover. It requires the
-   saved local checkout of `df318627e1a421d64ba4dbb1771986f0cb44507c`.
-   The original start command will reject a newer main revision.
-4. Wait for the new isolated copy of the same launcher to check the
-   run history. If any check fails, preserve all files for review.
-5. Check the same run identifier and start time. Check continuity of
-   previous fills, balances and model updates. Expect a visible gap.
-   New prices can change net worth. A pause cannot earn missing credit.
+After a clean Trial A pause, keep the exact `Forward-` checkout and
+the full Trial A folder. A future resume requires separate verification
+of the revision, history, stop state and database digests. Wait for
+that review. Never fetch into the checkout, change the stored revision
+or clear a stop. The `--new` command cannot resume any run.
 
 ## Components and boundaries
 
@@ -120,7 +114,9 @@ fetch into the checkout, change the stored revision or clear a stop.
 ## Retention, interruption and accounting
 
 The [private journal](../../backend/app/forward/store.py) lives under
-`%LOCALAPPDATA%\AutoTrader-M13-Forward-v1`. Its first record binds the
+`%LOCALAPPDATA%\AutoTrader-M13-Trial-A`. The launcher creates this
+directory in one exclusive operation. It cannot select a backup or
+fall back to another history. The first record binds the
 revision, format, start and run identity. Each committed tick includes
 the inputs, ranked market estimates, decisions, predictions and results.
 The browser keeps a limited view of up to 120 observations and 40
@@ -216,9 +212,11 @@ stop on the other holding. Linux Chromium checks covered 320 to
 invented data. The Windows lease and socket behaviour were simulated.
 
 Check the PR handover for the reviewed revision and hosted checks.
-The next acceptance evidence is a future clean pause and a verified resume on the same run. Record only the stage,
-counts and observed behaviour. Do not upload codes, databases or
-screenshots containing private session details. Preserve the earlier
+Verify the trial alone first. Check lab coexistence separately.
+Record only the stage, counts and observed behaviour. If a failure
+occurs, report only the bracketed category or its absence. Do not
+upload codes, databases or terminal images. A clean pause and a
+separately verified resume remain pending. Preserve the earlier
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision).
 
 This research run grants **zero qualification credit**. Before any

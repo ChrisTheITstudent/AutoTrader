@@ -37,7 +37,7 @@ def trial(tmp_path, monkeypatch):
     trial = SimpleNamespace(root=checkout, state=state, backend=backend, setup=[], child=None,
                             verify=[], fault=None, free=paper.FREE+1, live=True, terminal=True)
     tty = SimpleNamespace(isatty=lambda: trial.terminal)
-    host = SimpleNamespace(argv=["windows_forward.py", "--revision", PIN],
+    host = SimpleNamespace(argv=["windows_forward.py", "--revision", PIN, "--resume"],
                            stdin=tty, stdout=tty, stderr=tty, executable=sys.executable)
     monkeypatch.setattr(paper, "SCRIPT", backend/"scripts/windows_forward.py")
     monkeypatch.setattr(paper, "sys", host)
@@ -114,6 +114,8 @@ def test_hash_pin_and_no_unverified_entry():
 
 
 def test_fresh_bootstrap_and_verified_dependencies(trial, capsys):
+    trial.state.rmdir()
+    paper.sys.argv[-1] = "--new"
     trial.fault = "complete"
     assert paper.main() == 0
     assert trial.verify == [False, True, True]
@@ -136,9 +138,11 @@ def test_fresh_bootstrap_and_verified_dependencies(trial, capsys):
     "no-pin", "extra-option", "low-space", "wrong-folder", "changed-guard",
 ])
 def test_refuse_launch(trial, fault, monkeypatch, capsys):
+    trial.state.rmdir()
+    paper.sys.argv[-1] = "--new"
     trial.fault = fault
     if fault == "wrong-pin":
-        paper.sys.argv[-1] = "main"
+        paper.sys.argv[2] = "main"
     if fault == "no-pin":
         paper.sys.argv.pop()
     if fault == "extra-option":
@@ -202,7 +206,8 @@ def test_child_takes_exclusive_lock_and_requires_initialisation(trial, monkeypat
     if existing:
         _prior(root)
     else:
-        (root/"RUN.lock").touch()
+        root.rmdir()
+        paper.sys.argv[-1] = "--new"
     assert paper.main() == (0 if existing else 2)
     _child(trial, monkeypatch)
     assert paper.preflight(PIN) == root
@@ -225,6 +230,8 @@ def test_child_takes_exclusive_lock_and_requires_initialisation(trial, monkeypat
     "fsync", "stop", "orphan", "race",
 ])
 def test_invalid_handoff(trial, fault, monkeypatch):
+    trial.state.rmdir()
+    paper.sys.argv[-1] = "--new"
     assert paper.main() == 2
     _child(trial, monkeypatch)
     if fault == "pid":
@@ -420,3 +427,83 @@ sys.platform = 'win32'
     )
     assert result.returncode == 2, result.stderr
     assert result.stdout.decode().splitlines()[:2] == ["local listener only", "child isolated"]
+
+
+@pytest.mark.parametrize("existing", ["empty", "complete", "partial", "stop", "file", "link"])
+def test_new_trial_never_adopts_or_changes_existing_state(trial, existing):
+    state = trial.state
+    if existing == "complete":
+        _prior(state)
+    elif existing == "partial":
+        (state/"RUN.lock").touch()
+    elif existing == "stop":
+        _prior(state)
+        (state/"STOP").touch()
+    elif existing == "file":
+        state.rmdir()
+        state.write_bytes(b"unrelated")
+    elif existing == "link":
+        original = state.rename(state.parent/"archive")
+        _prior(original)
+        try:
+            state.symlink_to(original, target_is_directory=True)
+        except OSError:
+            pytest.skip("Cannot create a test link")
+
+    def contents():
+        return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in
+                (state.iterdir() if state.is_dir() else [state])}
+
+    before = contents()
+    paper.sys.argv[-1] = "--new"
+    assert paper.main() == 2 and not trial.setup and trial.child is None
+    assert contents() == before
+    paper._lock.assert_not_called()
+
+
+def test_new_trial_always_uses_separate_state_and_preserves_archives(trial, monkeypatch):
+    assert paper.STATE == "AutoTrader-M13-Trial-A"
+    trial.state.rmdir()
+    base = trial.root.parent
+    names = ("AutoTrader-M13-Forward-v1", "AutoTrader-M13-Backup-"+"f"*32,
+             "AutoTrader-M13-Checkpoint-1673")
+    for name in names:
+        (base/name).mkdir()
+        _prior(base/name)
+
+    def snapshot():
+        return {p: (p.stat().st_mtime_ns, p.read_bytes()) for name in names
+                for p in (base/name).iterdir()}
+
+    before = snapshot()
+    monkeypatch.setenv("AUTOTRADER_STATE", str(base/names[0]))
+    paper.sys.argv[-1] = "--new"
+    trial.fault = "complete"
+    assert paper.main() == 0
+    assert (trial.state/"RUN.lock").read_bytes() == paper._pin(PIN)
+    assert trial.child[1][paper.GATE].endswith(" start")
+    assert snapshot() == before
+
+
+@pytest.mark.parametrize("mode", ["--resume", "--start", "--live", "", None])
+def test_missing_state_cannot_start_from_implicit_or_wrong_mode(trial, mode):
+    trial.state.rmdir()
+    if mode is None:
+        paper.sys.argv.pop()
+    else:
+        paper.sys.argv[-1] = mode
+    assert paper.main() == 2 and trial.child is None and not trial.setup
+    assert not trial.state.exists()
+
+
+@pytest.mark.parametrize("extra", ["RUN.lock", "STOP", "ANCHOR.next", "ledger.db-journal"])
+def test_new_trial_rechecks_claim_before_child_writes(trial, monkeypatch, extra):
+    trial.state.rmdir()
+    paper.sys.argv[-1] = "--new"
+    assert paper.main() == 2
+    _child(trial, monkeypatch)
+    (trial.state/extra).touch()
+    with pytest.raises(ValueError):
+        paper.preflight(PIN)
+    assert paper._lease is None
+    assert {p.name: p.read_bytes() for p in trial.state.iterdir()} == {extra: b""}

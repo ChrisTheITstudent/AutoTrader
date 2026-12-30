@@ -19,7 +19,7 @@ from app.paper.history import encode
 from scripts.windows_forward import _pin
 
 LATER = T+100000
-PIN = reader.WRITER
+PIN = "e"*40
 
 
 @pytest.fixture(scope="module")
@@ -47,6 +47,28 @@ def files(j):
     return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in j.root.iterdir()}
 
 
+@pytest.mark.parametrize("revision", ["", "main", "A"*40, "f"*39, "b"*40+"\n"])
+def test_reader_requires_an_explicit_commit(journal, revision):
+    with pytest.raises(ValueError):
+        reader.Follower(journal.root, Mock(), revision)
+
+
+@pytest.mark.parametrize("change_lock", [False, True])
+def test_verified_release_must_match_both_lock_and_start(journal, rows, change_lock):
+    append(journal, rows[0])
+    # With a matching lock, the internally consistent ledger still belongs to another release.
+    verified = "c"*40
+    if change_lock:
+        (journal.root/"RUN.lock").write_bytes(_pin(verified))
+    before = files(journal)
+    sink = Mock()
+    watch = reader.Follower(journal.root, sink, verified)
+    with pytest.raises(ValueError):
+        watch.poll(LATER)
+    sink.assert_not_called()
+    assert watch.failed and watch.seq == 0 and files(journal) == before
+
+
 def test_read_only_even_if_query_only_were_disabled_and_no_missing_file_recreated(journal):
     path = journal.root/"ledger.db"
     before = files(journal)
@@ -72,7 +94,7 @@ def test_verify_in_chunks_and_release_source_before_scoring(journal, rows, monke
         processed.append((run.count, ev.tick.slot, outcome["broken"]))
 
     monkeypatch.setattr(reader, "BATCH", 3)
-    watch = reader.Follower(journal.root, accept)
+    watch = reader.Follower(journal.root, accept, PIN)
     assert not watch.poll(LATER) and watch.active
     for raw in rows[:8]:
         append(journal, raw)
@@ -97,7 +119,7 @@ def test_verify_in_chunks_and_release_source_before_scoring(journal, rows, monke
 def test_busy_or_locked_database_never_holds_a_write_open(journal, rows):
     append(journal, rows[0])
     inspect = Mock()
-    watch = reader.Follower(journal.root, inspect)
+    watch = reader.Follower(journal.root, inspect, PIN)
     journal.db.execute("BEGIN EXCLUSIVE")
     try:
         with pytest.raises(reader.Publishing):
@@ -115,7 +137,7 @@ def test_do_not_consume_recover_or_remove_staged_writes(journal, rows, marker):
     stage = journal.root/marker
     stage.write_bytes(b"partial")
     before = files(journal)
-    watch = reader.Follower(journal.root, Mock())
+    watch = reader.Follower(journal.root, Mock(), PIN)
     with pytest.raises(reader.Publishing):
         watch.poll(LATER)
     assert not watch.failed and watch.seq == 0
@@ -127,7 +149,7 @@ def test_do_not_consume_recover_or_remove_staged_writes(journal, rows, marker):
 def test_commit_during_a_read_causes_retry_without_double_scoring(journal, rows, monkeypatch):
     append(journal, rows[0])
     sink = Mock()
-    watch = reader.Follower(journal.root, sink)
+    watch = reader.Follower(journal.root, sink, PIN)
     real = reader._anchor
     anchors = []
 
@@ -155,7 +177,7 @@ def test_tail_changes_during_scoring_cannot_publish_obsolete_view(journal, rows)
         if len(observed) == 1:
             append(journal, rows[1])
 
-    watch = reader.Follower(journal.root, sink)
+    watch = reader.Follower(journal.root, sink, PIN)
     assert not watch.poll(LATER)
     assert watch.poll(LATER)
     assert observed == [0, 1]
@@ -168,7 +190,7 @@ def test_tail_changes_during_scoring_cannot_publish_obsolete_view(journal, rows)
 def test_untrusted_input_retires_reader_without_touching_original(journal, rows, fault):
     for raw in rows[:2]:
         append(journal, raw)
-    watch = reader.Follower(journal.root, Mock())
+    watch = reader.Follower(journal.root, Mock(), PIN)
     now = LATER
     if fault == "lock":
         (journal.root/"RUN.lock").write_bytes(_pin("a"*40))
@@ -250,7 +272,7 @@ def test_structure_and_semantics_are_checked_even_with_consistent_digests(journa
     journal.anchor.write_text(head)
     before = files(journal)
     sink = Mock()
-    watch = reader.Follower(journal.root, sink)
+    watch = reader.Follower(journal.root, sink, PIN)
     with pytest.raises(ValueError):
         watch.poll(LATER)
     if fault in ("result", "input", "restart"):
@@ -261,7 +283,7 @@ def test_structure_and_semantics_are_checked_even_with_consistent_digests(journa
 @pytest.mark.parametrize("change", ["changed", "shorter"])
 def test_refresh_rechecks_previous_link_and_previous_high_water_mark(journal, rows, change):
     append(journal, rows[0])
-    watch = reader.Follower(journal.root, Mock())
+    watch = reader.Follower(journal.root, Mock(), PIN)
     assert watch.poll(LATER)
     if change == "changed":
         journal.db.execute("UPDATE events SET data=X'33' WHERE seq=3")
@@ -311,7 +333,7 @@ def test_windows_anchor_shares_delete_and_closes_the_handle(tmp_path, monkeypatc
 
 
 def test_clock_sampled_after_acquiring_batch(journal, rows, monkeypatch):
-    source = reader.Follower(journal.root, Mock())
+    source = reader.Follower(journal.root, Mock(), PIN)
     original = source._batch
     latest = [T]
 

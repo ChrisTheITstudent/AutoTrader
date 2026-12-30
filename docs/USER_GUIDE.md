@@ -1,21 +1,47 @@
 # AutoTrader AI on Windows
 
-**M13 · 28 December 2026**
+**M13 · 30 December 2026**
+
+## Start with Trial A
+
+**Warning.** Leave the earlier simulation stopped. Keep its program,
+`%LOCALAPPDATA%\AutoTrader-M13-Forward-v1` and both checkpoints intact.
+Do not run an earlier start or recovery command.
+
+1. Start [Paper accounts](#open-paper-accounts) alone with the reviewed
+   **Forward** command for Trial A. Use it once.
+2. Check **Run** and **Started** for a new identifier and start time.
+   Keep these details private.
+3. Check that **Last update** advances as prices arrive.
+4. Check **Observations** and **Eligible for comparison**. The counts
+   can differ if an observation lacks usable prices.
+5. Check **Learning** in **Baseline** and **Stress**. Research updates
+   start at zero and need eligible observations before they increase.
+
+Trial A stores its own history in `%LOCALAPPDATA%\AutoTrader-M13-Trial-A`.
+It starts each of the twelve accounts in each profile with AUD 50.
+It imports no earlier positions, balances, fills or learning. A strategy
+can act before you first open its dashboard. **Cash** stays at AUD 50.
+
+Keep the lab closed for the first stability check. If the trial stops,
+follow the [unexpected stop procedure](#if-the-paper-process-stops-unexpectedly).
+Never repeat the first start to recover a session.
 
 ## Compare forecasts in Horizon lab
 
 Use Horizon lab to compare ten forecast periods from five seconds
-to four hours. It reads the original paper accounts and rebuilds
+to four hours. It reads the Trial A paper accounts and rebuilds
 research from verified prices. A forecast in this lab cannot change
 the running simulator, submit orders or earn qualification credit.
 
-**Warning.** Keep both terminals and their codes private. Never enter
-an exchange password or an API key. Keep your original simulator open.
-Closing the lab cannot stop the simulator.
+**Warning.** Use the lab only after the Trial A stability check.
+Keep both terminals and their codes private. Never enter an exchange
+password or an API key. Leave Trial A running. Closing the lab cannot
+stop the simulator.
 
-1. Check for at least 2 GiB of free disk space. Use the reviewed
-   **Lab** command in a second local PowerShell window. See the
-   [setup checks](milestones/M13_1.md#protect-the-active-run).
+1. Check for at least 2 GiB of free disk space. In a second local
+   PowerShell window, use the reviewed **Lab** command for the same
+   revision. See the [setup checks](milestones/M13_1.md#protect-the-active-run).
 2. Wait for **Horizon lab only**. Type `http://127.0.0.1:8766/` in
    your browser address bar. Check the port before entering the code.
 3. Enter the code from the **lab** terminal. Select **Open lab**.
@@ -64,7 +90,7 @@ to inspect the last 32 scored predictions. Choose **Latest** to resume.
 
 ### Check results, costs and health
 
-- **Accounts** ranks the original simulator’s accounts by net profit
+- **Accounts** ranks the trial's accounts by net profit
   after estimated exit costs. Check the selected account’s reasons below
   the table. A wait, a blocked request and a missing price have different
   meanings. A forecast never guarantees a fill.
@@ -75,7 +101,7 @@ to inspect the last 32 scored predictions. Choose **Latest** to resume.
   with AUD and valuing any remaining USDT. Retaining USDT adds currency
   exposure. Check fees and fills alongside net results.
 - **Health** shows the recorded time span, missed intervals, eligibility,
-  lab uptime, ledger size and free disk space. Preserve the original
+  lab uptime, ledger size and free disk space. Preserve the trial
   folder if a check fails. Never reset a balance to resume a run.
 
 ![The selected account with the profit chart and original account rankings.](images/horizon-accounts.webp)
@@ -115,7 +141,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [Windows start procedure](milestones/M13_FORWARD.md).
+1. Follow the [Trial A start procedure](milestones/M13_FORWARD.md#start-and-stop-on-windows).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -240,22 +266,21 @@ or the smallest eligible purchase exceeds the spending limit.
 **Warning.** A pause leaves open holdings in the account. Prices can
 change while the simulator is off. It cannot recover missed observations.
 
-1. In the simulator's PowerShell window, press **Ctrl+C** once.
-2. Wait for **Paused. Account history and database digests saved. No qualification credit.**
-3. Wait for the PowerShell prompt before closing the window.
-4. To resume later, use the [pinned resume procedure](milestones/M13_FORWARD.md#resume-the-original-version)
-   with the original Windows user account. Keep the original checkout.
-5. Check the run identifier, start time and account history.
+1. If the lab is open, close it with **Ctrl+C** in the lab window.
+2. In the simulator's PowerShell window, press **Ctrl+C** once.
+3. Wait for **Paused. Account history and database digests saved. No qualification credit.**
+4. Wait for the PowerShell prompt before closing the window.
+5. Keep the trial program and the entire `%LOCALAPPDATA%\AutoTrader-M13-Trial-A` folder.
 
-The simulator checks the saved history before reconnecting. It marks
-the interruption. If the pause fails or a check disagrees, stop.
-Preserve the entire `%LOCALAPPDATA%\AutoTrader-M13-Forward-v1` folder.
-Do not edit a database, clear a stop or reset the balances.
+If the confirmation is missing, treat the session as interrupted.
+Even after a clean pause, a resume needs [separate verification](milestones/M13_FORWARD.md#resume-the-original-version).
+The first start command cannot resume the trial. Never edit a database,
+clear a stop or reset a balance.
 
 ### If the paper process stops unexpectedly
 
-1. Keep the simulator and lab stopped. Wait for the prompt.
-2. Preserve the original program, run folder and any backups.
+1. If the lab is still open, close it with **Ctrl+C** in the lab window.
+2. Wait for the simulator prompt. Preserve all programs, run folders and backups.
 3. If the terminal shows **Paper stop detail**, report only the text
    in brackets. For example, `capture/database_busy` means the program
    encountered a busy or locked database while collecting inputs.
@@ -275,15 +300,16 @@ verified restart. An eligible sale still requires all normal checks.
 
 ### Stop the simulation permanently
 
-**Warning.** The emergency stop blocks reuse of this run.
+**Warning.** This command stops Trial A permanently. It cannot stop
+another simulation. Never put the marker in the archived run.
 For a normal break, [pause instead](#pause-and-resume-the-simulation).
 If the command fails, do not assume the stop took effect.
 
 1. Open a second PowerShell window with the same Windows user account.
-2. Create the file named `STOP` in the simulator's existing data folder.
+2. Create the file named `STOP` in the existing Trial A data folder.
 
 ~~~powershell
-New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Forward-v1\STOP') -ErrorAction Stop
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-A\STOP') -ErrorAction Stop
 ~~~
 
 3. Check that the simulator stops in the first PowerShell window.
