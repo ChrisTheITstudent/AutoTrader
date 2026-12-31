@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-rIqGiBh1GJi4DR1oKh+k4EenYPvwVzLvDzQ+5zvuEMw='; style-src 'sha256-yA5d1/YLR0XZFa25Ru7dbcwA2DAaJBLsAMa4tCDauB0='">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Horizon comparison · AutoTrader AI</title>
+<style>
+:root {
+  color-scheme:dark; --bg:#09111d; --card:#121e2d; --line:#2a3d53; --text:#eef4fa; --soft:#adc0d6;
+  --mint:#69e5c8; --gold:#ffd18b; --red:#ff9e96; --blue:#bdc7ff;
+  font:14px/1.4 "Inter","Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box; min-width:0 }
+body,h1,h2,p,dl,dd { margin:0 }
+body { overflow-wrap:anywhere }
+.wrap { width:min(1320px,95%); margin:auto }
+.row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+header { background:#0c1624; border-bottom:1px solid var(--line) }
+header .row { padding-block:12px }
+.brand { font-size:17px; font-weight:700; letter-spacing:-.5px }
+.logo { display:inline-block; background:var(--mint); width:28px; height:28px; border-radius:8px;
+  margin-right:9px; vertical-align:middle }
+.logo::after { content:""; display:block; width:4px; height:15px; margin:6px auto;
+  transform:skew(-18deg); background:#06312e; box-shadow:7px 3px #06312e,-7px 3px #06312e }
+.brand b,.up,.tag { color:var(--mint) }
+.down,#failure { color:var(--red) }
+.gold { color:var(--gold) }
+.tag,#source { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em }
+#source { padding:5px 10px; border-radius:18px; border:1px solid currentColor }
+.intro { margin:20px 0 16px }
+h1 { font-size:clamp(26px,3vw,34px); letter-spacing:-.04em; line-height:1.25 }
+h2 { font-size:18px; letter-spacing:-.025em }
+p,dt,small,footer,label,th { color:var(--soft); font-size:13px }
+.intro p,#costs,footer { margin-top:5px }
+button,select { font:inherit; font-weight:600; color:inherit; background:#19293d; border-radius:7px;
+  padding:7px 12px; min-height:36px; cursor:pointer; border:1px solid #39506a }
+button:hover,select:hover { border-color:var(--mint) }
+:focus-visible { outline:3px solid #8fcfff; outline-offset:1px }
+[role=group] { display:flex; gap:4px; justify-content:flex-end }
+[role=group] button { min-width:102px }
+[role=group] [aria-pressed=true] { background:var(--mint); color:#092f2a; border-color:transparent }
+#costs { text-align:right }
+.panel,#coverage { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:16px }
+#coverage,#selection,#controls { display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+#coverage { background:linear-gradient(102deg,#132c39,#101c2d 62%); padding:13px 20px }
+#coverage div+div { border-left:1px solid #34485f; padding-left:18px }
+dd { font-size:16px; font-weight:650; letter-spacing:-.015em }
+#coverage dd { font-size:19px }
+.layout { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(365px,1fr); gap:14px; margin:14px 0 }
+#metric { margin-left:6px; max-width:100% }
+table { width:100%; border-spacing:5px 4px; table-layout:fixed; text-align:center; margin-block:8px }
+th { font-weight:600; line-height:1.2; font-size:12px; padding-block:5px }
+th:first-child { width:11%; text-align:left }
+tbody th { color:var(--text); font-size:13px }
+td { padding:0 }
+td button { display:block; width:100%; min-height:37px; padding:4px; font-size:13px;
+  border:1px solid transparent; background:#1c2d40; letter-spacing:-.015em }
+td .up { background:#10373a }
+td .down { background:#3a2631 }
+td .idle { font-size:12px; font-weight:500; color:var(--soft); background:#0e1928 }
+td [aria-pressed=true] { border-color:var(--mint); box-shadow:inset 0 0 0 1px var(--mint) }
+td [data-flag]::after { content:attr(data-flag); color:var(--gold); padding-left:2px }
+.short,.a11y { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.legend { font-size:12px; margin-top:6px }
+#detail { background:linear-gradient(140deg,#153138,var(--card) 30%) }
+#choice { margin:5px 0 2px }
+#net { font-size:28px; letter-spacing:-.035em; display:block }
+#selection { grid-template-columns:repeat(3,1fr); gap:11px 8px; margin:14px 0 }
+#selection dt,#controls dt { font-size:12px }
+#selection dd,#controls dd { font-size:14px }
+.rule,#bench { border-top:1px solid var(--line); padding-top:12px; margin-top:12px }
+#bench { display:flex; gap:10px 24px; flex-wrap:wrap }
+#bench dt,#bench dd { display:inline; margin-right:8px; font-size:13px }
+#forecast { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+#forecast article,#controls article { border:1px solid var(--line); background:#0d1928;
+  padding:12px; margin-top:12px; border-radius:10px }
+#forecast dl,#controls dl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px }
+#controls dl { grid-template-columns:repeat(2,1fr) }
+#forecast dt { font-size:12px }
+#forecast b { color:var(--blue) }
+#controls { gap:8px }
+#controls article { margin-top:0 }
+#reference { margin-top:14px }
+#reference h2+ p { margin:4px 0 12px }
+footer { text-align:center; padding-block:15px 24px }
+#failure,noscript { display:block; padding:24px }
+[hidden] { display:none !important }
+@media(max-width:1000px) {
+  .layout { grid-template-columns:1fr }
+  #selection { grid-template-columns:repeat(5,1fr) }
+  #forecast,#controls { grid-template-columns:repeat(2,1fr) }
+  #forecast dl { grid-template-columns:repeat(2,1fr) }
+  #costs { text-align:left }
+  [role=group] { justify-content:start }
+}
+@media(max-width:680px) {
+  .intro { margin:13px 0 }
+  .panel,#coverage { padding:12px }
+  #coverage { grid-template-columns:repeat(2,1fr) }
+  #coverage div+div { border:0; padding:0 }
+  #coverage dd { font-size:16px }
+  #selection { grid-template-columns:repeat(3,1fr) }
+  #forecast { grid-template-columns:1fr; gap:0 }
+  .brand { font-size:15px }
+  .logo { width:24px; height:24px; margin-right:6px }
+  .logo::after { height:12px; margin-top:5px }
+  #source { font-size:10px; padding:4px 8px }
+  .layout { gap:10px; margin:10px 0 }
+  .matrixCard { padding:10px 6px }
+  .matrixCard .row,.matrixCard p { padding-inline:5px }
+  table { border-spacing:3px }
+  th:first-child { width:12% }
+  th,tbody th { font-size:11px }
+  td button,td .idle { font-size:clamp(10px,2.75vw,13px); padding:2px 0; min-height:40px }
+  .short { position:static; width:auto; height:auto; clip-path:none }
+  .long { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+}
+@media(max-width:420px) {
+  #selection { grid-template-columns:repeat(2,1fr) }
+  #controls { grid-template-columns:1fr }
+  table { border-spacing:2px 4px }
+  #metric { padding-inline:6px }
+  td [data-flag]::after { padding:0 }
+}
+</style>
+</head>
+<body>
+<header><div class="row wrap">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>AutoTrader <b>AI</b></div>
+  <span id="source" class="gold" hidden></span>
+</div></header>
+<noscript>Enable JavaScript to inspect this offline report.</noscript>
+<p id="failure" class="wrap" role="alert" hidden>Report unavailable. Check the original offline export.</p>
+<main class="wrap" hidden>
+  <div class="intro row">
+    <div><div class="tag">Horizon lab · Offline replay</div>
+      <h1>Horizon comparison</h1>
+      <p>Four strategies, ten forecast horizons and a separate AUD 50 for each experiment.</p>
+    </div>
+    <div>
+      <div role="group" aria-label="Cost profile">
+        <button id="baseline" aria-pressed="true">Baseline</button>
+        <button id="stress" aria-pressed="false">Stress</button>
+      </div>
+      <p id="costs"></p>
+    </div>
+  </div>
+  <dl id="coverage" aria-label="Replay coverage"></dl>
+  <div class="layout">
+    <section class="panel matrixCard" aria-labelledby="title">
+      <div class="row">
+        <h2 id="title">Fixed horizons</h2>
+        <label>Show <select id="metric">
+          <option value="net_aud">Net P&amp;L · AUD</option>
+          <option value="realised_aud">Realised P&amp;L · AUD</option>
+          <option value="fees_aud">Paid fees · AUD</option>
+          <option value="closed">Closed positions</option>
+          <option value="drawdown_pct">Worst drawdown</option>
+          <option value="triggers">Loss triggers</option>
+          <option value="loss_breaches">Loss overruns</option>
+          <option value="opportunities">Entry signals</option>
+        </select></label>
+      </div>
+      <table id="matrix" aria-labelledby="title" aria-describedby="hint">
+        <thead><tr><th scope="col"><span class="long">Forecast</span><span class="short" aria-hidden="true">Time</span></th>
+          <th scope="col"><span class="long">Bottom Reversal</span><span class="short" aria-hidden="true">Bottom</span></th>
+          <th scope="col"><span class="long">Peak Exit</span><span class="short" aria-hidden="true">Peak</span></th>
+          <th scope="col"><span class="long">Dynamic Trailing</span><span class="short" aria-hidden="true">Trailing</span></th>
+          <th scope="col"><span class="long">Adaptive Entry and Exit</span><span class="short" aria-hidden="true">Adaptive</span></th>
+        </tr></thead><tbody></tbody>
+      </table>
+      <p id="hint" class="legend">Select a cell or use the arrow keys. * Open or pending. ! Stopped. A dash means unavailable.</p>
+      <p class="legend">Net P&amp;L includes fees and estimated exit costs. Keep account results separate.</p>
+    </section>
+    <section id="detail" class="panel" aria-live="polite" aria-atomic="true">
+      <div class="tag" id="context"></div>
+      <h2 id="choice"></h2>
+      <p>Net P&amp;L · AUD</p><strong id="net"></strong>
+      <p id="status"></p>
+      <dl id="selection"></dl>
+      <p id="risk" class="gold"></p>
+      <p class="rule">Each position starts with a loss trigger of 0.5% of assessed equity. Delays and gaps can cause a larger loss. An overrun records a closed loss above that allowance.</p>
+    </section>
+  </div>
+  <section class="panel">
+    <h2 id="forecastTitle"></h2>
+    <p>Each market needs eight scored forecasts. Each entry needs a price pattern and a net forecast above 10 bp. Adaptive also checks recent errors and requires a second ready horizon.</p>
+    <div id="forecast"></div>
+    <p class="legend">Forecast and mean absolute error (MAE) use basis points (1 bp = 0.01%). Targets include warm-up. Forecasts can overlap. A gap discards pending targets.</p>
+  </section>
+  <section class="panel" id="reference">
+    <h2>Original strategies</h2>
+    <p>These controls keep their original timing rules. Adaptive can select a horizon.</p>
+    <div id="controls"></div>
+    <dl id="bench" aria-label="Benchmark net profit or loss in AUD"></dl>
+  </section>
+  <footer>Private offline report · Simulated funds · No qualification credit · Real trading disabled</footer>
+</main>
+<script id="results" type="application/json">__REPORT_JSON__</script>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const view = document.querySelector("main");
+  const durations = [5,10,30,60,120,300,900,1800,3600,14400];
+  const keys = ["bottom","peak","trailing","adaptive_exit"];
+  const names = ["Bottom Reversal","Peak Exit","Dynamic Trailing","Adaptive Entry and Exit"];
+  const symbols = ["BTCUSDT","ETHUSDT"];
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  const money = n => n === null || (typeof n === "string" && /^-?\d+(?:\.\d+)?$/.test(n) && Number.isFinite(Number(n)));
+  const decimal = n => n === null || Number.isFinite(n);
+  const check = condition => { if (!condition) throw new Error("Invalid comparison"); };
+  function validate(data) {
+    check(data.scope === "m13_horizon_comparison" && data.version === 1 && data.credit === 0);
+    check(["paused_copy","synthetic"].includes(data.source) && data.profiles.length === 2);
+    check([data.samples,data.eligible,data.missed,data.elapsed_s,data.longest_clean_s].every(count)
+      && data.eligible <= data.samples);
+    function accounts(rows) {
+      check(rows.length === keys.length);
+      rows.forEach((a,i) => {
+        check(a.id === keys[i] && a.name === names[i]);
+        check([a.opportunities,a.requests,a.positions,a.closed,a.wins,a.losses,a.triggers,
+          a.loss_breaches].every(count) && a.wins+a.losses <= a.closed && a.loss_breaches <= a.losses);
+        check([a.net_aud,a.fees_aud,a.realised_aud,a.unrealised_aud,a.drawdown_pct,
+          a.budget_aud,a.exit_floor_aud,a.worst_overrun_aud].every(money));
+        check([a.pending,a.holding,a.stopped].every(value => typeof value === "boolean"));
+        check(a.positions === a.closed+Number(a.holding) && a.positions <= a.requests);
+        check(a.exit_reason === null || typeof a.exit_reason === "string");
+      });
+    }
+    data.profiles.forEach((p,i) => {
+      check(p.name === ["Baseline","Stress"][i] && p.horizons.length === durations.length);
+      check(p.benchmarks.length === 3 && p.benchmarks.every((b,j) =>
+        b.name === ["Cash","Hold BTC","Hold ETH"][j] && money(b.net_aud)));
+      accounts(p.controls);
+      p.horizons.forEach((h,j) => {
+        check(h.seconds === durations[j] && h.forecasts.length === 2);
+        accounts(h.accounts);
+        h.forecasts.forEach((f,k) => {
+          check(f.symbol === symbols[k] && [f.updates,f.positive,f.discarded,f.pending,f.scored].every(count));
+          check(f.positive <= f.updates && f.scored <= f.updates && [f.mae_bps,f.forecast_bps].every(decimal));
+        });
+      });
+    });
+  }
+
+  const dash = "—";
+  const fmt = n => n.toLocaleString("en-AU");
+  const fixed = (n,d=4) => n === null ? dash : Number(n).toFixed(d);
+  const signed = n => n > 0 ? "+"+fixed(n) : n < 0 ? "−"+fixed(-n) : fixed(n);
+  const colour = n => n > 0 ? "up" : n < 0 ? "down" : "";
+  const pct = n => n === null ? dash : fixed(n,2)+"%";
+  const period = s => s < 60 ? s+" s" : s < 3600 ? s/60+" min" : s/3600+" h";
+  const duration = s => [Math.floor(s/3600)+" h",Math.floor(s/60)%60+" min",s%60+" s"]
+    .filter((part,i) => !part.startsWith("0 ") || (i === 2 && s === 0)).join(" ");
+  function node(tag,text,cls) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function stats(el,items) {
+    el.replaceChildren(...items.map(([term,value,cls]) => {
+      const pair = node("div");
+      pair.append(node("dt",term),node("dd",value,cls));
+      return pair;
+    }));
+  }
+  let profile, row = 1, col = 0;
+  const buttons = [];
+  function warming(h,a) {
+    return !h.forecasts.some((f,k) => f.scored >= 8 && (a.id !== "adaptive_exit" ||
+      profile.horizons.some(other => other !== h && other.forecasts[k].scored >= 8)));
+  }
+  function state(h,a) {
+    if (a.stopped) return ["Stopped",a.holding && "holding",a.pending && "order pending"].filter(Boolean).join(" · ");
+    if (a.pending) return a.holding ? "Holding · order pending" : "Order pending";
+    if (a.holding) return "Holding";
+    if (a.positions) return "Closed";
+    if (warming(h,a)) return "Warm-up";
+    return a.opportunities ? "No fill" : "No signal";
+  }
+  function value(h,a) {
+    const key = $("metric").value;
+    const n = a[key];
+    if (n === null) return ["Unpriced","idle"];
+    if (!a.positions && !a.stopped && !a.pending && (key !== "opportunities" || warming(h,a))) {
+      return [state(h,a),"idle"];
+    }
+    if (key === "net_aud" || key === "realised_aud") return [signed(n),colour(n)];
+    if (key === "fees_aud") return [fixed(n),""];
+    if (key === "drawdown_pct") return [pct(n),""];
+    return [fmt(n),key === "loss_breaches" && n ? "down" : ""];
+  }
+  function select(i,j) {
+    buttons[row][col].setAttribute("aria-pressed","false");
+    buttons[row][col].tabIndex = -1;
+    row = i; col = j;
+    buttons[row][col].setAttribute("aria-pressed","true");
+    buttons[row][col].tabIndex = 0;
+    const h = profile.horizons[row], a = h.accounts[col];
+    $("context").textContent = profile.name+" · "+period(h.seconds);
+    $("choice").textContent = a.name;
+    $("net").textContent = signed(a.net_aud);
+    $("net").className = colour(a.net_aud);
+    $("status").textContent = state(h,a)+(a.exit_reason ? " · "+a.exit_reason : "");
+    stats($("selection"),[
+      ["Realised",signed(a.realised_aud)],["Unrealised",signed(a.unrealised_aud)],["Fees paid",fixed(a.fees_aud)],
+      ["Signals",fmt(a.opportunities)],["Buy requests",fmt(a.requests)],["Buys filled",fmt(a.positions)],
+      ["Closed",fmt(a.closed)],["Wins",fmt(a.wins)],["Losses",fmt(a.losses)],
+      ["Worst drawdown",pct(a.drawdown_pct)],["Triggers",fmt(a.triggers)],["Overruns",fmt(a.loss_breaches)],
+      ["Loss budget",fixed(a.budget_aud)],["Exit floor",signed(a.exit_floor_aud)],["Max excess",fixed(a.worst_overrun_aud)]
+    ]);
+    $("risk").textContent = a.stopped ? "Account stopped. Check any remaining holding or request." :
+      a.loss_breaches ? "A closed loss exceeded the position budget." :
+      a.net_aud === null ? "A missing valuation can hide a loss." : "";
+    $("forecastTitle").textContent = "Ensemble forecasts · "+period(h.seconds);
+    $("forecast").replaceChildren(...h.forecasts.map(f => {
+      const item = node("article"), top = node("div",null,"row"), dl = node("dl");
+      top.append(node("b",f.symbol),node("strong",f.scored < 8 ? "Collecting evidence" :
+        f.forecast_bps === null ? "No current quote" : "Scored",f.scored < 8 ? "gold" : ""));
+      stats(dl,[
+        ["Forecast (bp)",fixed(f.forecast_bps,2)],["MAE (bp)",fixed(f.mae_bps,2)],
+        ["Scored",fmt(f.scored)],["Pending",fmt(f.pending)],["Updates",fmt(f.updates)],
+        ["Profitable targets",fmt(f.positive)],["Discarded",fmt(f.discarded)]
+      ]);
+      item.append(top,dl);
+      return item;
+    }));
+  }
+  function render(data,index) {
+    profile = data.profiles[index];
+    $("baseline").setAttribute("aria-pressed",String(index === 0));
+    $("stress").setAttribute("aria-pressed",String(index === 1));
+    const fee = index === 0 ? "0.10%" : "0.15%";
+    $("costs").textContent = fee+" exchange + "+fee+" FX per side · "+(index ? 750 : 250)+" ms";
+    profile.horizons.forEach((h,i) => h.accounts.forEach((a,j) => {
+      const el = buttons[i][j], [shown,cls] = value(h,a);
+      el.className = cls;
+      el.textContent = shown;
+      if (a.stopped || a.pending || a.holding) el.dataset.flag = a.stopped ? "!" : "*";
+      else delete el.dataset.flag;
+      const metric = $("metric").selectedOptions[0].textContent;
+      el.setAttribute("aria-label",[a.name,period(h.seconds),metric,shown,state(h,a)].join(", "));
+    }));
+    $("controls").replaceChildren(...profile.controls.map(a => {
+      const item = node("article"), dl = node("dl");
+      stats(dl,[["Net P&L",signed(a.net_aud),colour(a.net_aud)],["Fees paid",fixed(a.fees_aud)],
+        ["Closed",fmt(a.closed)],["Overruns",fmt(a.loss_breaches)]]);
+      const flags = [a.stopped && "Stopped",a.holding && "Holding",a.pending && "Pending"];
+      item.append(node("strong",a.name),node("p",flags.filter(Boolean).join(" · "),"gold"),dl);
+      return item;
+    }));
+    stats($("bench"),profile.benchmarks.map(b => [b.name+" · AUD",signed(b.net_aud),colour(b.net_aud)]));
+    select(row,col);
+  }
+  function start(data) {
+    validate(data);
+    const synthetic = data.source === "synthetic";
+    $("source").textContent = synthetic ? "Synthetic data" : "Paused copy";
+    $("source").hidden = false;
+    stats($("coverage"),[
+      ["Recorded span",duration(data.elapsed_s)],["Eligible / observed",fmt(data.eligible)+" / "+fmt(data.samples)],
+      ["Missed slots",fmt(data.missed)],["Longest clean span",duration(data.longest_clean_s)]
+    ]);
+    const moves = {ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowUp:[-1,0],ArrowDown:[1,0]};
+    durations.forEach((seconds,i) => {
+      const tr = node("tr"), th = node("th",period(seconds));
+      th.scope = "row"; tr.append(th);
+      buttons.push(keys.map((key,j) => {
+        const el = node("button"), td = node("td");
+        el.dataset.key = key; el.dataset.seconds = seconds;
+        el.tabIndex = -1; el.setAttribute("aria-pressed","false");
+        el.addEventListener("click",() => select(i,j));
+        el.addEventListener("keydown",event => {
+          const step = moves[event.key];
+          if (!step) return;
+          event.preventDefault();
+          const next = buttons[i+step[0]]?.[j+step[1]];
+          if (next) { next.focus(); next.click(); }
+        });
+        td.append(el); tr.append(td);
+        return el;
+      }));
+      $("matrix").tBodies[0].append(tr);
+    });
+    $("baseline").addEventListener("click",() => render(data,0));
+    $("stress").addEventListener("click",() => render(data,1));
+    $("metric").addEventListener("change",() => render(data,data.profiles.indexOf(profile)));
+    render(data,0);
+    view.hidden = false;
+  }
+  try { start(JSON.parse($("results").textContent)); }
+  catch { $("failure").hidden = false; }
+})();
+</script>
+</body>
+</html>

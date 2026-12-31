@@ -41,7 +41,7 @@ def test_horizon_lab_controls_and_private_code():
     assert sorted(layout.links) == ["/lab.css", "/lab.js"]
     assert {"tracker", "access", "code", "lock", "account", "profile", "range", "forecast",
             "balance", "inspect", "seconds", "model", "symbol", "progress"} <= layout.ids
-    assert layout.tabs == {"learning", "accounts", "costs", "health"}
+    assert layout.tabs == {"learning", "accounts", "strategies", "costs", "health"}
     js = (ASSETS / "lab.js").read_text("utf-8")
     generated = {"due", "screen", "routes", "charges", "turnover"}
     assert set(re.findall(r'(?:\$|set|stats|table|legend|plot)\("([A-Za-z]+)"', js)) <= (
@@ -49,6 +49,22 @@ def test_horizon_lab_controls_and_private_code():
     )
     css = (ASSETS / "lab.css").read_text("utf-8")
     assert not re.search(r"@import|url\s*\(", css, re.I)
+
+
+def test_strategy_results_use_separate_verified_rows_and_show_loss_and_fee_information():
+    html = (ASSETS / "index.html").read_text("utf-8")
+    js = (ASSETS / "lab.js").read_text("utf-8")
+    assert '<section id="strategies" aria-labelledby="strategyHeading" hidden>' in html
+    assert "Do not deduct fees again" in html and "can cause a larger loss" in html
+    assert '["accountControl","rangeControl","tracker"]' in js
+    assert "checkStrategies(d);" in js and "row.id === research[i][0]" in js
+    render = js.split("function strategies() {")[1].split("function costs() {")[0]
+    assert "selectedAccount()" not in render and "data.accounts" not in render
+    assert 'table("strategyResults"' in render and '$("strategyCards").replaceChildren' in render
+    for field in ("budget_aud", "exit_floor_aud", "position_net_aud", "peak_aud", "exit_reason",
+                  "worst_overrun_aud", "triggers", "loss_breaches", "fees_aud", "net_aud",
+                  "horizon_s"):
+        assert field in render
 
 
 def test_lab_reads_only_fixed_origin_without_persisting_private_evidence():

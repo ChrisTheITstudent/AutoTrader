@@ -183,12 +183,20 @@ class ProviderGate:
             self._condition.notify_all()
 
     @contextmanager
-    def inspect(self) -> Iterator[None]:
+    def inspect(self, *, idle_only: bool = False) -> Iterator[bool]:
+        """When optional, decline a busy slot before starting any inspection or mutation."""
         with self._condition:
             if self._inspecting:
                 self._latch("nested_inspection")
             self._check()
-            self._inspecting = True
+            # One atomic decision. No checkout can slip between the idle test
+            # and reservation. Never hold the mutex while the caller runs.
+            defer = idle_only and bool(self._active)
+            if not defer:
+                self._inspecting = True
+        if defer:
+            yield False
+            return
         passed = False
         try:
             with self._condition:
@@ -198,7 +206,7 @@ class ProviderGate:
                     self._latch("drain_timeout", started)
                 self._check()
             # Hold admission closed but never hold the condition mutex during file I/O.
-            yield
+            yield True
             passed = True
         finally:
             with self._condition:

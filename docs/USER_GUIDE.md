@@ -2,43 +2,56 @@
 
 **M13 · 31 December 2026**
 
+## Start Trial D with Horizon Lab
+
+**Keep all earlier runs closed.** Trial C stopped before publication.
+Preserve the original programs, folders, checkpoints and stop markers.
+Never retry an old start. Trial D uses fresh simulated AUD 50 accounts.
+It imports no earlier funds, trades or learning. It cannot place real
+orders or grant qualification credit.
+
+**Use two private, standard PowerShell windows.** Use the same local
+Windows profile. Check that ports 8765 and 8766 are free. Allow at least
+2 GiB free after setup. Close unnecessary workloads if the PC is busy.
+Do not update the old programs. The new launchers use two fresh checkouts.
+
+1. In the first window, run the reviewed **Trial D paper** block once.
+2. Wait for **Horizon Lab prepared** and then **Forward paper only**.
+3. [Open Paper accounts](#open-paper-accounts) on port 8765.
+4. Check that prices and the observation count advance.
+5. In the second window, run the matching **Trial D Horizon** block once.
+6. Wait for **Horizon lab only**. Check the second code privately.
+7. Type `http://127.0.0.1:8766/` in a separate browser tab.
+8. Use only the lab code on this page. Select **Open lab**.
+9. Check **Following**. Compare the same observation, profile and account
+   in both displays. A difference in the time can change the value.
+10. In **Strategies**, select a **Strategy horizon**. Check both profiles.
+    All ten intervals run together. The selector changes only the display.
+
+![Trial D synthetic example with a 30 second horizon and four independent accounts.](images/trial-d-horizons.png)
+
+The paper program alone collects prices and saves decisions. The lab
+rebuilds its studies from verified paper events in memory. It can take
+time to catch up. The first **Provider storage busy** notice records a
+missed observation. Check that further observations arrive. If the paper
+display slows, press **Ctrl+C** once in the lab window only. Check the
+paper display again. A lab failure cannot authorise another paper start.
+
+If a launcher or guard stops, preserve all files. Do not retry. For a
+paper stop, follow the [stop procedure](#if-the-paper-process-stops-unexpectedly).
+For a lab failure, check the paper terminal. Share only the diagnostic
+JSON line. Never share codes, file paths or terminal images.
+
 ## Start Trial C
 
-**Keep every earlier run and Horizon lab closed.** Trial C starts
-independent paper accounts with AUD 50 each. It imports no orders,
-balances or model updates. The earlier files stay on your PC.
-Real orders and qualification credit remain disabled.
-
-Trial C requires a new folder, `%LOCALAPPDATA%\AutoTrader-M13-Trial-C`.
-The launcher creates it. If it already exists, leave it untouched and
-stop. Never rename or remove a folder to repeat a start.
-
-Use the original Windows profile with ports 8765 and 8766 free.
-Allow at least 2 GiB of free space. Keep all previous folders intact.
-
-1. Open ordinary PowerShell.
-2. Run the reviewed **M13-67 Trial C** handover once.
-3. Wait for the Windows sharing check and **Forward paper only**.
-4. [Open Paper accounts](#open-paper-accounts).
-5. Check the new run identifier privately.
-6. Confirm that the observation count advances as prices arrive.
-7. Check that learning updates increase in **Baseline** and **Stress**.
-
-If the session stops unexpectedly, follow the [stop procedure](#if-the-paper-process-stops-unexpectedly).
-Keep the entire trial folder even if it is empty. Do not retry.
-
-If you see **Provider storage busy. Missed one observation. No backfill.**
-while prices are running, leave the window open. The program has
-skipped one price check to let a database operation finish. It reports
-the first such gap once. Check that prices and observations continue
-to advance. A stop message means you must preserve everything and
-follow the stop procedure.
+**Historical only.** Preserve `%LOCALAPPDATA%\AutoTrader-M13-Trial-C`.
+The old launcher has no recovery path. Do not start it again.
 
 ## Start Trial B
 
 **Historical only.** Trial B stopped. Preserve its checkout and
 `%LOCALAPPDATA%\AutoTrader-M13-Trial-B`. Never rerun its handover.
-The [current trial](#start-trial-c) checks these files at startup and
+The [current trial](#start-trial-d-with-horizon-lab) checks these files at startup and
 during operation.
 
 ## Continue Trial A
@@ -80,10 +93,68 @@ Keep the lab closed for the first stability check. If the trial stops,
 follow the [unexpected stop procedure](#if-the-paper-process-stops-unexpectedly).
 Never repeat the first start to recover a session.
 
+## Compare the four research strategies
+
+**Trial D.** Select **Control** for the original four strategy timings.
+The new **Strategies** tab is separate from the twelve paper accounts
+in the simulator. The following images use invented prices.
+
+![Four hypothetical accounts with net returns, paid fees, loss overruns and current position checks.](images/horizon-strategies.webp)
+
+**Baseline** and **Stress** each have four independent AUD 50 control
+accounts and four additional accounts for each of ten intervals. Each
+fixed interval requires eight scored forecasts and a current net forecast
+above 0.10% on the selected coin. The strategy and risk checks still apply.
+Gaps can delay the first score. The time limit does not guarantee a sale.
+The lab tests the same observations under different fees and delays.
+
+| Strategy | What it tests |
+|---|---|
+| Bottom Reversal | Buy after a dip and two rises. Test a recovery towards the earlier price. |
+| Peak Exit | After a gain, request a sale on two consecutive declines. |
+| Dynamic Trailing | Raise the exit floor as net gains increase. Allow for recent price variation. |
+| Adaptive Entry and Exit | Compare forecasts after recent errors. Combine the selected time limit with peak and trailing exits. |
+
+**Net P&L** includes paid fees and estimated sale costs. Do not
+deduct fees again. **Position P&L** estimates the result if the current
+holding could be sold now. The **Loss budget** starts at AUD 0.25 for
+an AUD 50 account and can change for later purchases.
+
+**An exit can fail or fill late.** A loss trigger requests protection.
+It cannot guarantee a maximum sale loss. An **Overrun** means a closed
+trade lost more than its budget. For example, a loss of AUD 0.36 with
+a budget of AUD 0.25 has an overrun of AUD 0.11. A dash can indicate
+a missing value or no position. The [strategy rules](milestones/M13_STRATEGIES.md)
+explain each decision and its limits.
+
+## Compare all ten horizons
+
+**Separate offline report.** You can open a synthetic HTML
+report in your browser. It contains invented prices and needs no login.
+Do not run an earlier handover to obtain the comparison.
+
+![Independent accounts by strategy and forecast horizon. The lower rows need more observations.](images/horizon-comparison.png)
+
+1. Check the **Synthetic data** or **Paused copy** label.
+2. Select **Baseline** or **Stress**.
+3. Select a strategy and forecast interval. Use the arrow keys to move.
+4. Compare net profit, fees, completed trades, worst drawdown and loss
+   overruns. An open holding can still change value.
+5. Check the forecast counts for BTC and ETH. Compare the original
+   strategies and benchmarks at the bottom of the report.
+
+**Warm-up** means there are too few scored forecasts. **No signal**
+means the entry conditions did not coincide. **No fill** means a signal
+did not produce a purchase. **Unpriced** means the current value is
+unknown. Do not treat a missing result as zero profit.
+
+The [comparison guide](milestones/M13_COMPARISON.md) explains the
+80 experiments and the separate checks for a verified paused copy.
+
 ## Compare forecasts in Horizon lab
 
-**On hold.** Keep the lab closed throughout Trial C. The following
-instructions describe an earlier procedure for Trial A.
+**Historical only.** Use the [paired Trial D procedure](#start-trial-d-with-horizon-lab).
+Do not start the Trial A commands described below.
 
 Use Horizon lab to compare ten forecast periods from five seconds
 to four hours. It reads the Trial A paper accounts and rebuilds
@@ -183,7 +254,7 @@ an exchange. It cannot qualify a strategy for real trading.
 
 | If you want to… | Use… |
 |---|---|
-| Read about forecast comparisons in Trial A (on hold) | [Horizon lab](#compare-forecasts-in-horizon-lab) |
+| Compare ten intervals in Trial D | [Horizon Lab](#start-trial-d-with-horizon-lab) |
 | See accounts change as prices arrive | [Open Paper accounts](#open-paper-accounts) |
 | Inspect the original 30-minute recording | [Account replay](#compare-the-recorded-session) |
 | Practise with invented data | [The offline dashboard](#your-first-practice-session-on-windows) |
@@ -192,7 +263,7 @@ an exchange. It cannot qualify a strategy for real trading.
 
 ### Open Paper accounts
 
-**Use only the Trial C handover.** Do not repeat an earlier command.
+**Use only the Trial D handover.** Do not repeat an earlier command.
 
 **Warning.** Closing the browser leaves observation, simulation and
 research running. There is no 30-minute time limit. Keep the PowerShell
@@ -200,7 +271,7 @@ window and the saved records private. Never enter an exchange password,
 account details or an API key. If the address or screen differs from
 the steps below, stop before entering the code.
 
-1. Follow the [Trial C startup checks](#start-trial-c).
+1. Follow the [Trial D startup checks](#start-trial-d-with-horizon-lab).
 2. Wait for **Forward paper only** in PowerShell.
 3. Type `http://127.0.0.1:8765/` in the browser address bar.
 4. Check for **Paper accounts** and **Simulated funds**.
@@ -327,12 +398,12 @@ change while the simulator is off. It cannot recover missed observations.
 
 1. If the lab is open, close it with **Ctrl+C** in the lab window.
 2. In the simulator's PowerShell window, press **Ctrl+C** once.
-3. Wait for **Trial C paused. Keep all files. No qualification credit.**
+3. Wait for **Trial D paused. Keep all files. No qualification credit.**
 4. Wait for the PowerShell prompt before closing the window.
-5. Keep the Trial C folder, every earlier folder, the claim and each checkout.
+5. Keep the Trial D folder, every earlier folder, the claim and each checkout.
 
 If the confirmation is missing, treat the session as interrupted.
-Trial C has no resume command in this release.
+Trial D has no resume command in this release.
 The first start command cannot resume the trial. Never edit a database,
 clear a stop or reset a balance.
 
@@ -354,7 +425,10 @@ describes the failed check. A timeout can occur while the program waits
 for a database connection or while it inspects files. The last published
 count is a troubleshooting clue. A replay must verify saved progress.
 
-In Trial C the same line can include `busy_slots` and a `pc` section.
+In Trial D, `incident_aest` gives the fault time in Brisbane when available.
+`last_publish_to_incident_ms` excludes the later shutdown delay.
+`skipped_after_capture` is part of `busy_slots`. Do not add them together.
+The report can also include a `pc` section.
 The latter summarises recent CPU load, memory, disk activity, timing
 and selected Windows event categories. It can help explain a delay.
 A missing value or `null` means the measurement was unavailable.
@@ -381,17 +455,17 @@ verified restart. An eligible sale still requires all normal checks.
 
 ### Stop the simulation permanently
 
-**Warning.** This command permanently stops Trial C.
-Use it only for an emergency after the Trial C folder exists.
+**Warning.** This command permanently stops Trial D.
+Use it only for an emergency after the Trial D folder exists.
 Never put the marker in an archived or original folder.
 For a normal break, [pause instead](#pause-and-resume-the-simulation).
 If the command fails, do not assume the stop took effect.
 
-1. Open a second PowerShell window with the same Windows user account.
-2. Create the file named `STOP` in the existing Trial C folder.
+1. Open another PowerShell window with the same Windows user account.
+2. Create the file named `STOP` in the existing Trial D folder.
 
 ~~~powershell
-New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-C\STOP') -ErrorAction Stop
+New-Item -ItemType File -Path (Join-Path $env:LOCALAPPDATA 'AutoTrader-M13-Trial-D\STOP') -ErrorAction Stop
 ~~~
 
 3. Check that the simulator stops in the first PowerShell window.

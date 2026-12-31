@@ -94,6 +94,19 @@ th { color:var(--muted); font-weight:500; background:#0e1929; font-size:12px }
 td:first-child,th:first-child { text-align:left; font-weight:600 }
 tr.focus td { background:#13353a; color:var(--mint) }
 #reasons :nth-child(2):is(td,th) { text-align:left; white-space:normal; min-width:130px }
+#strategyState { font-size:13px }
+#strategyControl { width:min(215px,100%) }
+#strategyRule { margin:10px 0 }
+.strategyHint { display:none }
+#strategyResults + p { margin-top:8px }
+#strategyCards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px }
+#strategyCards article { margin:0 }
+#strategyCards .row { gap:4px 12px }
+#strategyCards dl {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px;
+  margin-top:12px; padding-top:12px; border-top:1px solid var(--line);
+}
+#strategyCards dd { font-size:16px }
 #cash { margin-top:10px }
 .gate { margin-top:22px; padding-top:18px; border-top:1px solid var(--line) }
 footer { text-align:center; margin:18px 0 }
@@ -106,10 +119,13 @@ footer { text-align:center; margin:18px 0 }
 #connect:hover { background:#8ff4df }
 #message { font-size:16px; text-align:center; margin:50px 0 }
 @media(max-width:1100px) {
+  .strategyHint { display:block; margin-top:6px }
+  #strategyCards dl { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #activity { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #activity div:nth-child(4) { border:none; padding:0 }
 }
 @media(max-width:870px) {
+  #strategyCards { grid-template-columns:1fr }
   #tracker { grid-template-columns:320px minmax(0,1fr); gap:8px; padding:8px 10px }
   #tracker h2 { font-size:14px }
   #tracker .row,#stamp,#tracker dt { font-size:11px }
@@ -136,6 +152,16 @@ footer { text-align:center; margin:18px 0 }
   header .row { gap:6px }
   .badge { font-size:10px; padding:4px 8px }
   .brand { font-size:16px }
+}
+@media(max-width:410px) {
+  #strategyCards dl { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  nav button { flex:1 0 30% }
+}
+@media(max-width:355px) {
+  .brand { font-size:14px }
+  .logo { margin-right:6px }
+  .badge { letter-spacing:.04em; padding:4px 5px }
+  #lock { padding-inline:7px }
 }
 @media(max-height:530px) {
   #balance { height:48px }

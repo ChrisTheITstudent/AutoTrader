@@ -321,3 +321,58 @@ def test_setup_protects_running_writers_disk_reserve(trial, shrinking):
     assert len(trial.calls) == int(shrinking)
     trial.spawn.assert_not_called()
     assert _state(trial.state) == before
+
+
+def _paired_state(trial):
+    base = trial.root.parent
+    for name in (paper.LINKED, paper.TRIAL_B, paper.TRIAL_C, paper.STATE+"-Checkpoint",
+                 "AutoTrader-M13-Forward-v1", "AutoTrader-M13-Checkpoint-1234"):
+        (base/name).mkdir()
+    state = base/paper.TRIAL_D
+    state.mkdir()
+    for p in trial.state.iterdir():
+        (state/p.name).write_bytes(p.read_bytes())
+    return state
+
+
+def test_prepare_d_before_collection_and_follow_without_reinstall(trial, monkeypatch):
+    lab.sys.argv.append("--prepare-d")
+    assert lab.main() == 0
+    assert len(trial.calls) == 2 and trial.verified == [False, True]
+    trial.spawn.assert_not_called()
+    state = _paired_state(trial)
+    assert lab.main() == 2
+    before = _state(state)
+    lab.sys.argv[-1] = "--follow-d"
+    assert lab.main() == 0
+    assert len(trial.calls) == 2
+    trial.spawn.assert_called_once()
+    args, kw = trial.spawn.call_args
+    assert args[0][-1] == "--reader-d" and kw["creationflags"] == 0x4000
+    env = kw["env"].copy()
+    assert env[lab.GATE].endswith(".trial-d")
+    monkeypatch.setattr(lab, "os", SimpleNamespace(path=os.path, getppid=os.getpid, environ=env))
+    monkeypatch.chdir(trial.backend)
+    lab.sys.argv = ["horizon_lab.py", "--reader-d"]
+    assert lab.preflight() == (state, PIN)
+    assert _state(state) == before
+
+
+@pytest.mark.parametrize("fault", ["absent", "pin", "latched", "stop", "ancestor", "hardlink"])
+def test_paired_lab_rejects_mismatched_or_stopped_writer(trial, fault):
+    lab.sys.argv.append("--follow-d")
+    state = _paired_state(trial)
+    if fault == "absent":
+        state.rename(state.parent/"unknown")
+    elif fault == "pin":
+        (state/"RUN.lock").write_bytes(paper._pin("d"*40))
+    elif fault == "latched":
+        (state/"RUN.lock").write_bytes(paper._pin(PIN)+b"EMERGENCY\n")
+    elif fault == "stop":
+        (state/"STOP").touch()
+    elif fault == "ancestor":
+        (state.parent/paper.TRIAL_C/"STOP").touch()
+    else:
+        os.link(state/"ledger.db", trial.root/"other")
+    assert lab.main() == 2 and not trial.calls
+    trial.spawn.assert_not_called()

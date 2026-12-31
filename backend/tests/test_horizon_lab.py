@@ -258,3 +258,48 @@ def test_new_trial_leaves_an_interrupted_run_intact_and_starts_independently(tmp
         assert lab.advance(prices[30]["at_ms"])
         assert lab.reader.identity == j.identity and lab.reader.run.count == 1
     assert files(history) == before
+
+
+@pytest.mark.parametrize("mode", ["no_tick", "stale", "earlier_stop", "pause", "catch_up"])
+def test_companion_does_not_wait_forever_for_dead_writer(mode, monkeypatch, tmp_path):
+    root = tmp_path/windows_forward.TRIAL_D
+    server = SimpleNamespace(started=True, should_exit=False)
+    view = Mock()
+    view.access.remaining.return_value = 1
+    view.lab.reader = SimpleNamespace(seq=2, tail=2, active=mode != "pause", at=T)
+    view.lab.advance.return_value = mode not in ("no_tick", "catch_up")
+    clock = iter((T, T, T+31_000))
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: next(clock))
+    monkeypatch.setattr(horizon_lab, "_monitor", lambda: None)
+    monkeypatch.setattr(horizon_lab, "stopped", lambda path: mode == "earlier_stop")
+    sleeps = []
+
+    async def advance(_):
+        if mode == "catch_up":
+            view.lab.reader.seq += 1
+            view.lab.reader.tail = 20
+        if sleeps:
+            server.should_exit = True
+        sleeps.append(1)
+
+    monkeypatch.setattr(horizon_lab.asyncio, "sleep", advance)
+    task = horizon_lab.follow(view, server, paired_root=root)
+    if mode in ("pause", "catch_up"):
+        asyncio.run(task)
+    else:
+        with pytest.raises(ValueError):
+            asyncio.run(task)
+    assert server.should_exit
+    view.access.revoke.assert_called_once()
+    if mode == "earlier_stop":
+        view.lab.advance.assert_not_called()
+
+
+def test_trial_d_dispatch_loads_all_horizons_in_reader_only(tmp_path, monkeypatch):
+    root = tmp_path/windows_forward.TRIAL_D
+    factory = Mock(side_effect=ValueError("no socket"))
+    monkeypatch.setattr(horizon_lab, "Lab", factory)
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: T)
+    with pytest.raises(ValueError):
+        asyncio.run(horizon_lab.serve(root, Mock(), PIN))
+    factory.assert_called_once_with(root, T, PIN, fixed=True)

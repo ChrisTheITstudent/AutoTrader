@@ -1,8 +1,30 @@
 # M13 paper provider inspections
 
-**M13-67 applies to [fresh Trial C](M13_FORWARD.md#fresh-trial-c).**
-Keep earlier simulations and Horizon lab closed. Never update a pinned
-program, migrate an earlier history or repeat a first start.
+**M13-70 applies to [fresh Trial D](M13_FORWARD.md#fresh-trial-d).**
+Preserve every previous program. Do not repeat an interrupted start.
+
+## Trial D publication
+
+Trial C could avoid an isolated busy period before capture but a
+connection could overlap the later publication check. Trial D keeps
+the original admission rule. After capturing inputs it reserves idle
+providers before changing accounts. If a connection is already in use,
+the first eligible overlap can discard that sample before mutation.
+The two points share a single omission allowance. No second deferral,
+backfill or retry after a failed check is possible.
+
+During a reservation, new checkouts wait while the simulation computes
+the result and verifies the files. The reservation ends before ledger
+append and display construction. A failed inspection or queued checkout
+timeout prevents publication. Both waits retain the 250 ms limit.
+Brief overlaps may increase gaps. Slow computation can delay checkouts.
+Only the paper program holds this reservation.
+
+When known, `incident_aest` and `incident_elapsed_ms` refer to the fault.
+`elapsed_ms` and `publication_age_ms` refer to report rendering.
+`skipped_after_capture` is a subset of `busy_slots`. These counters omit
+other causes of missed observations. System load alone cannot identify
+the cause of an individual delay.
 
 ## If the paper process stops
 
@@ -46,7 +68,7 @@ price backfill, model transfer or change to risk or qualification rules.
 
 ## Trial C scheduling
 
-Only [Trial C](../../backend/scripts/forward_paper.py) checks for busy
+[Trial C](../../backend/scripts/forward_paper.py) checks for busy
 provider connections before starting a scheduled inspection. When an
 observation falls due every two seconds, a healthy tracker can show
 that a worker still holds a market or depth connection. The scheduler

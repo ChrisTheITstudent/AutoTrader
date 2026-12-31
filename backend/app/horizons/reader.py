@@ -13,7 +13,7 @@ from app.forward.accounts import VERSION, Forward
 from app.forward.inputs import Evidence, Row
 from app.forward.store import MAX_ROW, SCHEMA, ZERO, _link, _unpack, require
 from app.paper.history import encode
-from scripts.windows_forward import _pin, _plain
+from scripts.windows_forward import ZeroLinks, _pin, _plain
 
 BATCH = 16
 Sink = Callable[[Forward, Evidence, Row], None]
@@ -64,7 +64,9 @@ def _pinned(root: Path, revision: str) -> None:
         if os.path.lexists(path):
             try:
                 _plain(path)
-            except FileNotFoundError:
+            except (FileNotFoundError, ZeroLinks):
+                # Windows can unlink this transient marker during the check.
+                # Discard this read unconditionally, even if it is already gone.
                 pass
             raise Publishing
 

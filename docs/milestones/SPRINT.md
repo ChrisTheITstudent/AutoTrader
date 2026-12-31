@@ -1,5 +1,29 @@
 # AutoTrader sprint board
 
+## Trial D
+
+**31 December 2026, Brisbane. M13-70, non-closing.** Trial C reached
+public updates and both research profiles. It stopped before publication
+during a provider drain. Sustained operation and clean pause failed.
+The cause of the delay and the saved history require separate evidence.
+Keep it closed. Earlier trial instructions below are historical.
+
+The owner requested a joint test of the writer and Horizon Lab.
+Engineering added one pre-mutation scheduling decision, incident timing,
+a preinstalled companion and 80 fixed comparisons alongside eight controls.
+Synthetic tests covered loss overruns, late attachment, busy slots, clean
+pause, emergency and persistent contention. Matching the offline accounts
+does not establish profitability. Native Windows behaviour is unverified.
+
+1. Engineering checks CI and the final main revision. Archive the prior
+   release without changing it. Keep M13 and M13.1 open.
+2. Chris starts the [paired test](../USER_GUIDE.md#start-trial-d-with-horizon-lab)
+   only with the matching handover. Compare times, eligible observations,
+   counters, fees, loss limits and gaps under both profiles.
+3. Record reader delay and paper progress together. Stop the reader if it
+   slows the writer. Preserve faults and monitor clean pause separately.
+   No promotion, restart, trading or qualification credit.
+
 ## Trial A
 
 **31 December 2026, Brisbane | M13 supervised paper trial**
@@ -22,6 +46,7 @@ history, checkpoint and claim. No balances or learning transfer.
 | M13-65. Diagnose [provider stops](M13_PROVIDER_INSPECTIONS.md#read-a-stop-report) | Engineering | The Windows report distinguished a drain timeout from a blocked checkout. The 250 ms inspection limit remains in force. |
 | M13-66. Run [Trial B](../USER_GUIDE.md#start-trial-b) | Chris and Engineering | Incoming prices reached publication. Sustained stability failed. Preserve the interrupted history and do not retry. |
 | M13-67. Run [Trial C](../USER_GUIDE.md#start-trial-c) | Chris and Engineering | Four synthetic launcher integration cases passed, including emergency handling. Verify native Windows startup, learning in both profiles, gaps under load, sustained updates and clean pause. Review the single diagnostic line if it stops. |
+| M13-68. Compare [four strategies](M13_STRATEGIES.md) | Engineering | Owner approved offline development. Test entries, net liquidation, independent loss budgets, missed fills, overruns and deterministic replay under both profiles. Hold all Windows integration during Trial C. |
 | M13-54. Check [lab coexistence](M13_1.md#protect-the-active-run) | Chris | On hold. After stability, compare the same trial account and observation. Monitor age, missed intervals and free space. |
 | M13-55. Verify continuity | Engineering and Chris | On hold. Measure resource use and catch-up. Verify a clean pause before a separate resume review. |
 
@@ -29,6 +54,46 @@ Record the simulator's behaviour before adding the lab. This makes
 it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
+
+## M13-69 - Offline comparison
+
+The owner approved all ten intervals and four strategies. The
+[offline comparison](M13_COMPARISON.md) preserves the original controls.
+Engineering verified synthetic forecasts, fees, gap handling, read-only
+copy checks and the report layout. The forecast study reached eight
+scores for the four-hour interval after 14,420 continuous observations.
+Keep the reviewed [PR 130](https://github.com/ChrisTheITstudent/AutoTrader/pull/130)
+as the development base. Its [checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52852149843)
+passed 3,402 backend tests and 97 frontend tests.
+
+Chris retains control of the active writer. No copy or second process
+during Trial C. After a clean pause, Engineering must verify the detached
+copy and Windows setup separately. Record the longest clean span and
+discarded counts before interpreting long intervals. No milestone closes.
+
+## Strategy research during Trial C
+
+The [Strategies preview](../USER_GUIDE.md#compare-the-four-research-strategies)
+uses a separate development checkout. Synthetic entries and exits, fee
+reconciliation, source isolation, two replays of 1,789 observations and
+offline browser checks passed. A delayed-depth test exposed a purchase
+after its forecast expired. The short entry now includes a cancellation
+deadline. A separate test proves a loss can trigger even when a venue
+minimum prevents a sale. Retain both cases in subsequent replay work.
+
+Engineering must compare runtime and memory on a verified, stationary
+copy before proposing a compatible launch. Windows stability remains
+a separate owner-host check. There is no live result or qualification
+credit for these strategies.
+
+## Verified in PR #129
+
+[Review](https://github.com/ChrisTheITstudent/AutoTrader/pull/129#pullrequestreview-6566634684)
+and [PR checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52842540519)
+preceded merge `405bb9104cfe4514b84e6d1cc6846e0bb656bfbd`.
+The [main checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52843837422)
+passed, including 3,351 backend tests and 97 frontend tests.
+Preserve this revision for Trial C. Keep Horizon lab closed.
 
 ## Verified in PR #128
 
@@ -133,6 +198,7 @@ in a second window. Do not interrupt a valid run to test recovery.
 | M13-51. Compare outcomes | Engineering | Compare ten periods, three models and ensemble, both profiles and markets. Test delayed scores and missed gains. |
 | M13-52. Separate cost effects | Engineering | Check matched fills, alternate fees, frequency and conversion exposure. Never route new orders. |
 | M13-53. Track results | Engineering | Lab charts, health, decision reasons and illustrated procedures checked with synthetic inputs. |
+| M13-68. Compare [four strategies](M13_STRATEGIES.md) | Engineering | Owner approved offline development. Test entries, net liquidation, independent loss budgets, missed fills, overruns and deterministic replay under both profiles. Hold all Windows integration during Trial C. |
 | M13-54. Check coexistence | Chris | Pending. Compare the run and one account at the same time. Watch age, gaps and disk space. Keep codes private. |
 | M13-55. Verify continuity | Engineering and Chris | Pending. Measure resource use and catch-up. Check the same history after a future clean pause. Keep the M4 failure. |
 

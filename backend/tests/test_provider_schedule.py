@@ -1,8 +1,10 @@
-"""A delayed write may cost one Trial C observation, never a failed guard or a false fill."""
+"""A delayed write may cost one Trial C or D observation, never a failed guard or a false fill."""
 
 import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -25,12 +27,12 @@ def inputs():
 
 
 @pytest.fixture
-def trial(tmp_path, monkeypatch, inputs):
-    root = tmp_path/host.TRIAL_C
+def trial(tmp_path, monkeypatch, inputs, request):
+    root = tmp_path/getattr(request, "param", host.TRIAL_C)
     root.mkdir()
     shutdown = asyncio.Event()
     state = SimpleNamespace(at=100, clock=100, blocked=False, captures=[], guards=[], waits=[],
-                            stop=shutdown, tick=lambda: None)
+                            stop=shutdown, finish=1, tick=lambda: None)
     monkeypatch.setattr(paper, "now_ms", lambda: T+state.at)
     monkeypatch.setattr(paper, "monotonic", lambda: state.clock/1000)
     monkeypatch.setattr(host, "stopped", lambda root: (root/"STOP").exists())
@@ -40,7 +42,7 @@ def trial(tmp_path, monkeypatch, inputs):
     def capture(_, at, rules):
         slot = (at-T)//2000
         state.captures.append(slot)
-        if slot:
+        if slot >= state.finish:
             shutdown.set()
         return inputs[slot]
 
@@ -59,6 +61,7 @@ def trial(tmp_path, monkeypatch, inputs):
         state.watch.snapshot.return_value = []
         holds = stack.enter_context(ExitStack())
         state.release = holds.close
+        state.borrow = lambda: holds.enter_context(market.connect())
 
         async def sleep(stop, seconds):
             assert stop is shutdown
@@ -78,7 +81,7 @@ def trial(tmp_path, monkeypatch, inputs):
         state.run = lambda: asyncio.run(
             paper.follow(journal, state.display, object(), state.watch, shutdown, gate)
         )
-        with diagnostics.session("trial_c"):
+        with diagnostics.session("trial_d" if root.name == host.TRIAL_D else "trial_c"):
             state.progress = diagnostics.current.get()
             state.progress.gate = gate
             yield state
@@ -205,3 +208,164 @@ def test_unsafe_report_values_are_discarded(capsys):
     report = json.loads(output.splitlines()[-1])
     assert "market_phase" not in report
     assert report["depth_phase"] == "commit" and report["depth_oldest_ms"] is None
+
+
+trial_d = pytest.mark.parametrize("trial", [host.TRIAL_D], indirect=True)
+
+
+def _race_capture(trial, monkeypatch, slot):
+    capture = paper.capture
+
+    def overlap(*args):
+        raw = capture(*args)
+        if trial.captures[-1] == slot:
+            trial.borrow()
+        return raw
+
+    monkeypatch.setattr(paper, "capture", overlap)
+
+
+@trial_d
+def test_busy_after_capture_never_advances_state_or_publishes_a_partial_slot(
+    trial, monkeypatch,
+):
+    trial.blocked, trial.finish = True, 2
+    _race_capture(trial, monkeypatch, 1)
+
+    def tick():
+        if 2000 < trial.at < 4000:
+            assert trial.progress.published == trial.journal.run.count == 1
+            assert trial.watch.snapshot.call_count == 1 and trial.journal.seq == 3
+            assert trial.display.current["slot"] == trial.journal.run.last == 0
+            if trial.at >= 3000:
+                trial.release()
+
+    trial.tick = tick
+    trial.run()
+    assert trial.captures == [0, 1, 2]
+    assert trial.waits == [2000, 2250, 2500, 2750]
+    assert trial.progress.busy_slots == trial.progress.skipped_after_capture == 1
+    assert trial.journal.run.eligible == 1 and trial.progress.published == 2
+    assert "interrupted_window" in trial.display.current["gap_reasons"]
+    assert trial.guards[-2:] == [4000, 4000] and not trial.gate._broken
+    assert trial.journal.db.execute(
+        "SELECT slot FROM events WHERE slot IS NOT NULL ORDER BY seq"
+    ).fetchall() == [(0,), (2,)]
+    trial.journal.pause()
+    trial.journal.close()
+    with closing(Journal(trial.journal.root, PIN, T+5000)) as replay:
+        assert replay.run.last == 2 and replay.run.count == 2 and replay.run.eligible == 1
+
+
+@trial_d
+@pytest.mark.parametrize("first", ["before_capture", "before_publish"])
+def test_one_shared_deferral_budget_requires_hard_guard_next_slot(
+    trial, monkeypatch, first, capsys,
+):
+    trial.finish = 2
+    if first == "before_publish":
+        trial.blocked = True
+        _race_capture(trial, monkeypatch, 1)
+    else:
+        trial.tick = lambda: trial.release() if trial.at >= 3000 else None
+        _race_capture(trial, monkeypatch, 2)
+    monkeypatch.setattr(provider_gate, "WAIT", 0)
+    with pytest.raises(ProviderBusy) as stopped:
+        trial.run()
+    trial.release()
+    assert trial.progress.published == trial.journal.run.count == 1
+    assert trial.journal.seq == 3 and trial.progress.busy_slots == 1
+    assert stopped.value.fault.reason == "drain_timeout" and trial.gate._broken
+    paper.report_stop(stopped.value)
+    report = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert report["point"] == ("before_capture" if first == "before_publish" else "before_publish")
+    assert report["skipped_after_capture"] == int(first == "before_publish")
+    assert report["last_published"] == 1 and report["restart_authorised"] is False
+
+
+@trial_d
+@pytest.mark.parametrize("fault", ["none", "journal", "timeout"])
+def test_checkout_during_update_waits_for_verification_but_not_ledger_io(
+    trial, monkeypatch, fault,
+):
+    entered = Event()
+    gate = trial.gate
+    wait = gate._condition.wait
+    monkeypatch.setattr(provider_gate, "WAIT", 0 if fault == "timeout" else 5)
+
+    def signal(timeout=None):
+        entered.set()
+        return wait(timeout)
+
+    monkeypatch.setattr(gate._condition, "wait", signal)
+
+    def update(_):
+        assert gate._inspecting
+        trial.job = pool.submit(trial.borrow)
+        assert entered.wait(3)
+        if fault == "timeout":
+            with pytest.raises(ProviderBusy):
+                trial.job.result(timeout=3)
+        else:
+            assert not trial.job.done()
+        if fault == "journal":
+            (trial.journal.root/"market.db-journal").touch()
+        trial.stop.set()
+        return []
+
+    append = trial.journal._append
+
+    def save(item):
+        assert not gate._inspecting
+        trial.job.result(timeout=3)
+        append(item)
+
+    trial.watch.snapshot.side_effect = update
+    monkeypatch.setattr(trial.journal, "_append", save)
+    trial.blocked = True
+    with ThreadPoolExecutor(1) as pool:
+        if fault == "none":
+            trial.run()
+            assert trial.journal.seq == 3 and trial.guards == [100, 100]
+            assert trial.progress.published == 1 and not gate._broken
+        else:
+            failure = ProviderBusy if fault == "timeout" else provider_gate.JournalPresent
+            with pytest.raises(failure) as stopped:
+                trial.run()
+            assert paper._evidence(stopped.value)[0] == "before_publish"
+            with pytest.raises(ProviderBusy):
+                trial.job.result(timeout=3)
+            assert trial.journal.seq == 2 and trial.progress.published is None
+            assert trial.journal.failed and gate._broken and trial.progress.busy_slots == 0
+            if fault == "timeout":
+                assert gate.fault.reason == "checkout_timeout"
+
+
+@trial_d
+@pytest.mark.parametrize("fault", ["stop", "clock", "tracking"])
+def test_reservation_must_not_hide_late_safety_faults(trial, fault):
+    def disturb(_):
+        if fault == "stop":
+            (trial.journal.root/"STOP").touch()
+        if fault == "clock":
+            trial.at -= 1
+        if fault == "tracking":
+            trial.gate.detach(None, object())
+        return []
+
+    trial.watch.snapshot.side_effect = disturb
+    with pytest.raises(dict(stop=paper.EmergencyStop, clock=paper.ClockChange,
+                            tracking=ProviderBusy)[fault]):
+        trial.run()
+    assert trial.journal.failed and trial.gate._broken and trial.progress.published is None
+    assert trial.journal.db.execute("SELECT count(slot) FROM events").fetchone() == (0,)
+
+
+@trial_d
+def test_later_ledger_failure_is_distinct_from_a_failed_publication_guard(trial):
+    trial.journal.anchor.write_text("invalid", encoding="ascii")
+    with pytest.raises(ValueError) as stopped:
+        trial.run()
+    assert paper._stop_detail(stopped.value) == "journal_write/validation"
+    assert paper._evidence(stopped.value) == ("other", None)
+    assert trial.journal.failed and not trial.gate._broken and trial.progress.published is None
