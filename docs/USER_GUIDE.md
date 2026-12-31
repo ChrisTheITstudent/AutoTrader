@@ -110,6 +110,30 @@ a budget of AUD 0.25 has an overrun of AUD 0.11. A dash can indicate
 a missing value or no position. The [strategy rules](milestones/M13_STRATEGIES.md)
 explain each decision and its limits.
 
+## Compare all ten horizons
+
+**Keep Trial C running alone.** You can open a separate synthetic HTML
+report in your browser. It contains invented prices and needs no login.
+Do not run an earlier handover to obtain the comparison.
+
+![Independent accounts by strategy and forecast horizon. The lower rows need more observations.](images/horizon-comparison.png)
+
+1. Check the **Synthetic data** or **Paused copy** label.
+2. Select **Baseline** or **Stress**.
+3. Select a strategy and forecast interval. Use the arrow keys to move.
+4. Compare net profit, fees, completed trades, worst drawdown and loss
+   overruns. An open holding can still change value.
+5. Check the forecast counts for BTC and ETH. Compare the original
+   strategies and benchmarks at the bottom of the report.
+
+**Warm-up** means there are too few scored forecasts. **No signal**
+means the entry conditions did not coincide. **No fill** means a signal
+did not produce a purchase. **Unpriced** means the current value is
+unknown. Do not treat a missing result as zero profit.
+
+The [comparison guide](milestones/M13_COMPARISON.md) explains the
+80 experiments and the separate checks for a verified paused copy.
+
 ## Compare forecasts in Horizon lab
 
 **On hold.** Keep the lab closed throughout Trial C. The following
