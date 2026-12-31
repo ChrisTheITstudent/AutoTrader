@@ -31,6 +31,22 @@ it possible to compare delays with and without the reader. Retain the
 [M4 failure](M4_ACCEPTANCE.md#historical-result-and-decision). M13 and
 M13.1 remain open. Qualification credit stays at zero.
 
+## M13-69 - Offline comparison
+
+The owner approved all ten intervals and four strategies. The
+[offline comparison](M13_COMPARISON.md) preserves the original controls.
+Engineering verified synthetic forecasts, fees, gap handling, read-only
+copy checks and the report layout. The forecast study reached eight
+scores for the four-hour interval after 14,420 continuous observations.
+Keep the reviewed [PR 130](https://github.com/ChrisTheITstudent/AutoTrader/pull/130)
+as the development base. Its [checks](https://github.com/ChrisTheITstudent/AutoTrader/actions/runs/52852149843)
+passed 3,402 backend tests and 97 frontend tests.
+
+Chris retains control of the active writer. No copy or second process
+during Trial C. After a clean pause, Engineering must verify the detached
+copy and Windows setup separately. Record the longest clean span and
+discarded counts before interpreting long intervals. No milestone closes.
+
 ## Strategy research during Trial C
 
 The [Strategies preview](../USER_GUIDE.md#compare-the-four-research-strategies)
