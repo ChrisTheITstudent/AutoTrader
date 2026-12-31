@@ -45,7 +45,10 @@
   ];
   ids.forEach((id,i) => $("account").add(new Option(labels[i],id)));
   models.forEach(m => $("model").add(new Option(display(m),m)));
-  horizons.forEach(n => $("seconds").add(new Option(period(n), String(n))));
+  horizons.forEach(n => {
+    $("seconds").add(new Option(period(n), String(n)));
+    $("strategySeconds").add(new Option(period(n), String(n)));
+  });
   $("account").value = "adaptive";
   $("model").value = "ridge";
   $("seconds").value = "10";
@@ -70,10 +73,9 @@
         cash(p.equity) && cash(p.asset_aud) && cash(s.net_aud) &&
         within(p.equity,Number(p.cash)+Number(p.asset_aud)) && within(s.net_aud,p.equity-50)));
   }
-  function checkStrategies(d) {
-    check(Array.isArray(d.strategies) && d.strategies.length === research.length);
-    check([d.costs.taker_bps,d.costs.fx_bps].every(n=>count(n) && n>0));
-    d.strategies.forEach((row,i)=>{
+  function checkGroup(d, rows, seconds) {
+    check(Array.isArray(rows) && rows.length === research.length);
+    rows.forEach((row,i)=>{
       const {point:p,summary:s} = row;
       checkBalance(d,row);
       check(row.id === research[i][0] && row.name === research[i][1] &&
@@ -84,10 +86,23 @@
         (row.worst_overrun_aud > 0) === (row.loss_breaches > 0) &&
         [row.position_net_aud,row.peak_aud,row.exit_floor_aud].every(x=>x===null || cash(x)) &&
         (row.budget_aud===null || cash(row.budget_aud) && row.budget_aud >= 0) &&
-        (row.horizon_s===null || count(row.horizon_s) && row.horizon_s > 0) &&
+        (row.horizon_s===null || horizons.includes(row.horizon_s) &&
+          (seconds===null || row.horizon_s===seconds)) &&
         (p.asset===null || symbols.includes(p.asset)) && typeof s.pending === "boolean" &&
         typeof p.action === "string" && p.action.length && typeof p.reason === "string" &&
         [p.stop,row.exit_reason].every(x=>x===null || typeof x==="string" && x.length));
+    });
+  }
+  function checkStrategies(d) {
+    check([d.costs.taker_bps,d.costs.fx_bps].every(n=>count(n) && n>0));
+    checkGroup(d,d.strategies,null);
+    const groups = d.fixed_strategies;
+    if (observed) check(observed.fixed === (groups !== undefined));
+    if (groups === undefined) return;
+    check(Array.isArray(groups) && groups.length === horizons.length);
+    groups.forEach((group,i)=>{
+      check(group.seconds === horizons[i]);
+      checkGroup(d,group.accounts,group.seconds);
     });
   }
   function validate(d) {
@@ -165,7 +180,8 @@
     set("error", error);
   }
   function waiting() {
-    const selected = ["profile","account","symbol","seconds","model","range"].map(id=>[id,$(id).value]);
+    const selected = ["profile","account","symbol","seconds","model","range","strategySeconds"]
+      .map(id=>[id,$(id).value]);
     clear();
     for (const [id,val] of selected) $(id).value = val;
     $("message").hidden = false;
@@ -224,7 +240,8 @@
         const d = await response.json();
         if (!here()) return;
         validate(d);
-        observed = {run:d.run_id,slot:d.slot,samples:d.samples,eligible:d.eligible,now:d.now_ms};
+        observed = {run:d.run_id,slot:d.slot,samples:d.samples,eligible:d.eligible,now:d.now_ms,
+          fixed:d.fixed_strategies !== undefined};
         data = d;
         data.requested = requested;
         $("dashboard").hidden = false;
@@ -458,18 +475,33 @@
     else set("reasons","No grouped reasons yet.");
   }
   function strategies() {
-    const c=data.costs;
-    set("strategyProfile",data.profile+" · Results in AUD");
+    const c=data.costs, groups=data.fixed_strategies;
+    $("strategyControl").hidden = $("strategyRule").hidden = !groups;
+    const value=$("strategySeconds").value;
+    const group=groups && value!=="control" ? groups.find(g=>g.seconds===Number(value)) : null;
+    const rows=group ? group.accounts : data.strategies;
+    const title=data.profile+" · Results in AUD"+(groups ? " · "+(group ? period(group.seconds) : "Control") : "");
+    if ($("strategyProfile").textContent !== title) set("strategyProfile",title);
+    if (group) {
+      const scores=data.learning.rows.filter(r=>r.seconds===group.seconds)
+        .map(r=>r.symbol+" "+num(r.models.find(m=>m.id==="ensemble").scored)).join(" · ");
+      set("strategyRule","Scored forecasts · "+scores+
+        ". Each market needs 8 scores and a net forecast above 10 bp before entry. "+
+        "Strategies can exit early. Switching horizons only changes the view.");
+    } else if (groups) {
+      set("strategyRule","Control accounts use their original entry rules and deadlines. "+
+        "Choose a fixed horizon to see four separate accounts for that interval.");
+    }
     set("strategyCosts","Per side · Exchange "+bp(c.taker_bps)+" · Conversion "+bp(c.fx_bps)+
       ". One basis point (bp) is 0.01%.");
     table("strategyResults",["Strategy","Net worth","Net P&L","Fees paid","Wins / closed",
-      "Worst drawdown","Loss triggers","Overruns","Largest overrun"],data.strategies.map(r=>{
+      "Worst drawdown","Loss triggers","Overruns","Largest overrun"],rows.map(r=>{
         const s=r.summary;
         return [r.name,money(r.point.equity),pnl(s.net_aud),money(s.fees_aud),
           num(s.wins)+" / "+num(s.closed),fixed(s.drawdown_pct)+"%",num(r.triggers),
           num(r.loss_breaches),r.loss_breaches ? "$"+r.worst_overrun_aud : missing];
       }));
-    $("strategyCards").replaceChildren(...data.strategies.map((r,i)=>{
+    $("strategyCards").replaceChildren(...rows.map((r,i)=>{
       const card=node("article",null,"panel"), p=r.point;
       const header=node("div",null,"row"), values=node("dl");
       header.append(node("h3",r.name),node("strong",p.asset||"Cash","blue"));
@@ -593,6 +625,8 @@
       $("message").hidden=false;
       set("message","Loading verified history…");
       poll(session);
+    } else if (key==="strategySeconds" && data?.fixed_strategies) {
+      strategies();
     } else if (key==="range") {
       cursor=null;
       draw();

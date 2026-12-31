@@ -1,5 +1,29 @@
 # AutoTrader sprint board
 
+## Trial D
+
+**31 December 2026, Brisbane. M13-70, non-closing.** Trial C reached
+public updates and both research profiles. It stopped before publication
+during a provider drain. Sustained operation and clean pause failed.
+The cause of the delay and the saved history require separate evidence.
+Keep it closed. Earlier trial instructions below are historical.
+
+The owner requested a joint test of the writer and Horizon Lab.
+Engineering added one pre-mutation scheduling decision, incident timing,
+a preinstalled companion and 80 fixed comparisons alongside eight controls.
+Synthetic tests covered loss overruns, late attachment, busy slots, clean
+pause, emergency and persistent contention. Matching the offline accounts
+does not establish profitability. Native Windows behaviour is unverified.
+
+1. Engineering checks CI and the final main revision. Archive the prior
+   release without changing it. Keep M13 and M13.1 open.
+2. Chris starts the [paired test](../USER_GUIDE.md#start-trial-d-with-horizon-lab)
+   only with the matching handover. Compare times, eligible observations,
+   counters, fees, loss limits and gaps under both profiles.
+3. Record reader delay and paper progress together. Stop the reader if it
+   slows the writer. Preserve faults and monitor clean pause separately.
+   No promotion, restart, trading or qualification credit.
+
 ## Trial A
 
 **31 December 2026, Brisbane | M13 supervised paper trial**

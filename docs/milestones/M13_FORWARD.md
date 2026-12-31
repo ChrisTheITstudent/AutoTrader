@@ -1,17 +1,28 @@
 # M13 - Paper accounts on incoming public prices
 
-**31 December 2026, Brisbane. M13 remains open.** Trial B stopped
-before price capture when provider connections remained in use at
-the inspection deadline. The reason for the delay is unknown. Trial C
-tests a scheduling change and collects local diagnostics. Keep all
-earlier sessions, their programs and Horizon lab closed.
+**31 December 2026, Brisbane. M13 remains open.** Use the
+[paired Trial D procedure](../USER_GUIDE.md#start-trial-d-with-horizon-lab).
+Keep earlier sessions closed. Trial C stopped during a provider inspection
+before publication. Never open that interrupted run with the new reader.
 
 [Illustrated instructions](../USER_GUIDE.md#follow-paper-accounts-on-live-prices) |
 [Security](../../SECURITY.md#forward-simulation) |
 [Current sprint](SPRINT.md#trial-a) |
 [Qualification](M13_OWNER.md#when-do-the-30-and-60-days-start)
 
+## Fresh Trial D
+
+The writer verifies the previous trial folders, identities and revision
+pins. It holds their lock files for the session. It can only claim a new
+`AutoTrader-M13-Trial-D` directory. The launcher checks both ports and
+releases 8766 for the separate [companion](M13_1.md#paired-trial-d).
+Only the paper process owns the new lease. Its two inspections and all
+existing stop, risk and freshness checks remain mandatory. See the
+[new schedule](M13_PROVIDER_INSPECTIONS.md#trial-d-publication).
+
 ## Fresh Trial C
+
+**Historical only. Keep this trial closed.**
 
 Use only the reviewed [Trial C procedure](../USER_GUIDE.md#start-trial-c)
 once. The [supervisor](../../backend/scripts/windows_forward.py) verifies

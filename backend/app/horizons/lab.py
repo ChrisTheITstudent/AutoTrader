@@ -10,7 +10,7 @@ from app.forward.accounts import Forward, Profile
 from app.forward.inputs import Evidence, Row
 from app.forward.store import require
 from app.horizons.costs import CostsStudy
-from app.horizons.learning import Study
+from app.horizons.learning import HORIZONS, Study
 from app.horizons.reader import Follower
 from app.horizons.strategies import Strategies
 from app.watch_replay.comparison import ACCOUNTS, _costed
@@ -64,9 +64,11 @@ class Trace:
 
 
 class Analysis:
-    def __init__(self, name: str):
+    def __init__(self, name: str, *, fixed: bool = False):
+        require(type(fixed) is bool)
         self.study = Study()
         self.strategies = Strategies(name)
+        self.fixed = {s: Strategies(name, fixed_s=s) for s in HORIZONS} if fixed else {}
         self.costs = CostsStudy(name)
         self.traces = {k: Trace() for k in ACCOUNTS}
 
@@ -75,6 +77,8 @@ class Analysis:
         prices = _costed(ev.tick, ev.market, profile.costs) if ev.market and not broken else {}
         self.study.step(ev.tick.at_ms, prices)
         self.strategies.step(ev, prices, self.study, broken)
+        for group in self.fixed.values():
+            group.step(ev, prices, self.study, broken)
         data = result["profiles"][profile.name]
         self.costs.step(ev, data, broken)
         for key, account in data["accounts"].items():
@@ -86,15 +90,19 @@ class Analysis:
             view = account.view({})
             rows.append(dict(id=k, name=view["name"], point=view["points"][-1],
                              summary=view["summary"], reasons=self.traces[k].report()))
-        return dict(accounts=rows, history=self.traces[key].history(),
-                    costs=self.costs.view(), learning=self.study.view(),
-                    strategies=self.strategies.view())
+        report: Row = dict(accounts=rows, history=self.traces[key].history(),
+                           costs=self.costs.view(), learning=self.study.view(),
+                           strategies=self.strategies.view())
+        if self.fixed:
+            report["fixed_strategies"] = [dict(seconds=s, accounts=group.view())
+                                          for s, group in self.fixed.items()]
+        return report
 
 
 class Lab:
-    def __init__(self, root: Path, now: int, revision: str):
+    def __init__(self, root: Path, now: int, revision: str, *, fixed: bool = False):
         self.started = now
-        self.studies = {name: Analysis(name) for name in PROFILES}
+        self.studies = {name: Analysis(name, fixed=fixed) for name in PROFILES}
         self.reader = Follower(root, self._step, revision)
         self.ready = False
 

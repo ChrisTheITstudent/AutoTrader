@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic_ns, time_ns
 from typing import Literal
@@ -18,7 +18,7 @@ from scripts import windows_forward as host
 from scripts.windows_health import Monitor
 from scripts.windows_observer import _profile
 
-_Mode = Literal["paper", "continuation", "trial_b", "trial_c"]
+_Mode = Literal["paper", "continuation", "trial_b", "trial_c", "trial_d"]
 _REASONS = {
     "provider_busy": "The program could not isolate the price databases for inspection.",
     "journal_present": "A temporary database journal remained after the connections returned.",
@@ -61,6 +61,7 @@ class _Progress:
     published: int | None = None
     published_at: int | None = None
     busy_slots: int = 0
+    skipped_after_capture: int = 0
     monitor: Monitor | None = None
     incident: tuple[int, int] | None = None
 
@@ -88,9 +89,10 @@ def session(mode: _Mode) -> Iterator[None]:
 
 def start_pc(root: Path) -> None:
     state = current.get()
-    if (state is None or state.mode != "trial_c" or state.monitor is not None
-            or sys.platform != "win32" or host._lease is None or host._lease[0] != root
-            or root.name != host.TRIAL_C):
+    if (state is None or state.mode not in ("trial_c", "trial_d")
+            or state.monitor is not None or sys.platform != "win32" or host._lease is None
+            or host._lease[0] != root
+            or root.name != (host.TRIAL_D if state.mode == "trial_d" else host.TRIAL_C)):
         return
     with suppress(Exception):
         monitor = Monitor(root.drive)
@@ -101,7 +103,8 @@ def start_pc(root: Path) -> None:
 def note_failure() -> None:
     """Freeze the diagnostic window before closing the feed workers whenever possible."""
     state = current.get()
-    if state is None or state.mode != "trial_c" or state.incident is not None:
+    if (state is None or state.mode not in ("trial_c", "trial_d")
+            or state.incident is not None):
         return
     state.incident = monotonic_ns(), time_ns()
     if state.gate is not None:
@@ -164,7 +167,19 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
         # A worker failure may have been wrapped during shutdown.
         if state.gate is not None and state.gate.fault is not None:
             fault = state.gate.fault
-        if state.mode == "trial_c":
+        if state.mode == "trial_d":
+            data.update(release="M13-70",
+                        skipped_after_capture=_number(state.skipped_after_capture))
+            if state.incident is not None:
+                tick, wall = state.incident
+                data["incident_elapsed_ms"] = _number((tick-state.started)//1_000_000)
+                if state.published_at is not None:
+                    data["last_publish_to_incident_ms"] = _number(
+                        (tick-state.published_at)//1_000_000)
+                with suppress(Exception):
+                    local = datetime.fromtimestamp(wall//10**9, timezone(timedelta(hours=10)))
+                    data["incident_aest"] = local.isoformat(timespec="seconds")
+        if state.mode in ("trial_c", "trial_d"):
             data["busy_slots"] = _number(state.busy_slots)
             data["pc"] = None
             if state.incident is not None:

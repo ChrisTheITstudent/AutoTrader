@@ -345,3 +345,30 @@ def test_clock_sampled_after_acquiring_batch(journal, rows, monkeypatch):
     monkeypatch.setattr(source, "_batch", batch)
     assert source.poll(lambda: latest[0])
     assert source.at == latest[0] and source.run.count == 1
+
+
+@pytest.mark.parametrize("name", ["ledger.db-journal", "ANCHOR.next", "ledger.db", "RUN.lock"])
+def test_unlinked_marker_never_admits_a_read_or_relaxes_core_checks(
+    journal, rows, name, monkeypatch,
+):
+    append(journal, rows[0])
+    marker = name in ("ledger.db-journal", "ANCHOR.next")
+    if marker:
+        (journal.root/name).write_bytes(b"partial")
+    sink = Mock()
+    watch = reader.Follower(journal.root, sink, PIN)
+    real = reader._plain
+
+    def unlinking(path, **kwargs):
+        if path.name == name:
+            raise reader.ZeroLinks
+        return real(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(reader, "_plain", unlinking)
+        with pytest.raises(reader.Publishing if marker else reader.ZeroLinks):
+            watch.poll(LATER)
+    assert watch.failed is not marker and watch.seq == 0 and not sink.called
+    if marker:
+        (journal.root/name).unlink()
+        assert watch.poll(LATER) and watch.run.count == sink.call_count == 1

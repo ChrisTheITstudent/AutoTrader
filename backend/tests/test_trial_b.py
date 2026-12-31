@@ -527,3 +527,56 @@ def test_trial_c_two_real_journals_can_wait_then_pass_full_guard(trial_c, monkey
     with closing(sqlite3.connect(uri, uri=True)) as db:
         assert db.execute("SELECT count(slot) FROM events").fetchone() == (1,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+
+
+@pytest.fixture
+def trial_d(tmp_path, trial_c):
+    prior = tmp_path/host.TRIAL_C
+    prior.mkdir()
+    for name in host.TRIAL_FILES:
+        (prior/name).write_bytes(host._pin(host.TRIAL_C_PIN) if name == "RUN.lock" else b"prior")
+    trial_c.root = tmp_path/host.TRIAL_D
+    trial_c.option = host.sys.argv[3] = "--trial-d"
+    return trial_c
+
+
+def test_trial_d_reserves_only_paper_and_keeps_c_untouched(tmp_path, trial_d, capsys):
+    source = tmp_path/host.TRIAL_C
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in source.iterdir()}
+
+    def during():
+        assert trial.diagnostics.current.get().mode == "trial_d"
+        trial_d.ports[1].__enter__.return_value.close.assert_called_once()
+        trial_d.ports[0].__enter__.return_value.close.assert_not_called()
+        host.check_waiting(trial_d.root)
+
+    trial_d.during = during
+    assert host.main() == 0
+    assert "matching Horizon Lab" in capsys.readouterr().out
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in source.iterdir()} == before
+    assert (trial_d.root/"RUN.lock").read_bytes() == host._pin(PIN)
+    assert host.main() == 2
+
+
+@pytest.mark.parametrize("case", ["wrong_pin", "extra", "stop", "unprotected", "late", "claim"])
+def test_trial_d_never_overlooks_c_or_existing_claim(tmp_path, trial_d, case):
+    source = tmp_path/host.TRIAL_C
+    if case == "wrong_pin":
+        (source/"RUN.lock").write_bytes(host._pin(PIN))
+    elif case == "extra":
+        (source/"ledger.db-journal").touch()
+    elif case == "stop":
+        (source/"STOP").touch()
+    elif case == "unprotected":
+        (source/"depth.db").unlink()
+    elif case == "late":
+        trial_d.during = lambda: (source/"ANCHOR").write_bytes(b"changed")
+    else:
+        trial_d.root.mkdir()
+    assert host.main() == 2
+    if case == "late":
+        trial.paper.report_stop.assert_called_once()
+    elif case == "claim":
+        assert not list(trial_d.root.iterdir())
+    else:
+        assert not trial_d.root.exists()

@@ -12,7 +12,7 @@ from time import time_ns
 from types import ModuleType
 
 SCRIPT = Path(__file__).absolute()
-BOOTSTRAP = "38566f0c45e5469b72d483ab4bdcea48f2bb8a874255409971f1c8eb0cd1e9fb"
+BOOTSTRAP = "dfd508e4e5b90fdeeedd655bf9de48c4254e4cd35c3f26e3fc51e9d648b0b12a"
 
 
 def _check(ok: bool) -> None:

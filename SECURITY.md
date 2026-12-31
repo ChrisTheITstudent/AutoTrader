@@ -2,38 +2,26 @@
 
 ## Horizon lab
 
-**On hold.** Keep the lab closed during Trial C. The procedure below
-applies to Trial A only.
-
-**Warning.** Both dashboards contain private account history. Keep both
-ports local. Use a trusted Windows profile. Never share a session code.
-
-1. Complete the [Trial A stability check](docs/USER_GUIDE.md#start-with-trial-a) with only the paper simulator running.
-2. Check for at least 2 GiB of local free space before setup.
-3. Use the [reviewed lab procedure](docs/milestones/M13_1.md#protect-the-active-run).
-4. Check port 8766 before entering the separate lab code.
-5. Close only the lab if it stalls or the paper writer slows down.
-6. If a check fails, keep all files. Never clear a lock or stop marker.
-
-The lab reads only the existing Trial A ledger. Both programs must
-use the same verified revision. The lab checks the run pin and
-anchor and observes the Trial A stop marker. Setup needs Git and
-locked packages. The viewer starts no collector. It has
-no control over the trial simulator on port 8765. Its in-memory
-results have no authority to trade or to grant qualification credit.
-For a compromised machine or leaked paper code, follow the writer
-procedure below.
+Use the [paired Trial D procedure](docs/USER_GUIDE.md#start-trial-d-with-horizon-lab).
+Only the reviewed Trial D writer and matching reader may run together.
+Preserve every previous release. Keep both local codes private.
+The reader uses a separate verified program and environment. It binds
+only IPv4 loopback port 8766, reads the pinned paper ledger with
+query-only access and verifies each decision before analysis. It never
+opens the provider stores. Setup finishes before the writer starts.
+Closing the lab cannot close the writer. If the writer slows, close the
+lab first. If either process fails, preserve all files. Do not retry.
 
 ## Forward simulation
 
-Use only the reviewed [Trial C handover](docs/USER_GUIDE.md#start-trial-c).
+Use only the reviewed [Trial D handover](docs/USER_GUIDE.md#start-trial-d-with-horizon-lab).
 Keep the original simulation, Trial A, its continuation, Trial B and
-Horizon lab closed. Preserve the claim and every history. Never edit a
+Trial C closed. Preserve the claim and every history. Never edit a
 pin or remove a stop. Do not apply a new program to an old folder.
 
 The [diagnostic line](docs/milestones/M13_PROVIDER_INSPECTIONS.md#read-a-stop-report)
 uses fixed labels, code locations and aggregate measurements. After
-Trial C acquires its lease, a background worker samples Windows resource
+Trial D acquires its lease, a background worker samples Windows resource
 counters locally. A handled failure can include storage, power, clock
 and resource event flags from the Windows System log. The report omits
 event text, machine and user names, paths, SQL and credentials.
@@ -47,7 +35,7 @@ research updates. Keep all practice collectors disabled. Do not start
 the old observer. Never enter credentials for a market or broker.
 
 Keep the archived simulator stopped. Preserve its checkout, history
-and both checkpoints. Trial C uses `%LOCALAPPDATA%\AutoTrader-M13-Trial-C`.
+and both checkpoints. Trial D uses `%LOCALAPPDATA%\AutoTrader-M13-Trial-D`.
 The first start refuses an existing trial folder. Never remove or
 rename the folder to repeat the start.
 

@@ -197,3 +197,21 @@ def test_optional_monitor_never_blocks_or_masks_stop(case, monkeypatch, capsys):
     data = json.loads(text.splitlines()[-1])
     assert data["reason"] == "emergency_stop" and data.get("pc") is None
     assert not data["restart_authorised"]
+
+
+def test_d_timing_distinguishes_incident_report_and_publication(monkeypatch):
+    monkeypatch.setattr(diag, "monotonic_ns", Mock(side_effect=[S, 20*S, 24*S, 30*S]))
+    monkeypatch.setattr(diag, "time_ns", lambda: 24*S)
+    with diag.session("trial_d"):
+        state = diag.current.get()
+        state.observed(8)
+        state.busy_slots = 3
+        state.skipped_after_capture = 1
+        diag.note_failure()
+        raw = diag.render("guard/provider_busy", "before_publish", None, [])
+    report = json.loads(raw.splitlines()[-1])
+    assert report["incident_aest"] == "1970-01-01T10:00:24+10:00"
+    assert report["incident_elapsed_ms"] == 23000 and report["report_delay_ms"] == 6000
+    assert report["last_publish_to_incident_ms"] == 4000 and report["publication_age_ms"] == 10000
+    assert report["skipped_after_capture"] == 1 and report["busy_slots"] == 3
+    assert report["release"] == "M13-70" and not report["restart_authorised"]

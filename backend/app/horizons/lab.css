@@ -95,6 +95,8 @@ td:first-child,th:first-child { text-align:left; font-weight:600 }
 tr.focus td { background:#13353a; color:var(--mint) }
 #reasons :nth-child(2):is(td,th) { text-align:left; white-space:normal; min-width:130px }
 #strategyState { font-size:13px }
+#strategyControl { width:min(215px,100%) }
+#strategyRule { margin:10px 0 }
 .strategyHint { display:none }
 #strategyResults + p { margin-top:8px }
 #strategyCards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px }

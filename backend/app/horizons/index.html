@@ -145,8 +145,19 @@
           verified observations. It sends no orders and earns no qualification credit.</p>
       </div>
       <article class="panel">
-        <h3 id="strategyProfile"></h3>
-        <p id="strategyCosts"></p>
+        <div class="row">
+          <div>
+            <h3 id="strategyProfile" aria-live="polite"></h3>
+            <p id="strategyCosts"></p>
+          </div>
+          <label id="strategyControl" hidden>Strategy horizon
+            <select id="strategySeconds" aria-describedby="strategyRule"
+                    aria-controls="strategyResults strategyCards">
+              <option value="control">Control · original timing</option>
+            </select>
+          </label>
+        </div>
+        <p id="strategyRule" class="notice" hidden></p>
         <p class="strategyHint">Scroll across the table for fees, drawdown and loss overruns.</p>
         <div class="scroll" id="strategyResults" tabindex="0" role="region"
              aria-label="After-cost results and losses by strategy"></div>

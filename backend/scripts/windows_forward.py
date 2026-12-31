@@ -25,8 +25,10 @@ LINKED = "AutoTrader-M13-Continuation-A"
 CLAIM = "AutoTrader-M13-Continuation-A.once"
 TRIAL_B = "AutoTrader-M13-Trial-B"
 TRIAL_C = "AutoTrader-M13-Trial-C"
+TRIAL_D = "AutoTrader-M13-Trial-D"
+TRIAL_C_PIN = "405bb9104cfe4514b84e6d1cc6846e0bb656bfbd"
 TRIAL_B_PIN = "1a089741eecb64fa91c93bd56b78683720056a4d"
-TRIALS = {"--trial-b": TRIAL_B, "--trial-c": TRIAL_C}
+TRIALS = {"--trial-b": TRIAL_B, "--trial-c": TRIAL_C, "--trial-d": TRIAL_D}
 TRIAL_FILES = frozenset({"RUN.lock", "ANCHOR", "ledger.db", "market.db", "depth.db"})
 LINKED_PIN = "1b0e3e681cdd3c0291d8d229b24880322336ce3a"
 FREE = 512 * 1024 * 1024
@@ -245,7 +247,7 @@ def preflight(revision: str) -> Path:
 def _acquire(root: Path, revision: str, mode: str) -> Path:
     global _lease
     _require(_lease is None)
-    if root.name in (TRIAL_B, TRIAL_C):
+    if root.name in TRIALS.values():
         _require(mode == "start" and not stopped(root))
     files = _files(root)
     _require(mode in ("start", "resume"))
@@ -283,7 +285,7 @@ def guard_state(root: Path) -> None:
     _require(root == expected and os.path.samestat(_plain(root, directory=True), original))
     _require(_supervised() and not getproxies())
     _require(all(s and s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr)))
-    if root.name in (LINKED, TRIAL_B, TRIAL_C):
+    if root.name in (LINKED, *TRIALS.values()):
         if _guard_parent is None:
             raise ValueError("unprotected history")
         _guard_parent()
@@ -292,14 +294,14 @@ def guard_state(root: Path) -> None:
 
 
 def check_waiting(root: Path) -> None:
-    """Check a missed Trial C observation while provider writes can still be in flight.
+    """Check a missed trial observation while provider writes can still be in flight.
 
     Never inspect a transient provider journal or certify a tick here. The caller must
     still perform the full idle checks before capture, publication or a clean pause.
     """
-    if (_lease is None or root.name != TRIAL_C or _guard_parent is None
+    if (_lease is None or root.name not in (TRIAL_C, TRIAL_D) or _guard_parent is None
             or _waiting_parent is None):
-        raise ValueError("no supervised Trial C")
+        raise ValueError("no supervised trial")
     expected, original, stream, revision = _lease
     _require(root == expected and os.path.samestat(_safe(root), original))
     _require(_supervised() and not getproxies() and not stopped(root))
@@ -354,15 +356,17 @@ def ancestors(base: Path) -> tuple[str, ...]:
 
 def _trial_sources(name: str) -> dict[str, str]:
     """One predecessor list for setup, supervision and every child guard."""
-    _require(name in (TRIAL_B, TRIAL_C))
+    _require(name in TRIALS.values())
     prior = {LINKED: LINKED_PIN}
-    if name == TRIAL_C:
+    if name in (TRIAL_C, TRIAL_D):
         prior[TRIAL_B] = TRIAL_B_PIN
+    if name == TRIAL_D:
+        prior[TRIAL_C] = TRIAL_C_PIN
     return prior
 
 
 def stopped(state: Path) -> bool:
-    if state.name in (TRIAL_B, TRIAL_C):
+    if state.name in TRIALS.values():
         # A missing STOP is the only acceptable negative result.
         for name in (state.name, *_trial_sources(state.name), *ancestors(state.parent)):
             folder = state.parent/name
@@ -422,7 +426,8 @@ def _watch(
         if emergency is not None or stopped(state):
             if claimed is not None:
                 _require(os.path.samestat(_plain(state, directory=True), claimed))
-            if state.name not in (LINKED, TRIAL_B, TRIAL_C) or os.path.lexists(state/"RUN.lock"):
+            if (state.name not in (LINKED, *TRIALS.values())
+                    or os.path.lexists(state/"RUN.lock")):
                 _seal_stop(state, revision)
 
 
@@ -554,7 +559,7 @@ def _trial_mode(option: str, info: os.stat_result) -> str:
 def _trial_launch(revision: str, option: str) -> int:
     """Claim one new folder. The child must prove it received this exact directory."""
     stage = "release"
-    label = "Trial C" if option == "--trial-c" else "Trial B"
+    label = TRIALS[option].removeprefix("AutoTrader-M13-").replace("-", " ")
     stages = {"release": "release verification", "preflight": f"{label} safety checks",
               "setup": "package setup or offline checks", "supervision": f"supervised {label}"}
     child: subprocess.Popen[bytes] | None = None

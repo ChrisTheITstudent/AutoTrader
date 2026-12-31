@@ -12,7 +12,7 @@ from app.backtest.design import BASE, STRESS
 from app.forward.accounts import Account
 from app.forward.inputs import Evidence, Row
 from app.horizons.entry import BUFFER_BPS, Candidate, Entries
-from app.horizons.learning import Study
+from app.horizons.learning import HORIZONS, Study
 from app.paper.history import TTL
 from app.paper.replay import BPS, UNIT, ZERO, Costs
 from app.risk.engine import _mark
@@ -219,15 +219,23 @@ class Strategy:
 
 
 class Strategies:
-    """One independent group per profile. Use the lab's already-stepped study."""
+    """One independent group per profile and timing rule. Share only the study."""
 
-    def __init__(self, profile: str):
+    def __init__(self, profile: str, *, fixed_s: int | None = None):
+        if fixed_s is not None and (type(fixed_s) is not int or fixed_s not in HORIZONS):
+            raise ValueError("unknown strategy horizon")
+        self.fixed_s = fixed_s
         costs = {"Baseline": BASE, "Stress": STRESS}[profile]
         self.entries = Entries()
         self.accounts = {key: Strategy(key, costs) for key in NAMES}
+        if fixed_s is not None:
+            # The extra 80 cards only need the latest position and cumulative totals.
+            for strategy in self.accounts.values():
+                strategy.account.points = deque(maxlen=1)
+                strategy.account.trades = deque(maxlen=1)
 
     def step(self, ev: Evidence, prices: Quotes, study: Study, broken: bool) -> None:
-        signals = self.entries.step(prices, study)
+        signals = self.entries.step(prices, study, fixed_s=self.fixed_s)
         for key, a in self.accounts.items():
             a.step(ev, signals.get(key), broken)
 

@@ -1,6 +1,6 @@
 # M13-69 - Compare every strategy across ten horizons
 
-**Research only. Keep Trial C running by itself.** This step has no
+**Research only. Keep Trial C closed.** This step has no
 writer, exchange connection, qualification credit or model promotion.
 Never open, copy or inspect a live database for this comparison.
 The [offline report](../USER_GUIDE.md#compare-all-ten-horizons) is a
@@ -67,7 +67,7 @@ do not represent independent trades.
 
 ## Input and output boundary
 
-**No Windows launch during Trial C.** Only after a separately confirmed
+**Never use an interrupted source here.** Only after a confirmed
 clean pause and verified copy, use the reviewed handover for a fresh
 study checkout. Never move the originals or remove a stop. An interrupted
 session needs separate review. The old lab command cannot run this study.

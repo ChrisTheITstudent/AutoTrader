@@ -7,7 +7,7 @@ import signal
 import socket
 import sqlite3
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
@@ -19,7 +19,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.db import Base
 from app.forward.accounts import Forward
-from app.forward.inputs import capture
+from app.forward.inputs import Row, capture
 from app.forward.markets import MarketWatch
 from app.forward.provider_gate import (
     WAIT,
@@ -93,10 +93,37 @@ def _check_stop(journal: Journal) -> None:
 def _guard(journal: Journal, gate: ProviderGate) -> None:
     _check_stop(journal)
     with gate.inspect():
+        _guard_files(journal, gate)
+
+
+def _guard_files(journal: Journal, gate: ProviderGate) -> None:
+    _check_stop(journal)
+    windows_forward.guard_state(journal.root)
+    gate.verify(journal.root)
+    _check_stop(journal)
+
+
+def _verify_reserved(journal: Journal, gate: ProviderGate, checked_time: Callable[[], int],
+                     reservation: ExitStack) -> None:
+    _guard_files(journal, gate)
+    checked_time()
+    # A timed-out checkout invalidates this inspection on exit.
+    # Release before append, fsync and dashboard construction.
+    reservation.close()
+
+
+def _reserved_update(journal: Journal, gate: ProviderGate, watch: MarketWatch, raw: Row,
+                     checked_time: Callable[[], int], *, can_skip: bool) -> Row | None:
+    """Trial D only. A busy capture can be discarded only before the first mutation."""
+    _check_stop(journal)
+    with ExitStack() as reservation:
+        if not reservation.enter_context(gate.inspect(idle_only=can_skip)):
+            return None
         _check_stop(journal)
-        windows_forward.guard_state(journal.root)
-        gate.verify(journal.root)
-        _check_stop(journal)
+        checked_time()
+
+        verify = partial(_verify_reserved, journal, gate, checked_time, reservation)
+        return journal.accept(raw, watch.snapshot, verify)
 
 
 def _monitor_gap(journal: Journal, gate: ProviderGate) -> None:
@@ -134,7 +161,8 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
     last = baseline = now_ms()
     clock = monotonic()
     due = run.start + (run.last+1)*INTERVAL
-    schedule = journal.root.name == windows_forward.TRIAL_C
+    reserve = journal.root.name == windows_forward.TRIAL_D
+    schedule = reserve or journal.root.name == windows_forward.TRIAL_C
     skipped = False
 
     def checked_time() -> int:
@@ -144,6 +172,18 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             raise ClockChange("clock changed")
         last = now
         return now
+
+    def omit(*, after_capture: bool) -> None:
+        nonlocal skipped, due
+        _monitor_gap(journal, gate)
+        skipped = True
+        due += INTERVAL
+        if progress is not None:
+            progress.busy_slots += 1
+            if after_capture:
+                progress.skipped_after_capture += 1
+            if progress.busy_slots == 1:
+                print("Provider storage busy. Missed one observation. No backfill.", flush=True)
 
     while not stop.is_set():
         now = checked_time()
@@ -158,13 +198,7 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             if remaining > 0:
                 await _sleep_until(stop, min(remaining, 0.015))
                 continue
-            _monitor_gap(journal, gate)
-            skipped = True
-            due += INTERVAL
-            if progress is not None:
-                progress.busy_slots += 1
-                if progress.busy_slots == 1:
-                    print("Provider storage busy. Missed one observation. No backfill.", flush=True)
+            omit(after_capture=False)
             await _sleep_until(stop, (due-now_ms())/1000)
             continue
         if now >= due:
@@ -176,7 +210,16 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
             # Refresh after draining the pools. capture() can itself borrow a connection.
             now = checked_time()
             raw = capture(feeds, now, watch.rules(now))
-            display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal, gate))
+            if reserve:
+                update = _reserved_update(journal, gate, watch, raw, checked_time,
+                                          can_skip=not skipped and checked_time() < due+INTERVAL)
+                if update is None:
+                    omit(after_capture=True)
+                    await _sleep_until(stop, (due-now_ms())/1000)
+                    continue
+                display.current = update
+            else:
+                display.current = journal.accept(raw, watch.snapshot, lambda: _guard(journal, gate))
             if progress is not None:
                 progress.observed(run.count)
             skipped = False
@@ -354,6 +397,9 @@ _STAGES: dict[CodeType, str] = {
     follow.__code__: "sampling",
     _code.__code__: "dashboard_access",
     _guard.__code__: "guard",
+    _guard_files.__code__: "guard",
+    _reserved_update.__code__: "guard",
+    _verify_reserved.__code__: "guard",
     _monitor_gap.__code__: "gap_check",
     windows_forward.check_waiting.__code__: "gap_check",
     windows_forward._files.__code__: "file_check",
@@ -445,6 +491,9 @@ def _evidence(exc: BaseException) -> tuple[str, GateFault | None]:
     point = "other"
     if _monitor_gap.__code__ in frames:
         point = "missed_slot"
+    elif (_verify_reserved.__code__ in frames
+          or (_reserved_update.__code__ in frames and Journal.accept.__code__ not in frames)):
+        point = "before_publish"
     elif _guard.__code__ in frames:
         if Journal.accept.__code__ in frames:
             point = "before_publish"

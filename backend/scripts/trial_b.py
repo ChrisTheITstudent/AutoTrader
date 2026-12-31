@@ -23,7 +23,8 @@ def _run(
     base: Path, revision: str, mode: str, listener: socket.socket, option: str,
 ) -> None:
     root, claim = base/host.TRIALS[option], base/host.CLAIM
-    label = "Trial C" if root.name == host.TRIAL_C else "Trial B"
+    label = root.name.removeprefix("AutoTrader-M13-").replace("-", " ")
+    paired = root.name == host.TRIAL_D
     _require(mode == host._trial_mode(option, _plain(root, directory=True)))
     _require(not host.stopped(root) and not host._files(root))
     diagnostics.phase("probe")
@@ -76,7 +77,7 @@ def _run(
             initial = False
 
         def waiting() -> None:
-            _require(not initial and root.name == host.TRIAL_C)
+            _require(not initial and root.name in (host.TRIAL_C, host.TRIAL_D))
             check()
 
         diagnostics.phase("lease")
@@ -85,10 +86,12 @@ def _run(
         check()
         _require(host._files(root) == {"RUN.lock"})
         host._guard_parent = inspect
-        host._waiting_parent = waiting if root.name == host.TRIAL_C else None
+        host._waiting_parent = waiting if root.name in (host.TRIAL_C, host.TRIAL_D) else None
         try:
             diagnostics.phase("session")
-            print(f"{label}. Starting new paper accounts. Keep Horizon Lab closed.", flush=True)
+            notice = ("Start the matching Horizon Lab after updates appear." if paired
+                      else "Keep Horizon Lab closed.")
+            print(f"{label}. Starting new paper accounts. {notice}", flush=True)
             paper.run_session(root, revision, listener)
             _require(not initial)
             host.guard_state(root)
@@ -101,7 +104,8 @@ def _run(
 def main() -> int:
     logging.disable(logging.CRITICAL)
     option = sys.argv[3] if len(sys.argv) == 4 else ""
-    with diagnostics.session("trial_c" if option == "--trial-c" else "trial_b"):
+    with diagnostics.session("trial_d" if option == "--trial-d" else
+                             "trial_c" if option == "--trial-c" else "trial_b"):
         try:
             diagnostics.phase("handoff")
             if sys.platform != "win32" or option not in host.TRIALS:
@@ -113,6 +117,9 @@ def main() -> int:
                 for sock, port in ((listener, 8765), (lab, 8766)):
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                     sock.bind(("127.0.0.1", port))
+                if option == "--trial-d":
+                    # Check for conflicts at startup, then let only the companion bind 8766.
+                    lab.close()
                 _run(checkout.parent, revision, mode, listener, option)
             return 0
         except paper._EXIT_FAILURES as exc:
