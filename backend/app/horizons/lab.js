@@ -38,10 +38,10 @@
   const labels = ["Cash","Hold BTC","Hold ETH","Momentum","Mean reversion","Reversal",
     "Logistic","Ridge","Forest","Ensemble","Consensus","Adaptive"];
   const research = [
-    ["bottom","Bottom Reversal","Tests a recovery after a dip and two consecutive rises."],
-    ["peak","Peak Exit","Looks for two declines after the position has shown a gain."],
-    ["trailing","Dynamic Trailing","Raises the exit floor as gains grow, allowing for recent price changes."],
-    ["adaptive_exit","Adaptive Entry and Exit","Compares forecasts with past errors and combines peak and trailing exits."]
+    ["bottom","Bottom Reversal","Looks for a dip followed by two rises. Estimates recovery using the lower of the two earlier prices."],
+    ["peak","Peak Exit","Looks for a rise that could cover costs if repeated. Requests an exit after two declines following a gain."],
+    ["trailing","Dynamic Trailing","Uses the same entry as Peak Exit. Raises the exit floor as gains grow."],
+    ["adaptive_exit","Adaptive Entry and Exit","Needs two forecast horizons. Checks recent errors and uses peak and trailing exits."]
   ];
   ids.forEach((id,i) => $("account").add(new Option(labels[i],id)));
   models.forEach(m => $("model").add(new Option(display(m),m)));
@@ -101,7 +101,8 @@
     if (groups === undefined) return;
     check(Array.isArray(groups) && groups.length === horizons.length);
     groups.forEach((group,i)=>{
-      check(group.seconds === horizons[i]);
+      check(group.seconds === horizons[i] && group.pattern_s === Math.max(8,group.seconds) &&
+        symbols.every(s=>typeof group.history_ready[s] === "boolean"));
       checkGroup(d,group.accounts,group.seconds);
     });
   }
@@ -483,14 +484,19 @@
     const title=data.profile+" · Results in AUD"+(groups ? " · "+(group ? period(group.seconds) : "Control") : "");
     if ($("strategyProfile").textContent !== title) set("strategyProfile",title);
     if (group) {
-      const scores=data.learning.rows.filter(r=>r.seconds===group.seconds)
-        .map(r=>r.symbol+" "+num(r.models.find(m=>m.id==="ensemble").scored)).join(" · ");
-      set("strategyRule","Scored forecasts · "+scores+
-        ". Each market needs 8 scores and a net forecast above 10 bp before entry. "+
-        "Strategies can exit early. Switching horizons only changes the view.");
+      const rule=$("strategyRule");
+      rule.replaceChildren("Entries use five net sale prices across "+period(group.pattern_s)+
+        ". A gap resets the price history. Each market needs 8 scored forecasts and a net forecast "+
+        "above 10 bp. Pattern and risk checks apply. Exits can occur early.");
+      for (const r of data.learning.rows.filter(r=>r.seconds===group.seconds)) {
+        const m=r.models.find(model=>model.id==="ensemble"), ready=group.history_ready[r.symbol];
+        rule.append(node("br"),node("strong",r.symbol)," · ",
+          node("span",ready ? "Price history ready" : "Waiting for price history",ready ? "mint" : "gold"),
+          " · "+num(m.scored)+" scored · Net forecast "+bp(m.forecast_bps));
+      }
     } else if (groups) {
-      set("strategyRule","Control accounts use their original entry rules and deadlines. "+
-        "Choose a fixed horizon to see four separate accounts for that interval.");
+      set("strategyRule","Controls use the last five consecutive net sale prices and their original deadlines. "+
+        "Choose a fixed horizon to see four separate accounts. Switching horizons only changes the view.");
     }
     set("strategyCosts","Per side · Exchange "+bp(c.taker_bps)+" · Conversion "+bp(c.fx_bps)+
       ". One basis point (bp) is 0.01%.");

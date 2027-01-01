@@ -6,14 +6,14 @@ import re
 import sqlite3
 import sys
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, nullcontext
 from pathlib import Path
 
 from app.forward.accounts import VERSION, Forward
 from app.forward.inputs import Evidence, Row
 from app.forward.store import MAX_ROW, SCHEMA, ZERO, _link, _unpack, require
 from app.paper.history import encode
-from scripts.windows_forward import ZeroLinks, _pin, _plain
+from scripts.windows_forward import TRIAL_D, PublicationBusy, ZeroLinks, _pin, _plain, publication
 
 BATCH = 16
 Sink = Callable[[Forward, Evidence, Row], None]
@@ -35,7 +35,7 @@ def _anchor(path: Path) -> str:
         create.restype = w.HANDLE
         handle = create(str(path), 0x80000000, 7, None, 3, 0x80, None)
         if handle in (None, w.HANDLE(-1).value):
-            raise OSError("anchor inaccessible")
+            raise ctypes.WinError(ctypes.get_last_error())
         try:
             fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
         except BaseException:
@@ -103,15 +103,22 @@ class Follower:
         self.active = self.restart = self.failed = False
         self.run: Forward
 
-    def guard(self) -> None:
-        require(not self.failed and os.path.samestat(
-            self.directory, _plain(self.root, directory=True)))
-        require(os.path.samestat(self.original, _plain(self.path)))
-        _pinned(self.root, self.revision)
+    def guard(self) -> str:
+        # Release before SQLite, decoding, simulation and rendering. Check the
+        # boundary again after each read so intervening commits discard the batch.
+        lock = publication(self.root, self.revision) if self.root.name == TRIAL_D else nullcontext()
+        try:
+            with lock:
+                require(not self.failed and os.path.samestat(
+                    self.directory, _plain(self.root, directory=True)))
+                require(os.path.samestat(self.original, _plain(self.path)))
+                _pinned(self.root, self.revision)
+                return _anchor(self.root/"ANCHOR")
+        except PublicationBusy:
+            raise Publishing from None
 
     def _batch(self) -> list[tuple[int, int | None, bytes, str]]:
-        self.guard()
-        anchor = _anchor(self.root/"ANCHOR")
+        anchor = self.guard()
         with closing(_connect(self.path)) as db:
             # Do not hold a read lock while decoding, scoring or drawing charts.
             last = db.execute("SELECT seq,digest FROM events ORDER BY seq DESC LIMIT 1")
@@ -129,8 +136,7 @@ class Follower:
                 "SELECT * FROM events WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?",
                 (self.seq, tail, BATCH),
             ).fetchall()
-        self.guard()
-        if _anchor(self.root/"ANCHOR") != anchor:
+        if self.guard() != anchor:
             raise Publishing
         require(digest == anchor and len(rows) == min(BATCH, tail-self.seq))
         self.tail = tail
@@ -187,8 +193,8 @@ class Follower:
             self.failed = False
             if self.seq != self.tail:
                 return False
-            self.guard()
-            return self.run.count > 0 and _anchor(self.root/"ANCHOR") == self.head
+            anchor = self.guard()
+            return self.run.count > 0 and anchor == self.head
         except Publishing:
             raise
         except BaseException:

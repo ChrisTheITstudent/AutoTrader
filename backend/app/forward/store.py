@@ -124,8 +124,14 @@ class Journal:
         self.db.close()
 
     def _publish(self) -> None:
-        os.replace(self.next, self.anchor)
-        require(_read(self.anchor) == self.head)
+        operation = "replace"
+        try:
+            os.replace(self.next, self.anchor)
+            operation = "verify"
+            require(_read(self.anchor) == self.head)
+        except OSError as exc:
+            exc.__dict__["anchor_operation"] = operation
+            raise
 
     def _append(self, item: Row) -> None:
         require(not self.failed)
@@ -134,18 +140,25 @@ class Journal:
         require(len(encoded) <= MAX_ROW)
         data = zlib.compress(encoded, level=3)
         digest = _link(self.head, data)
+        operation = ""
         self.db.execute("BEGIN IMMEDIATE")
         try:
             if self.seq:
+                operation = "read"
                 require(_read(self.anchor) == self.head)
+                operation = ""
                 require(self.db.execute(
                     "SELECT seq,digest FROM events ORDER BY seq DESC LIMIT 1"
                 ).fetchone() == (self.seq, self.head))
             self.db.execute("INSERT INTO events VALUES(?,?,?,?)",
                             (self.seq+1, item.get("slot"), data, digest))
+            operation = "stage"
             _write(self.next, digest)
+            operation = "commit"
             self.db.commit()
-        except BaseException:
+        except BaseException as exc:
+            if operation and isinstance(exc, (OSError, sqlite3.Error)):
+                exc.__dict__["anchor_operation"] = operation
             self.db.rollback()
             raise
         self.seq += 1

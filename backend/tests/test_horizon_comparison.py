@@ -15,6 +15,7 @@ from test_interrupted_review import providers as providers  # noqa: F401
 from test_interrupted_review import ticks as ticks  # noqa: F401
 
 from app.forward.accounts import Forward
+from app.horizons import learning
 from app.horizons.comparison import Comparison
 from app.horizons.entry import Entries
 from app.horizons.lab import Analysis
@@ -41,13 +42,19 @@ def frozen(h, prediction, error=0, scored=8):
 
 
 @pytest.mark.parametrize("seconds", HORIZONS)
-def test_forecast_gates_both_patterns_and_freezes_each_holding_limit(seconds):
+def test_forecast_gates_both_patterns_and_freezes_each_holding_limit(seconds, monkeypatch):
+    # Give each pattern a full uninterrupted tape. Keep only the selected clock
+    # and one comparator for the controlled forecasts below.
+    other = 14400 if seconds != 14400 else 3600
+    monkeypatch.setattr(learning, "HORIZONS", (seconds, other))
+    ticks = max(8, seconds)//2
     for path, ids in (([105, 104, 98, 99, 100], {"bottom"}),
                       ([97, 98, 99, 100, 101], {"peak", "trailing"})):
-        prices = list(map(pair, path))
+        prices = [pair(path[(4*i+ticks//2)//ticks]) for i in range(ticks+1)]
         study = prepared(prices)
-        models = study._models[BTC]
-        h = models[HORIZONS.index(seconds)]
+        assert study.pattern(BTC, seconds) == tuple(value-.5 for value in path)
+        h, comparator = study._models[BTC]
+        comparator.results[-1].errors.clear()
 
         def choices(prices=prices, study=study):
             return Entries().step(prices[-1], study, fixed_s=seconds)
@@ -58,7 +65,7 @@ def test_forecast_gates_both_patterns_and_freezes_each_holding_limit(seconds):
         assert not choices()
         frozen(h, .004)
         assert set(choices()) == ids  # still only one scored horizon
-        frozen(models[1 if seconds == 5 else 0], .05)
+        frozen(comparator, .05)
         assert set(choices()) == ids | {"adaptive_exit"}
         assert all(item.horizon_s == seconds for item in choices().values())
         frozen(h, .004, error=30)
@@ -80,6 +87,49 @@ def test_rank_only_eligible_assets_and_never_reuse_a_pre_gap_forecast():
     assert not Entries().step({}, study, fixed_s=5)
     with pytest.raises(ValueError):
         Entries().step({}, study, fixed_s=20)
+
+
+@pytest.mark.parametrize("long_rise", [True, False])
+def test_one_minute_and_adjacent_quotes_can_disagree_on_the_same_tape(long_rise):
+    # The minute checkpoints are at 0, 14, 30, 44, 60 seconds (ties go earlier).
+    prices = [pair(100)]*31
+    if long_rise:
+        for i, price in zip((0, 7, 15, 22, 30), (95, 96, 97, 98, 100), strict=True):
+            prices[i] = pair(price)
+    else:
+        prices[-5:] = [pair(value) for value in (95, 96, 97, 98, 100)]
+    study = prepared(prices)
+    for h in study._models[BTC]:
+        frozen(h, .01)
+    entry = Entries()
+    before = study.view()
+    minute = entry.step(prices[-1], study, fixed_s=60)
+    short = entry.step(prices[-1], study, fixed_s=5)
+    control = entry.step(prices[-1], study)
+    assert ("peak" in minute) == long_rise
+    assert ("peak" in short) == ("peak" in control) == (not long_rise)
+    assert before == study.view()
+    if long_rise:
+        assert minute["peak"].edge_bps == pytest.approx(10_000*((99.5/94.5)*(99.5/100)-1))
+        assert minute["peak"] == minute["trailing"]
+        assert minute["peak"].horizon_s == 60
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_gap_disables_fixed_pattern_until_full_new_history_even_with_scores(explicit):
+    study = prepared([pair(100+i) for i in range(51)])
+    assert study.pattern(BTC, 30)
+    if explicit:
+        study.step(102_000, {})
+        assert study.pattern(BTC, 30) is None
+    for i in range(16):
+        price = pair(100+i)
+        study.step(104_000+2000*i, price)
+        if i >= 4:
+            frozen(study._models[BTC][HORIZONS.index(30)], .01)
+            assert "peak" in Entries().step(price, study)
+        assert bool(study.pattern(BTC, 30)) == (i == 15)
+        assert bool(Entries().step(price, study, fixed_s=30)) == (i == 15)
 
 
 def test_same_verified_inputs_independent_cash_fees_and_controls():

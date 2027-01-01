@@ -11,7 +11,7 @@ from pathlib import Path
 from types import ModuleType
 
 SCRIPT = Path(__file__).absolute()
-BOOTSTRAP = "dfd508e4e5b90fdeeedd655bf9de48c4254e4cd35c3f26e3fc51e9d648b0b12a"
+BOOTSTRAP = "2a3840f17044af12a3ccd8f3a9736d0e8c59bea3cd3352867630e4fcc4bf947a"
 GATE = "AUTOTRADER_HORIZON_READER"
 SETUP_SPACE = 1536 * 1024 * 1024  # Leave room for the running writer and setup.
 FLAGS = ("-I", "-B", "-S")
@@ -66,10 +66,10 @@ def _checkout(
         info = forward._safe(state)
         check(not forward.stopped(state))
         # Never enumerate the provider journals while the new writer is active.
-        for name in ("ledger.db", "ANCHOR", "RUN.lock"):
-            check(forward._plain(state/name).st_size > 0)
-        with (state/"RUN.lock").open("rb", buffering=0) as pin:
-            check(pin.read(128) == forward._pin(revision))
+        with forward.publication(state, revision, wait=0.25):
+            check(not forward.stopped(state))
+            for name in ("ledger.db", "ANCHOR", "RUN.lock"):
+                check(forward._plain(state/name).st_size > 0)
         check(os.path.samestat(info, forward._safe(state)))
     else:
         check(action == "" and forward._prior(root.parent/forward.STATE, revision))

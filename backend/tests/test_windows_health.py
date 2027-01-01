@@ -214,4 +214,4 @@ def test_d_timing_distinguishes_incident_report_and_publication(monkeypatch):
     assert report["incident_elapsed_ms"] == 23000 and report["report_delay_ms"] == 6000
     assert report["last_publish_to_incident_ms"] == 4000 and report["publication_age_ms"] == 10000
     assert report["skipped_after_capture"] == 1 and report["busy_slots"] == 3
-    assert report["release"] == "M13-70" and not report["restart_authorised"]
+    assert report["release"] == "M13-71" and not report["restart_authorised"]

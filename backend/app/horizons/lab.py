@@ -10,10 +10,11 @@ from app.forward.accounts import Forward, Profile
 from app.forward.inputs import Evidence, Row
 from app.forward.store import require
 from app.horizons.costs import CostsStudy
-from app.horizons.learning import HORIZONS, Study
-from app.horizons.reader import Follower
+from app.horizons.learning import HORIZONS, Study, pattern_seconds
+from app.horizons.reader import Follower, Publishing
 from app.horizons.strategies import Strategies
 from app.watch_replay.comparison import ACCOUNTS, _costed
+from app.watch_replay.research import SYMBOLS
 
 PROFILES = ("Baseline", "Stress")
 TIERS = ((1, 120), (5, 360), (15, 480), (60, 720))
@@ -94,8 +95,12 @@ class Analysis:
                            costs=self.costs.view(), learning=self.study.view(),
                            strategies=self.strategies.view())
         if self.fixed:
-            report["fixed_strategies"] = [dict(seconds=s, accounts=group.view())
-                                          for s, group in self.fixed.items()]
+            report["fixed_strategies"] = [
+                dict(seconds=s, accounts=group.view(), pattern_s=pattern_seconds(s),
+                     history_ready={symbol: self.study.pattern(symbol, s) is not None
+                                    for symbol in SYMBOLS})
+                for s, group in self.fixed.items()
+            ]
         return report
 
 
@@ -120,7 +125,8 @@ class Lab:
         src = self.reader
         require(self.ready and name in PROFILES and key in ACCOUNTS
                 and now >= max(src.at, self.started))
-        src.guard()
+        if src.guard() != src.head:
+            raise Publishing
         run = src.run
         profile = run.profiles[PROFILES.index(name)]
         status = "paused" if not src.active else "following" if now-src.at <= 6000 else "stale"

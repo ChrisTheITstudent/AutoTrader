@@ -4,6 +4,12 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+from test_forward_accounts import T, tape
+
+from app.forward.accounts import Forward
+from app.horizons.lab import Analysis
+from app.horizons.learning import HORIZONS
+
 ASSETS = Path(__file__).parents[1] / "app" / "horizons"
 
 
@@ -75,3 +81,36 @@ def test_lab_reads_only_fixed_origin_without_persisting_private_evidence():
     for api in ("localStorage", "sessionStorage", "document.cookie", "indexedDB", "innerHTML",
                 "outerHTML", "WebSocket", "sendBeacon", "XMLHttpRequest", "eval("):
         assert api not in js
+
+
+def test_fixed_price_history_is_separate_from_scores_and_resets_after_gap():
+    engine = Forward(T)
+    profile = engine.profiles[0]
+    analysis = Analysis(profile.name, fixed=True)
+    rows = tape([100]*14)
+    for raw in rows[:12]:
+        ev, result = engine.step(raw, False)
+        analysis.add(profile, ev, result)
+    view = analysis.report(profile, "cash")
+    assert analysis.report(profile, "cash") == view
+    for group, seconds in zip(view["fixed_strategies"], HORIZONS, strict=True):
+        assert group["pattern_s"] == max(seconds, 8)
+        assert group["history_ready"] == {"BTCUSDT": seconds <= 10, "ETHUSDT": seconds <= 10}
+    assert all(model["scored"] < 8 for row in view["learning"]["rows"] for model in row["models"])
+
+    ev, result = engine.step(rows[-1], False)  # One observation is missing.
+    analysis.add(profile, ev, result)
+    for group in analysis.report(profile, "cash")["fixed_strategies"]:
+        assert group["history_ready"] == {"BTCUSDT": False, "ETHUSDT": False}
+
+
+def test_lab_and_report_distinguish_fixed_price_windows_from_control_entries():
+    js = (ASSETS / "lab.js").read_text("utf-8")
+    offline = (ASSETS / "report.html").read_text("utf-8")
+    assert 'typeof group.history_ready[s] === "boolean"' in js
+    assert "group.history_ready[r.symbol]" in js and "period(group.pattern_s)" in js
+    assert "Price history ready" in js and "Waiting for price history" in js
+    assert "5 s horizon uses 8 s" in offline
+    for page in (js, offline):
+        assert "A gap resets the price history" in page
+        assert "last five consecutive net sale prices" in page

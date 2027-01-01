@@ -1,6 +1,7 @@
 """The read-only app follows the paired M13 trial. All observations are invented."""
 
 import asyncio
+import json
 from contextlib import closing
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
@@ -303,3 +304,72 @@ def test_trial_d_dispatch_loads_all_horizons_in_reader_only(tmp_path, monkeypatc
     with pytest.raises(ValueError):
         asyncio.run(horizon_lab.serve(root, Mock(), PIN))
     factory.assert_called_once_with(root, T, PIN, fixed=True)
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("busy", "publication_unavailable"),
+    ("stop", "writer_stop"),
+    ("stale", "publication_stalled"),
+    ("wait", "no_verified_progress"),
+    ("clock", "clock_regression"),
+    ("filesystem", "access_denied"),
+])
+def test_lab_stop_keeps_only_last_verified_sample(case, expected, tmp_path, monkeypatch, capsys):
+    root = tmp_path/windows_forward.TRIAL_D
+    server = SimpleNamespace(started=True, should_exit=False)
+    view = Mock()
+    view.access.remaining.return_value = 1
+    reader = SimpleNamespace(seq=16, tail=16, run=SimpleNamespace(count=14), active=True, at=T)
+    view.lab.reader = reader
+    state = horizon_lab._Progress()
+    first = True
+    clock = iter([T, T, T-1 if case == "clock" else T+31_000, T+31_002])
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: next(clock))
+    monkeypatch.setattr(horizon_lab, "_monitor", lambda: None)
+    monkeypatch.setattr(horizon_lab, "stopped", lambda _: case == "stop" and not first)
+    ticks = iter([50, 81])
+    monkeypatch.setattr(horizon_lab, "monotonic", lambda: next(ticks))
+
+    def advance(_):
+        if first or case == "stale":
+            return True
+        reader.run.count, reader.at = 15, T+25_000  # Unverified, partial read.
+        if case == "busy":
+            raise Publishing("PRIVATE")
+        if case == "filesystem":
+            error = PermissionError(13, "PRIVATE", "Z:/PRIVATE")
+            error.winerror = 5
+            raise error
+        return False
+
+    async def sleep(_):
+        nonlocal first
+        assert first
+        first = False
+
+    view.lab.advance.side_effect = advance
+    monkeypatch.setattr(horizon_lab.asyncio, "sleep", sleep)
+    with pytest.raises((ValueError, PermissionError)) as caught:
+        asyncio.run(horizon_lab.follow(view, server, paired_root=root, state=state))
+    view.access.revoke.assert_called_once()
+    assert server.should_exit and not capsys.readouterr().out
+    exc = ExceptionGroup("PRIVATE", [caught.value])
+    line = horizon_lab._stop_line("follow", exc, state)
+    assert line.isascii() and len(line) < 512 and "PRIVATE" not in line
+    data = json.loads(line)
+    assert data["reason"] == expected and data["last_verified"] == 14
+    assert data["sample_age_ms"] == 31_002 and data["incident_aest"].endswith("+10:00")
+    assert data["restart_authorised"] is False and data["scope"] == "m13_lab_stop"
+    if case == "filesystem":
+        assert data["winerror"] == 5 and data["errno"] == 13
+
+
+def test_lab_stop_unavailable_clock_and_untrusted_metadata_still_return_safe_json(monkeypatch):
+    monkeypatch.setattr(horizon_lab, "now_ms", Mock(side_effect=ValueError("PRIVATE")))
+    state = horizon_lab._Progress(count="PRIVATE")
+    line = horizon_lab._stop_line("PRIVATE", RuntimeError("PRIVATE"), state)
+    assert "PRIVATE" not in line
+    data = json.loads(line)
+    assert data["incident_aest"] is data["sample_age_ms"] is data["last_verified"] is None
+    assert data["stage"] == data["reason"] == "unknown"
+    assert not data["restart_authorised"]

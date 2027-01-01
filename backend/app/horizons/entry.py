@@ -55,7 +55,7 @@ def _adaptive(forecasts: dict[int, tuple[float, float]],
 
 
 class Entries:
-    """Read the five-quote window of the study just stepped on this observation."""
+    """Controls use five adjacent quotes. Fixed groups use five points across the horizon."""
 
     def step(self, prices: Quotes, study: Study, *,
              fixed_s: int | None = None) -> dict[str, Candidate]:
@@ -77,10 +77,16 @@ class Entries:
             if len(history) < WINDOW:
                 continue
             buy, sell = prices[symbol]
-            first, second, low, previous, latest = history
             current = study._models[symbol][0].queue[-1][0]
-            if latest != sell or current.buy != buy or current.slot != study._times[-1]:
+            if history[-1] != sell or current.buy != buy or current.slot != study._times[-1]:
                 raise ValueError("entry quotes do not match the current study")
+            if fixed_s is None:
+                first, second, low, previous, _ = history
+            else:
+                pattern = study.pattern(symbol, fixed_s)
+                if pattern is None:
+                    continue
+                first, second, low, previous, _ = pattern
             if not low < previous < sell:
                 continue
 

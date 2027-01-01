@@ -10,9 +10,11 @@ import shutil
 import stat
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
+from time import monotonic, sleep
 from types import ModuleType
 from typing import BinaryIO
 from urllib.request import getproxies
@@ -203,6 +205,83 @@ def _lock(stream: BinaryIO) -> None:
     stream.seek(256)
     msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
     stream.seek(0)
+
+
+class PublicationBusy(Exception):
+    """Only an explicit lock conflict permits a live reader to defer."""
+
+
+def _region(fd: int, *, acquire: bool) -> bool:
+    # One byte beyond the writer's lease. No file data or offsets are changed.
+    if sys.platform == "win32":
+        import msvcrt
+        from ctypes import wintypes as w
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        call = kernel.LockFile if acquire else kernel.UnlockFile
+        call.argtypes = (w.HANDLE, w.DWORD, w.DWORD, w.DWORD, w.DWORD)
+        call.restype = w.BOOL
+        if not call(msvcrt.get_osfhandle(fd), 257, 0, 1, 0):
+            code = ctypes.get_last_error()
+            if acquire and code == 33:  # ERROR_LOCK_VIOLATION
+                return False
+            raise ctypes.WinError(code)
+    else:
+        # Synthetic cross-process tests only. Production handoffs require Windows.
+        import fcntl
+
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB if acquire else fcntl.LOCK_UN)
+        except BlockingIOError:
+            if not acquire:
+                raise
+            return False
+    return True
+
+
+def _admit(fd: int, end: float | None) -> None:
+    while not _region(fd, acquire=True):
+        if end is None:
+            raise PublicationBusy
+        left = end-monotonic()
+        if left <= 0:
+            raise TimeoutError("publication lock")
+        sleep(min(left, 0.002))
+        if monotonic() >= end:
+            raise TimeoutError("publication lock")
+
+
+@contextmanager
+def publication(root: Path, revision: str, *, wait: float = 0) -> Iterator[None]:
+    """Serialize only cooperating anchor operations. Never reopen or replay a save."""
+    path = root/"RUN.lock"
+    phase = "lock"
+    try:
+        parent, pin = _plain(root, directory=True), _plain(path)
+        with path.open("rb", buffering=0) as stream:
+            fd = stream.fileno()
+            _require(os.path.samestat(pin, os.fstat(fd)))
+            deadline = monotonic()+wait if wait else None
+            _admit(fd, deadline)
+            try:
+                _require(os.path.samestat(parent, _plain(root, directory=True)))
+                _require(os.path.samestat(pin, _plain(path)))
+                _require(stream.read(128) == _pin(revision))
+                if deadline is not None and monotonic() >= deadline:
+                    raise TimeoutError("publication lock")
+                phase = ""
+                yield
+            finally:
+                try:
+                    _require(_region(fd, acquire=False))
+                except OSError:
+                    phase = "unlock"
+                    raise
+    except OSError as exc:
+        if phase:
+            op = "timeout" if isinstance(exc, TimeoutError) and phase == "lock" else phase
+            exc.__dict__["anchor_operation"] = op
+        raise
 
 
 def _supervised() -> bool:

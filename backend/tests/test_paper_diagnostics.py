@@ -206,3 +206,39 @@ def test_fresh_writer_rejects_arrivals_without_recovery(lease, monkeypatch, prev
     for p in before:
         if p.name != "RUN.lock":
             p.unlink()
+
+
+@pytest.mark.parametrize("operation", ["lock", "unlock", "replace", "verify", "timeout"])
+def test_paired_anchor_error_reports_only_operation_and_codes(operation):
+    error = PermissionError(13, "PRIVATE", "C:/PRIVATE")
+    error.winerror = 32
+    error.anchor_operation = operation
+    error.add_note("PRIVATE")
+    wrapper = RuntimeError("PRIVATE")
+    wrapper.__cause__ = error
+    exc = ExceptionGroup("PRIVATE", [ExceptionGroup("PRIVATE", [wrapper])])
+    with diag.session("trial_d"):
+        body = diag.render("anchor_publish/access_denied", "other", None, [], exc=exc)
+    assert "PRIVATE" not in body and "C:" not in body and len(body) < 3072
+    assert diag._ANCHOR[operation] in body
+    data = json.loads(body.splitlines()[-1])
+    assert data["anchor_operation"] == operation and data["release"] == "M13-71"
+    assert data["winerror"] == 32 and data["errno"] == 13
+    assert data["restart_authorised"] is False and data["saved_state"] == "unverified"
+
+
+@pytest.mark.parametrize("value", [True, 2**90, 123456, "PRIVATE", object(), ["read"]])
+def test_untrusted_io_fields_are_discarded_even_on_a_cycle(value):
+    exc = OSError("PRIVATE")
+    exc.winerror = exc.errno = exc.anchor_operation = value
+    exc.__context__ = exc
+    assert diag.io_fields(exc) == {}
+
+
+def test_disagreeing_file_errors_do_not_mix_unrelated_codes_or_operations():
+    left = PermissionError(13, "PRIVATE")
+    left.winerror, left.anchor_operation = 5, "replace"
+    right = OSError(28, "PRIVATE")
+    right.winerror, right.anchor_operation = 112, "stage"
+    assert diag.io_fields(ExceptionGroup("PRIVATE", [left, right])) == {}
+    assert len(list(diag.failures(ExceptionGroup("PRIVATE", [OSError() for _ in range(50)])))) < 16
