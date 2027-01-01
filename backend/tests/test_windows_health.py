@@ -131,8 +131,11 @@ def test_event_query_has_a_hard_join_budget_and_cannot_leak(monkeypatch):
                                  "clock_change": None, "resource_exhaustion": True}
 
 
-def test_one_line_report_uses_first_gate_fault_and_no_identifiers(monkeypatch, capsys):
-    root = PureWindowsPath("C:/PRIVATE")/host.TRIAL_C
+@pytest.mark.parametrize("mode,path", [
+    ("trial_c", host.TRIAL_C), ("trial_d", host.TRIAL_D), ("trial_e", host.TRIAL_E),
+])
+def test_one_line_report_uses_first_gate_fault_and_no_identifiers(monkeypatch, capsys, mode, path):
+    root = PureWindowsPath("C:/PRIVATE")/path
     monitor = pc.Monitor("C:")
     monitor._rows.extend([row(37, (100, 10, 5)), row(38, (200, 20, 10)), row(43, ram=1)])
     monkeypatch.setattr(monitor, "start", Mock())
@@ -147,7 +150,7 @@ def test_one_line_report_uses_first_gate_fault_and_no_identifiers(monkeypatch, c
     monkeypatch.setattr(pools, "monotonic_ns", lambda: 40*S)
     monkeypatch.setattr(pools, "time_ns", lambda: STAMP+40*S)
     monkeypatch.setattr(host, "_lease", (root, object(), object(), "PRIVATE"))
-    with diag.session("trial_c"):
+    with diag.session(mode):
         diag.start_pc(root)
         diag.start_pc(root)
         diag.Monitor.assert_called_once_with("C:")
@@ -199,10 +202,11 @@ def test_optional_monitor_never_blocks_or_masks_stop(case, monkeypatch, capsys):
     assert not data["restart_authorised"]
 
 
-def test_d_timing_distinguishes_incident_report_and_publication(monkeypatch):
+@pytest.mark.parametrize("mode,release", [("trial_d", "M13-71"), ("trial_e", "M13-72")])
+def test_paired_timing_distinguishes_incident_report_and_publication(monkeypatch, mode, release):
     monkeypatch.setattr(diag, "monotonic_ns", Mock(side_effect=[S, 20*S, 24*S, 30*S]))
     monkeypatch.setattr(diag, "time_ns", lambda: 24*S)
-    with diag.session("trial_d"):
+    with diag.session(mode):
         state = diag.current.get()
         state.observed(8)
         state.busy_slots = 3
@@ -214,4 +218,15 @@ def test_d_timing_distinguishes_incident_report_and_publication(monkeypatch):
     assert report["incident_elapsed_ms"] == 23000 and report["report_delay_ms"] == 6000
     assert report["last_publish_to_incident_ms"] == 4000 and report["publication_age_ms"] == 10000
     assert report["skipped_after_capture"] == 1 and report["busy_slots"] == 3
-    assert report["release"] == "M13-71" and not report["restart_authorised"]
+    assert report["release"] == release and not report["restart_authorised"]
+
+
+@pytest.mark.parametrize("mode,folder", [("trial_d", host.TRIAL_E), ("trial_e", host.TRIAL_D)])
+def test_monitor_rejects_crossed_paired_lease(monkeypatch, mode, folder):
+    root = PureWindowsPath("C:/PRIVATE")/folder
+    monkeypatch.setattr(host, "_lease", (root, None, None, ""))
+    monkeypatch.setattr(diag, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(diag, "Monitor", Mock())
+    with diag.session(mode):
+        diag.start_pc(root)
+    diag.Monitor.assert_not_called()

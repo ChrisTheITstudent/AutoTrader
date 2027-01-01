@@ -296,14 +296,51 @@ def test_companion_does_not_wait_forever_for_dead_writer(mode, monkeypatch, tmp_
         view.lab.advance.assert_not_called()
 
 
-def test_trial_d_dispatch_loads_all_horizons_in_reader_only(tmp_path, monkeypatch):
-    root = tmp_path/windows_forward.TRIAL_D
+@pytest.mark.parametrize("trial", [windows_forward.TRIAL_D, windows_forward.TRIAL_E])
+def test_paired_dispatch_loads_all_horizons_in_reader_only(tmp_path, monkeypatch, trial):
+    root = tmp_path/trial
     factory = Mock(side_effect=ValueError("no socket"))
     monkeypatch.setattr(horizon_lab, "Lab", factory)
     monkeypatch.setattr(horizon_lab, "now_ms", lambda: T)
     with pytest.raises(ValueError):
         asyncio.run(horizon_lab.serve(root, Mock(), PIN))
     factory.assert_called_once_with(root, T, PIN, fixed=True)
+
+
+def test_e_companion_reconstructs_all_accounts_from_same_published_tick(
+    tmp_path, monkeypatch, prices,
+):
+    root = tmp_path/windows_forward.TRIAL_E
+    root.mkdir()
+    (root/"RUN.lock").write_bytes(windows_forward._pin(PIN))
+    now = prices[0]["at_ms"]
+    reports = []
+
+    async def observe(view, server, *, paired_root, state):
+        assert paired_root == root
+        assert view.lab.advance(now)
+        for profile in PROFILES:
+            reports.append(view.lab.snapshot(profile, "cash", now))
+
+    async def idle(*, sockets):
+        pass
+
+    monkeypatch.setattr(horizon_lab, "now_ms", lambda: now)
+    monkeypatch.setattr(horizon_lab, "follow", observe)
+    monkeypatch.setattr(horizon_lab.uvicorn, "Server", lambda _: SimpleNamespace(serve=idle))
+    with closing(Journal(root, PIN, T)) as writer:
+        writer.begin()
+        append(writer, prices[0])
+        before = files(writer)
+        asyncio.run(horizon_lab.serve(root, Mock(), PIN))
+        assert files(writer) == before
+        assert [r["profile"] for r in reports] == list(PROFILES)
+        for report in reports:
+            assert report["run_id"] == writer.identity and report["samples"] == 1
+            assert report["at_ms"] == now and report["credit"] == 0
+            assert len(report["accounts"]) == 12 and len(report["strategies"]) == 4
+            assert len(report["fixed_strategies"]) == 10
+            assert all(len(g["accounts"]) == 4 for g in report["fixed_strategies"])
 
 
 @pytest.mark.parametrize("case,expected", [
@@ -358,6 +395,7 @@ def test_lab_stop_keeps_only_last_verified_sample(case, expected, tmp_path, monk
     assert line.isascii() and len(line) < 512 and "PRIVATE" not in line
     data = json.loads(line)
     assert data["reason"] == expected and data["last_verified"] == 14
+    assert data["release"] == "M13-72"
     assert data["sample_age_ms"] == 31_002 and data["incident_aest"].endswith("+10:00")
     assert data["restart_authorised"] is False and data["scope"] == "m13_lab_stop"
     if case == "filesystem":

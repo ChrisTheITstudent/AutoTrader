@@ -1,4 +1,4 @@
-"""A delayed write may cost one Trial C or D observation, never a failed guard or a false fill."""
+"""A delayed write may cost one observation, never a failed guard or a false fill."""
 
 import asyncio
 import json
@@ -81,7 +81,8 @@ def trial(tmp_path, monkeypatch, inputs, request):
         state.run = lambda: asyncio.run(
             paper.follow(journal, state.display, object(), state.watch, shutdown, gate)
         )
-        with diagnostics.session("trial_d" if root.name == host.TRIAL_D else "trial_c"):
+        modes = {host.TRIAL_C: "trial_c", host.TRIAL_D: "trial_d", host.TRIAL_E: "trial_e"}
+        with diagnostics.session(modes[root.name]):
             state.progress = diagnostics.current.get()
             state.progress.gate = gate
             yield state
@@ -210,7 +211,7 @@ def test_unsafe_report_values_are_discarded(capsys):
     assert report["depth_phase"] == "commit" and report["depth_oldest_ms"] is None
 
 
-trial_d = pytest.mark.parametrize("trial", [host.TRIAL_D], indirect=True)
+paired_trial = pytest.mark.parametrize("trial", [host.TRIAL_D, host.TRIAL_E], indirect=True)
 
 
 def _race_capture(trial, monkeypatch, slot):
@@ -225,7 +226,7 @@ def _race_capture(trial, monkeypatch, slot):
     monkeypatch.setattr(paper, "capture", overlap)
 
 
-@trial_d
+@paired_trial
 def test_busy_after_capture_never_advances_state_or_publishes_a_partial_slot(
     trial, monkeypatch,
 ):
@@ -257,7 +258,7 @@ def test_busy_after_capture_never_advances_state_or_publishes_a_partial_slot(
         assert replay.run.last == 2 and replay.run.count == 2 and replay.run.eligible == 1
 
 
-@trial_d
+@paired_trial
 @pytest.mark.parametrize("first", ["before_capture", "before_publish"])
 def test_one_shared_deferral_budget_requires_hard_guard_next_slot(
     trial, monkeypatch, first, capsys,
@@ -279,11 +280,13 @@ def test_one_shared_deferral_budget_requires_hard_guard_next_slot(
     paper.report_stop(stopped.value)
     report = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert report["point"] == ("before_capture" if first == "before_publish" else "before_publish")
+    assert report["mode"] == trial.progress.mode
+    assert report["busy_slots"] == 1
     assert report["skipped_after_capture"] == int(first == "before_publish")
     assert report["last_published"] == 1 and report["restart_authorised"] is False
 
 
-@trial_d
+@paired_trial
 @pytest.mark.parametrize("fault", ["none", "journal", "timeout"])
 def test_checkout_during_update_waits_for_verification_but_not_ledger_io(
     trial, monkeypatch, fault,
@@ -341,7 +344,7 @@ def test_checkout_during_update_waits_for_verification_but_not_ledger_io(
                 assert gate.fault.reason == "checkout_timeout"
 
 
-@trial_d
+@paired_trial
 @pytest.mark.parametrize("fault", ["stop", "clock", "tracking"])
 def test_reservation_must_not_hide_late_safety_faults(trial, fault):
     def disturb(_):
@@ -361,7 +364,7 @@ def test_reservation_must_not_hide_late_safety_faults(trial, fault):
     assert trial.journal.db.execute("SELECT count(slot) FROM events").fetchone() == (0,)
 
 
-@trial_d
+@paired_trial
 def test_later_ledger_failure_is_distinct_from_a_failed_publication_guard(trial):
     trial.journal.anchor.write_text("invalid", encoding="ascii")
     with pytest.raises(ValueError) as stopped:

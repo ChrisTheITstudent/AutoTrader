@@ -13,11 +13,17 @@ CHILD = """
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from scripts.windows_forward import PublicationBusy, publication
+from scripts.windows_forward import PublicationBusy, publication, require_writer
 root = Path(sys.argv[2])
 try:
     with publication(root, sys.argv[3], wait=float(sys.argv[4])):
+        if sys.platform == 'win32':
+            require_writer(root, sys.argv[3])
         print((root/'ANCHOR').read_bytes().decode('ascii'))
+except ValueError as exc:
+    if str(exc) != 'no active writer':
+        raise
+    print('no_writer')
 except PublicationBusy:
     print('busy')
 except TimeoutError as exc:
@@ -38,7 +44,12 @@ def test_independent_publication_with_writer_lease():
     from scripts import windows_forward as host
 
     with TemporaryDirectory() as folder:
-        root = Path(folder)
+        base = Path(folder)
+        (base/"AutoTrader-M13-Checkpoint-123").mkdir()
+        for name in (*host.ancestors(base), *host._trial_sources(host.TRIAL_E)):
+            (base/name).mkdir(exist_ok=True)
+        root = base/host.TRIAL_E
+        root.mkdir()
         lock, marker, pending = root/"RUN.lock", root/"ANCHOR", root/"ANCHOR.next"
         with lock.open("x+b") as lease:
             if sys.platform == "win32":
@@ -59,6 +70,9 @@ def test_independent_publication_with_writer_lease():
             with lock.open("rb", buffering=0) as pin:
                 assert pin.read(128) == host._pin(PIN)
             assert not pending.exists()
+        if sys.platform == "win32":
+            assert _probe(root, 0) == "no_writer"
+            assert lock.read_bytes() == host._pin(PIN)
 
 
 if __name__ == "__main__":

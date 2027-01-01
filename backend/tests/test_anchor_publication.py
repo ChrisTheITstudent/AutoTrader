@@ -22,9 +22,9 @@ from scripts import windows_forward as host
 PIN = "e"*40
 
 
-@pytest.fixture
-def journal(tmp_path, monkeypatch):
-    root = tmp_path/host.TRIAL_D
+@pytest.fixture(params=[host.TRIAL_D, host.TRIAL_E])
+def journal(tmp_path, monkeypatch, request):
+    root = tmp_path/request.param
     root.mkdir()
     monkeypatch.setattr(host, "stopped", lambda root: (root/"STOP").exists())
     with (root/"RUN.lock").open("x+b") as lease:
@@ -145,10 +145,14 @@ def test_failed_replace_stays_unpublished_no_repair(journal, monkeypatch, capsys
     monkeypatch.setattr(diag, "save", Mock())
     with pytest.raises(PermissionError) as caught:
         tick(journal)
-    paper.report_stop(caught.value)
+    mode = "trial_e" if journal.root.name == host.TRIAL_E else "trial_d"
+    with diag.session(mode):
+        paper.report_stop(caught.value)
     output = capsys.readouterr().out
     assert "PRIVATE" not in output
     data = json.loads(next(line for line in output.splitlines() if line.startswith("{")))
+    assert data["mode"] == mode
+    assert data["release"] == ("M13-72" if mode == "trial_e" else "M13-71")
     assert data["stage"] == "anchor_publish" and data["reason"] == "access_denied"
     assert data["anchor_operation"] == "replace" and data["winerror"] == code
     assert data["saved_state"] == "unverified" and data["restart_authorised"] is False

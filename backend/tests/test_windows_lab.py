@@ -1,6 +1,7 @@
 """Verify the lab launcher without real Git, installs, sockets, child processes or accounts."""
 
 import hashlib
+import json
 import os
 import runpy
 import subprocess
@@ -24,7 +25,7 @@ def _state(root):
 
 @pytest.fixture
 def trial(tmp_path, monkeypatch):
-    root = tmp_path/("Lab-"+"f"*32)
+    root = tmp_path/("Lab-"+PIN[:32])
     backend = root/"backend"
     scripts = backend/"scripts"
     scripts.mkdir(parents=True)
@@ -376,3 +377,197 @@ def test_paired_lab_rejects_mismatched_or_stopped_writer(trial, fault):
         os.link(state/"ledger.db", trial.root/"other")
     assert lab.main() == 2 and not trial.calls
     trial.spawn.assert_not_called()
+
+
+def _before_e(trial):
+    prior = _paired_state(trial)
+    (prior/"ANCHOR.next").write_bytes(b"2"*64)
+    archive = prior.with_name(prior.name+"-Checkpoint")
+    archive.mkdir()
+    for path in prior.iterdir():
+        (archive/path.name).write_bytes(path.read_bytes())
+    return prior, archive
+
+
+def _new_writer(trial):
+    path = trial.root.parent/paper.TRIAL_E
+    path.mkdir()
+    for file in trial.state.iterdir():
+        (path/file.name).write_bytes(file.read_bytes())
+    return path
+
+
+def test_e_separate_prepare_and_verified_attach_without_provider_checks(trial, monkeypatch):
+    prior, archive = _before_e(trial)
+    originals = _state(prior), _state(archive)
+    lab.sys.argv.append("--prepare-e")
+    assert lab.main() == 0
+    assert len(trial.calls) == 2 and trial.verified == [False, True]
+    assert not (trial.root.parent/paper.TRIAL_E).exists()
+    trial.spawn.assert_not_called()
+    state = _new_writer(trial)
+    assert lab.main() == 2
+    for name in paper.PROVIDER_JOURNALS:
+        (state/name).touch()
+    before = _state(state)
+    lab.sys.argv[-1] = "--follow-e"
+
+    def check_writer(root, revision):
+        assert root == state and revision == PIN
+        with pytest.raises(paper.PublicationBusy), paper.publication(root, revision):
+            pytest.fail("unprotected writer check")
+
+    verify = Mock(side_effect=check_writer)
+    monkeypatch.setattr(paper, "require_writer", verify)
+    original_plain = paper._plain
+
+    def observe(path, **options):
+        assert path.parent != state or path.name not in paper.PROVIDER_JOURNALS
+        return original_plain(path, **options)
+
+    monkeypatch.setattr(paper, "_plain", observe)
+    assert lab.main() == 0 and len(trial.calls) == 2
+    verify.assert_called_once_with(state, PIN)
+    trial.spawn.assert_called_once()
+    args, kw = trial.spawn.call_args
+    assert args[0][-1] == "--reader-e" and kw["creationflags"] == 0x4000
+    env = kw["env"].copy()
+    assert env[lab.GATE].endswith(".trial-e")
+    assert paper.GATE not in env
+    monkeypatch.setattr(lab, "os", SimpleNamespace(path=os.path, getppid=os.getpid, environ=env))
+    monkeypatch.chdir(trial.backend)
+    lab.sys.argv = ["horizon_lab.py", "--reader-e"]
+    assert lab.preflight() == (state, PIN)
+    assert verify.call_args_list == [call(state, PIN), call(state, PIN)]
+    lab.sys.addaudithook.assert_called_once_with(lab._deny_process)
+    assert _state(state) == before
+    assert (_state(prior), _state(archive)) == originals
+
+
+@pytest.mark.parametrize("case", [
+    "ancestor", "checkpoint", "missing", "wrong_reader", "already_claimed",
+])
+def test_e_prepare_rejects_unverified_context_before_setup(trial, case, monkeypatch):
+    prior, archive = _before_e(trial)
+    if case == "ancestor":
+        (prior/"STOP").touch()
+    elif case == "checkpoint":
+        (archive/"STOP").touch()
+    elif case == "missing":
+        archive.rename(archive.with_name("unavailable"))
+    elif case == "wrong_reader":
+        renamed = trial.root.rename(trial.root.with_name("Lab-"+"d"*32))
+        monkeypatch.setattr(lab, "SCRIPT", renamed/"backend/scripts/windows_lab.py")
+        trial.guard._verify = Mock()
+    else:
+        (trial.root.parent/paper.TRIAL_E).mkdir()
+    lab.sys.argv.append("--prepare-e")
+    assert lab.main() == 2 and not trial.calls
+    trial.spawn.assert_not_called()
+
+
+@pytest.mark.parametrize("case", [
+    "absent", "pin", "latched", "stop", "checkpoint", "hardlink", "staged", "expired",
+])
+def test_e_follow_requires_fresh_verified_writer(trial, case, monkeypatch):
+    prior, archive = _before_e(trial)
+    state = _new_writer(trial)
+    verify = Mock(side_effect=ValueError("no active writer") if case == "expired" else None)
+    monkeypatch.setattr(paper, "require_writer", verify)
+    if case == "absent":
+        state.rename(state.with_name("unavailable"))
+    elif case == "pin":
+        (state/"RUN.lock").write_bytes(paper._pin("d"*40))
+    elif case == "latched":
+        (state/"RUN.lock").write_bytes(paper._pin(PIN)+b"EMERGENCY\n")
+    elif case == "stop":
+        (state/"STOP").touch()
+    elif case == "checkpoint":
+        (archive/"STOP").touch()
+    elif case == "hardlink":
+        os.link(state/"ledger.db", trial.root/"other")
+    elif case == "staged":
+        (state/"ANCHOR.next").write_bytes(b"3"*64)
+    lab.sys.argv.append("--follow-e")
+    originals = _state(prior), _state(archive)
+    assert lab.main() == 2 and not trial.calls
+    trial.spawn.assert_not_called()
+    assert originals == (_state(prior), _state(archive))
+    if case == "expired":
+        verify.assert_called_once_with(state, PIN)
+
+
+@pytest.mark.parametrize("reader,token", [
+    ("--reader-d", ".trial-e"), ("--reader-e", ".trial-d"), ("--reader-e", ""),
+    ("--reader", ".trial-e"), ("--reader-e", ".trial-d.trial-e"),
+    ("--reader-f", ".trial-f"),
+])
+def test_reader_rejects_crossed_trial_before_access(trial, reader, token, monkeypatch):
+    lab.sys.argv = ["horizon_lab.py", reader]
+    monkeypatch.setenv(lab.GATE, f"{os.getpid()} {PIN} 21 22{token}")
+    with pytest.raises(ValueError):
+        lab.preflight()
+    assert not trial.verified
+    lab.sys.addaudithook.assert_not_called()
+
+
+def test_e_reader_refuses_writer_lost_after_parent_verification(trial, monkeypatch):
+    _before_e(trial)
+    _new_writer(trial)
+    monkeypatch.setattr(paper, "require_writer", Mock(side_effect=[None, ValueError()]))
+    lab.sys.argv.append("--follow-e")
+    assert lab.main() == 0
+    env = trial.spawn.call_args.kwargs["env"]
+    monkeypatch.setattr(lab, "os", SimpleNamespace(path=os.path, getppid=os.getpid, environ=env))
+    monkeypatch.chdir(trial.backend)
+    lab.sys.argv = ["horizon_lab.py", "--reader-e"]
+    with pytest.raises(ValueError):
+        lab.preflight()
+    lab.sys.addaudithook.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["setup", "lease", "spawn", "handled", "unexpected"])
+def test_e_supervisor_reports_only_unhandled_faults(trial, case, monkeypatch, capsys):
+    _before_e(trial)
+    lab.sys.argv.append("--prepare-e" if case == "setup" else "--follow-e")
+    if case == "setup":
+        trial.fault = 1
+    else:
+        _new_writer(trial)
+        fault = PermissionError("PRIVATE") if case == "lease" else None
+        monkeypatch.setattr(paper, "require_writer", Mock(side_effect=fault))
+        if case == "spawn":
+            trial.spawn.side_effect = OSError("PRIVATE")
+        trial.child.wait.return_value = 2 if case == "handled" else 19
+    assert lab.main() == 2
+    text = capsys.readouterr().out
+    assert "PRIVATE" not in text and str(trial.root) not in text
+    lines = [line for line in text.splitlines() if line.startswith("{")]
+    if case == "handled":
+        assert not lines
+        return
+    assert len(lines) == 1
+    report = json.loads(lines[0])
+    assert report["release"] == "M13-72" and report["scope"] == "m13_lab_stop"
+    assert not report["restart_authorised"] and report["reason"] == "supervisor"
+    assert report["stage"] == {"setup": "package_setup", "lease": "checkout_or_paper_history"
+                               }.get(case, "local_reader")
+    assert report.get("child_exit") == (19 if case == "unexpected" else None)
+
+
+def test_e_follow_rejects_inaccessible_pending_marker(trial, monkeypatch):
+    _before_e(trial)
+    state = _new_writer(trial)
+    real = Path.lstat
+
+    def deny(path, *args, **kwargs):
+        if path == state/"ANCHOR.next":
+            raise PermissionError("private")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", deny)
+    monkeypatch.setattr(paper, "require_writer", Mock())
+    lab.sys.argv.append("--follow-e")
+    assert lab.main() == 2
+    trial.spawn.assert_not_called()
+    paper.require_writer.assert_not_called()

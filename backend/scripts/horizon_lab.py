@@ -19,7 +19,7 @@ from app.horizons.reader import Publishing
 from app.horizons.web import ADDRESS, ORIGIN, Viewer
 from app.market_data.source import now_ms
 from scripts import paper_diagnostics as diagnostics
-from scripts.windows_forward import TRIAL_D, _supervised, stopped
+from scripts.windows_forward import PAIRED_TRIALS, _supervised, stopped
 
 
 class _Reason(StrEnum):
@@ -67,7 +67,7 @@ def _stop_line(stage: str, exc: BaseException, state: _Progress) -> str:
     if stage not in ("preflight", "listener", "follow"):
         stage = "unknown"
     data: dict[str, object] = dict(
-        scope="m13_lab_stop", version=1, release="M13-71", stage=stage,
+        scope="m13_lab_stop", version=1, release="M13-72", stage=stage,
         reason="unknown", restart_authorised=False, last_verified=diagnostics._number(state.count),
         incident_aest=None, sample_age_ms=None,
     )
@@ -153,7 +153,7 @@ async def follow(
 
 async def serve(root: Path, listener: socket.socket, revision: str,
                 *, state: _Progress | None = None) -> None:
-    paired = root.name == TRIAL_D
+    paired = root.name in PAIRED_TRIALS
     lab = Lab(root, now_ms(), revision, fixed=True) if paired else Lab(root, now_ms(), revision)
     view = Viewer(lab)
     server = uvicorn.Server(uvicorn.Config(

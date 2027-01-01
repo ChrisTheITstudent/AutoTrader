@@ -19,7 +19,9 @@ from scripts import windows_forward as host
 from scripts.windows_health import Monitor
 from scripts.windows_observer import _profile
 
-_Mode = Literal["paper", "continuation", "trial_b", "trial_c", "trial_d"]
+_Mode = Literal["paper", "continuation", "trial_b", "trial_c", "trial_d", "trial_e"]
+_MONITORED = {"trial_c": host.TRIAL_C, "trial_d": host.TRIAL_D, "trial_e": host.TRIAL_E}
+_PAIRED_RELEASES = {"trial_d": "M13-71", "trial_e": "M13-72"}
 _REASONS = {
     "provider_busy": "The program could not isolate the price databases for inspection.",
     "journal_present": "A temporary database journal remained after the connections returned.",
@@ -154,10 +156,10 @@ def session(mode: _Mode) -> Iterator[None]:
 
 def start_pc(root: Path) -> None:
     state = current.get()
-    if (state is None or state.mode not in ("trial_c", "trial_d")
+    if (state is None or state.mode not in _MONITORED
             or state.monitor is not None or sys.platform != "win32" or host._lease is None
             or host._lease[0] != root
-            or root.name != (host.TRIAL_D if state.mode == "trial_d" else host.TRIAL_C)):
+            or root.name != _MONITORED[state.mode]):
         return
     with suppress(Exception):
         monitor = Monitor(root.drive)
@@ -168,7 +170,7 @@ def start_pc(root: Path) -> None:
 def note_failure() -> None:
     """Freeze the diagnostic window before closing the feed workers whenever possible."""
     state = current.get()
-    if (state is None or state.mode not in ("trial_c", "trial_d")
+    if (state is None or state.mode not in _MONITORED
             or state.incident is not None):
         return
     state.incident = monotonic_ns(), time_ns()
@@ -236,8 +238,8 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str],
         # A worker failure may have been wrapped during shutdown.
         if state.gate is not None and state.gate.fault is not None:
             fault = state.gate.fault
-        if state.mode == "trial_d":
-            data.update(release="M13-71",
+        if state.mode in _PAIRED_RELEASES:
+            data.update(release=_PAIRED_RELEASES[state.mode],
                         skipped_after_capture=_number(state.skipped_after_capture))
             if state.incident is not None:
                 tick, wall = state.incident
@@ -247,7 +249,7 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str],
                         (tick-state.published_at)//1_000_000)
                 with suppress(Exception):
                     data["incident_aest"] = aest(wall//10**9)
-        if state.mode in ("trial_c", "trial_d"):
+        if state.mode in _MONITORED:
             data["busy_slots"] = _number(state.busy_slots)
             data["pc"] = None
             if state.incident is not None:

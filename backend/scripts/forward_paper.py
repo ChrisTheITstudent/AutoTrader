@@ -114,7 +114,7 @@ def _verify_reserved(journal: Journal, gate: ProviderGate, checked_time: Callabl
 
 def _reserved_update(journal: Journal, gate: ProviderGate, watch: MarketWatch, raw: Row,
                      checked_time: Callable[[], int], *, can_skip: bool) -> Row | None:
-    """Trial D only. A busy capture can be discarded only before the first mutation."""
+    """Paired trials may discard a busy capture only before the first mutation."""
     _check_stop(journal)
     with ExitStack() as reservation:
         if not reservation.enter_context(gate.inspect(idle_only=can_skip)):
@@ -161,7 +161,7 @@ async def follow(journal: Journal, display: Dashboard, feeds: Feeds, watch: Mark
     last = baseline = now_ms()
     clock = monotonic()
     due = run.start + (run.last+1)*INTERVAL
-    reserve = journal.root.name == windows_forward.TRIAL_D
+    reserve = journal.root.name in windows_forward.PAIRED_TRIALS
     schedule = reserve or journal.root.name == windows_forward.TRIAL_C
     skipped = False
 
@@ -307,7 +307,7 @@ def _reserve(path: Path, expected: set[str]) -> os.stat_result:
 
 
 class _FreshJournal(Journal):
-    """Trial B has no path through interrupted recovery, including during startup races."""
+    """Fresh trials cannot enter interrupted recovery, including during startup races."""
 
     def _connect(self, db: Path, fresh: bool) -> sqlite3.Connection:
         if not fresh:
@@ -324,7 +324,7 @@ class _FreshJournal(Journal):
             raise
 
     def _append(self, item: Row) -> None:
-        if self.root.name != windows_forward.TRIAL_D:
+        if self.root.name not in windows_forward.PAIRED_TRIALS:
             super()._append(item)
             return
         # Serialize with the companion before BEGIN, including pause and emergency.

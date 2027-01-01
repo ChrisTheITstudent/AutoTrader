@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -11,10 +12,14 @@ from pathlib import Path
 from types import ModuleType
 
 SCRIPT = Path(__file__).absolute()
-BOOTSTRAP = "2a3840f17044af12a3ccd8f3a9736d0e8c59bea3cd3352867630e4fcc4bf947a"
+BOOTSTRAP = "6c605dbdc92b55191ff34f043ad97ae15aaea4461fa4b329122c659c20668718"
 GATE = "AUTOTRADER_HORIZON_READER"
 SETUP_SPACE = 1536 * 1024 * 1024  # Leave room for the running writer and setup.
 FLAGS = ("-I", "-B", "-S")
+PAIRS = ("d", "e")
+PREPARE = {f"--prepare-{key}": key for key in PAIRS}
+FOLLOW = {f"--follow-{key}": key for key in PAIRS}
+READERS = {f"--reader-{key}": key for key in PAIRS}
 CHILD = """
 import sys, runpy
 from pathlib import Path
@@ -57,17 +62,33 @@ def _checkout(
           is not None and SCRIPT == root/"backend/scripts/windows_lab.py")
     forward._plain(root/".git", directory=True)
     guard._verify(root, revision, prepared=prepared)
-    # Never call the writer's preflight, STOP handling or lease acquisition.
+    # Never run writer preflight, create a lease or handle a STOP on behalf of the writer.
     # The independent checkouts must share the same verified release.
-    if action == "--prepare-d":
-        check(not os.path.lexists(root.parent/forward.TRIAL_D))
-    elif action == "--follow-d":
-        state = root.parent/forward.TRIAL_D
+    if action in PREPARE or action in FOLLOW:
+        key = PREPARE[action] if action in PREPARE else FOLLOW[action]
+        state = root.parent/forward.TRIALS[f"--trial-{key}"]
+        if state.name == forward.TRIAL_E:
+            check(root.name == "Lab-"+revision[:32])
+            if action in PREPARE:
+                check(not forward.stopped(state))
+        if action in PREPARE:
+            check(not os.path.lexists(state))
+            return forward, guard, root
         info = forward._safe(state)
         check(not forward.stopped(state))
         # Never enumerate the provider journals while the new writer is active.
         with forward.publication(state, revision, wait=0.25):
-            check(not forward.stopped(state))
+            if state.name == forward.TRIAL_E:
+                # Only absence is acceptable. Propagate other errors to the supervisor.
+                try:
+                    (state/"ANCHOR.next").lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    raise ValueError("incomplete publication")
+                forward.require_writer(state, revision)
+            else:
+                check(not forward.stopped(state))
             for name in ("ledger.db", "ANCHOR", "RUN.lock"):
                 check(forward._plain(state/name).st_size > 0)
         check(os.path.samestat(info, forward._safe(state)))
@@ -82,20 +103,23 @@ def _deny_process(event: str, args: tuple[object, ...]) -> None:
 
 
 def preflight() -> tuple[Path, str]:
-    paired = sys.argv[1:] == ["--reader-d"]
-    check(paired or sys.argv[1:] == ["--reader"])
+    check(len(sys.argv) == 2)
+    key = READERS.get(sys.argv[1])
+    check(key is not None or sys.argv[1] == "--reader")
     pid, revision, tick, wall = os.environ.get(GATE, "").split()
-    if paired:
-        check(wall.endswith(".trial-d"))
-        wall = wall.removesuffix(".trial-d")
-    forward, guard, root = _checkout(revision, True, "--follow-d" if paired else "")
+    if key:
+        suffix = f".trial-{key}"
+        check(wall.endswith(suffix))
+        wall = wall.removesuffix(suffix)
+    check(wall.isdecimal())
+    forward, guard, root = _checkout(revision, True, f"--follow-{key}" if key else "")
     check(pid == str(os.getppid()) and forward._supervised())
     check(Path.cwd() == root/"backend")
     check(dict(os.environ) == {**guard._environment(), GATE: os.environ[GATE]})
     check(guard._elapsed((int(tick), int(wall))) < guard.STARTUP)
     # Git verification above is finished. The running viewer needs no subprocess.
     sys.addaudithook(_deny_process)
-    return root.parent/(forward.TRIAL_D if paired else forward.STATE), revision
+    return root.parent/(forward.TRIALS[f"--trial-{key}"] if key else forward.STATE), revision
 
 
 def _prepare(backend: Path, env: dict[str, str]) -> None:
@@ -118,8 +142,9 @@ def _prepare(backend: Path, env: dict[str, str]) -> None:
 
 def launch(revision: str, action: str = "") -> int:
     stage = "checkout or paper history"
+    child_exit: int | None = None
     try:
-        paired = action == "--follow-d"
+        paired = action in FOLLOW
         _, guard, root = _checkout(revision, paired, action)
         stage = "setup disk space"
         check(shutil.disk_usage(root).free >= SETUP_SPACE)
@@ -131,35 +156,49 @@ def launch(revision: str, action: str = "") -> int:
             _prepare(backend, env)
             stage = "reader verification"
             _checkout(revision, True, action)
-            if action == "--prepare-d":
+            if action in PREPARE:
                 print("Horizon Lab prepared. No reader started.", flush=True)
                 return 0
         tick, wall = guard._stamp()
         stage = "local reader"
         handoff = f"{os.getpid()} {revision} {tick} {wall}"
+        reader = "--reader"
         if paired:
-            handoff += ".trial-d"
+            handoff += f".trial-{FOLLOW[action]}"
+            reader = f"--reader-{FOLLOW[action]}"
         with subprocess.Popen(
-            [sys.executable, *FLAGS, "-c", CHILD, "--reader-d" if paired else "--reader"],
+            [sys.executable, *FLAGS, "-c", CHILD, reader],
             cwd=backend, env={**env, GATE: handoff},
             creationflags=0x00004000 if paired else 0,  # Windows BELOW_NORMAL_PRIORITY_CLASS
         ) as child:
             try:
-                return 0 if child.wait() == 0 else 2
+                child_exit = child.wait()
             except KeyboardInterrupt:
                 # Windows also delivers the interrupt to the child on this console.
-                return 0 if child.wait(timeout=6) == 0 else 2
+                child_exit = child.wait(timeout=6)
             finally:
                 if child.poll() is None:
                     child.kill()
+        if child_exit in (0, 2):
+            # A handled child failure already printed a redacted report.
+            return child_exit
+        raise ValueError("unexpected reader exit")
     except (Exception, KeyboardInterrupt):
         print(f"Horizon lab stopped at {stage}. Keep all files. Do not restart the writer.")
+        if action in ("--prepare-e", "--follow-e") and child_exit != 2:
+            report: dict[str, object] = dict(
+                scope="m13_lab_stop", version=1, release="M13-72", restart_authorised=False,
+                stage=stage.replace(" ", "_"), reason="supervisor",
+            )
+            if type(child_exit) is int and child_exit != 0 and -(2**31) <= child_exit < 2**32:
+                report["child_exit"] = child_exit
+            print(json.dumps(report, separators=(",", ":")), flush=True)
         return 2
 
 
 def main() -> int:
     if (len(sys.argv) == 4 and sys.argv[1] == "--revision"
-            and sys.argv[3] in ("--prepare-d", "--follow-d")):
+            and (sys.argv[3] in PREPARE or sys.argv[3] in FOLLOW)):
         return launch(sys.argv[2], sys.argv[3])
     if len(sys.argv) != 3 or sys.argv[1] != "--revision":
         return 2
