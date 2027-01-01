@@ -580,3 +580,147 @@ def test_trial_d_never_overlooks_c_or_existing_claim(tmp_path, trial_d, case):
         assert not list(trial_d.root.iterdir())
     else:
         assert not trial_d.root.exists()
+
+
+@pytest.fixture
+def trial_e(tmp_path, trial_d):
+    for earlier in host.D_ARCHIVES:
+        folder = tmp_path/earlier
+        folder.mkdir()
+        for name in (*host.TRIAL_FILES, "ANCHOR.next"):
+            raw = {"RUN.lock": host._pin(host.TRIAL_D_PIN),
+                   "ANCHOR": b"1"*64, "ANCHOR.next": b"2"*64}.get(name, b"static")
+            (folder/name).write_bytes(raw)
+    trial_d.root = tmp_path/host.TRIAL_E
+    trial_d.option = host.sys.argv[3] = "--trial-e"
+    return trial_d
+
+
+def test_new_pair_preserves_closed_pair_and_reserves_only_paper(tmp_path, trial_e, monkeypatch):
+    files = [f for name in host.D_ARCHIVES for f in (tmp_path/name).iterdir()]
+    before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in files}
+    opened = []
+    current = history._open
+
+    def hold(path):
+        opened.append(path)
+        return current(path)
+
+    monkeypatch.setattr(history, "_open", hold)
+
+    def during():
+        assert set(files).issubset(opened)
+        assert trial.diagnostics.current.get().mode == "trial_e"
+        trial_e.ports[1].__enter__.return_value.close.assert_called_once()
+        trial_e.ports[0].__enter__.return_value.close.assert_not_called()
+        host.check_waiting(trial_e.root)
+
+    trial_e.during = during
+    assert host.main() == 0
+    assert (trial_e.root/"RUN.lock").read_bytes() == host._pin(PIN)
+    assert not (trial_e.root/"ANCHOR.next").exists()
+    assert host.main() == 2
+    assert {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in files} == before
+
+
+@pytest.mark.parametrize("archive", host.D_ARCHIVES)
+@pytest.mark.parametrize("fault", [
+    "stop", "pin", "emergency", "extra", "missing", "aliased", "changed", "stage",
+    "early", "handoff", "late", "waiting",
+])
+def test_e_refuses_changed_or_stopped_archives(tmp_path, trial_e, archive, fault, capsys):
+    folder = tmp_path/archive
+    path = folder/"ANCHOR.next"
+
+    def change():
+        path.write_bytes(b"3"*64)
+
+    if fault == "stop":
+        (folder/"STOP").touch()
+    elif fault == "pin":
+        (folder/"RUN.lock").write_bytes(host._pin(PIN))
+    elif fault == "emergency":
+        (folder/"RUN.lock").write_bytes(host._pin(host.TRIAL_D_PIN)+b"EMERGENCY\n")
+    elif fault == "extra":
+        (folder/"market.db-journal").touch()
+    elif fault == "missing":
+        path.unlink()
+    elif fault == "aliased":
+        (tmp_path/"alias").hardlink_to(path)
+    elif fault == "changed":
+        (folder/"depth.db").write_bytes(b"change")
+    elif fault == "stage":
+        change()
+    elif fault == "early":
+        host._prepare.side_effect = change
+    elif fault == "handoff":
+        trial_e.before = change
+    elif fault == "late":
+        trial_e.during = change
+    else:
+        def stopped():
+            (folder/"STOP").touch()
+            host.check_waiting(trial_e.root)
+        trial_e.during = stopped
+
+    assert host.main() == 2
+    if fault in ("late", "waiting"):
+        trial.paper.report_stop.assert_called_once()
+    elif fault == "handoff":
+        assert not list(trial_e.root.iterdir())
+    else:
+        assert not trial_e.root.exists()
+        report = json.loads(capsys.readouterr().out.splitlines()[-1])
+        assert report["mode"] == "trial_e" and report["release"] == "M13-72"
+        assert not report["restart_authorised"] and str(tmp_path) not in str(report)
+
+
+@pytest.mark.parametrize("case", ["same", "format", "length", "existing", "older", "crossed"])
+def test_no_repair_of_prior_or_active_state(tmp_path, trial_e, case):
+    if case == "existing":
+        trial_e.root.mkdir()
+    elif case == "older":
+        (tmp_path/host.TRIAL_C/"ANCHOR.next").write_bytes(b"2"*64)
+    elif case == "crossed":
+        def crossed():
+            ticket = host.os.environ[host.GATE]
+            host.os.environ[host.GATE] = ticket.replace("trial-e.", "trial-d.")
+        trial_e.before = crossed
+    else:
+        value = {"same": b"1"*64, "format": b"z"*64, "length": b"2"*63}[case]
+        for name in host.D_ARCHIVES:
+            (tmp_path/name/"ANCHOR.next").write_bytes(value)
+    assert host.main() == 2
+    trial.paper.run_session.assert_not_called()
+    assert not (trial_e.root/"RUN.lock").exists()
+
+
+@pytest.mark.parametrize("case", ["held", "vacant", "error", "wrong", "stop"])
+def test_read_only_lease_probe_requires_conflict_on_writer_byte(trial_e, monkeypatch, case):
+    root = trial_e.root
+    root.mkdir()
+    path = root/"RUN.lock"
+    raw = host._pin(PIN)
+    path.write_bytes(raw)
+    if case == "stop":
+        (root/"STOP").touch()
+    operations = []
+
+    def region(fd, *, acquire, offset):
+        assert os.path.samestat(os.fstat(fd), path.stat())
+        operations.append((acquire, offset))
+        if case == "error":
+            raise PermissionError()
+        return case == "vacant"
+
+    monkeypatch.setattr(host, "_region", region)
+    if case == "held":
+        host.require_writer(root, PIN)
+    else:
+        with pytest.raises((ValueError, PermissionError)):
+            host.require_writer(root, "1"*40 if case == "wrong" else PIN)
+    if case in ("stop", "wrong"):
+        assert not operations
+    else:
+        assert operations == [(True, 256)]+([(False, 256)] if case == "vacant" else [])
+    assert path.read_bytes() == raw

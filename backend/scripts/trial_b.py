@@ -1,4 +1,4 @@
-"""One independent, supervised paper trial. Never open an earlier SQLite database."""
+"""One independent, supervised paper trial. Treat earlier databases as read-only files."""
 
 import json
 import logging
@@ -24,7 +24,7 @@ def _run(
 ) -> None:
     root, claim = base/host.TRIALS[option], base/host.CLAIM
     label = root.name.removeprefix("AutoTrader-M13-").replace("-", " ")
-    paired = root.name == host.TRIAL_D
+    paired = root.name in host.PAIRED_TRIALS
     _require(mode == host._trial_mode(option, _plain(root, directory=True)))
     _require(not host.stopped(root) and not host._files(root))
     diagnostics.phase("probe")
@@ -36,10 +36,14 @@ def _run(
         folders, files = {}, {}
         for name in prior:
             folder = base/name
-            stack.enter_context(history.hold_file(folder/"RUN.lock"))
             folders[name] = _plain(folder, directory=True)
-            _require({p.name for p in folder.iterdir()} == _COMPLETE)
-            files[name] = {file: history._stamp(_plain(folder/file)) for file in _COMPLETE}
+            expected = host.archive_files(name)
+            _require({p.name for p in folder.iterdir()} == expected)
+            for file in sorted(expected if name in host.D_ARCHIVES else {"RUN.lock"}):
+                stack.enter_context(history.hold_file(folder/file))
+            files[name] = {file: history._stamp(_plain(folder/file)) for file in expected}
+        if root.name == host.TRIAL_E:
+            host.check_closed_pair(base)
         original_claim = _plain(claim)
         _require(0 < original_claim.st_size <= 2048)
         with claim.open("rb") as stream:
@@ -56,7 +60,7 @@ def _run(
                 current = _plain(folder, directory=True)
                 _require(os.path.samestat(folders[name], current)
                          and folders[name].st_mtime_ns == current.st_mtime_ns)
-                _require({p.name for p in folder.iterdir()} == _COMPLETE)
+                _require({p.name for p in folder.iterdir()} == host.archive_files(name))
                 _require(all(history._stamp(_plain(folder/file)) == stamp
                              for file, stamp in files[name].items()))
                 with (folder/"RUN.lock").open("rb", buffering=0) as lock:
@@ -77,7 +81,7 @@ def _run(
             initial = False
 
         def waiting() -> None:
-            _require(not initial and root.name in (host.TRIAL_C, host.TRIAL_D))
+            _require(not initial and (paired or root.name == host.TRIAL_C))
             check()
 
         diagnostics.phase("lease")
@@ -86,7 +90,7 @@ def _run(
         check()
         _require(host._files(root) == {"RUN.lock"})
         host._guard_parent = inspect
-        host._waiting_parent = waiting if root.name in (host.TRIAL_C, host.TRIAL_D) else None
+        host._waiting_parent = waiting if (paired or root.name == host.TRIAL_C) else None
         try:
             diagnostics.phase("session")
             notice = ("Start the matching Horizon Lab after updates appear." if paired
@@ -104,7 +108,8 @@ def _run(
 def main() -> int:
     logging.disable(logging.CRITICAL)
     option = sys.argv[3] if len(sys.argv) == 4 else ""
-    with diagnostics.session("trial_d" if option == "--trial-d" else
+    with diagnostics.session("trial_e" if option == "--trial-e" else
+                             "trial_d" if option == "--trial-d" else
                              "trial_c" if option == "--trial-c" else "trial_b"):
         try:
             diagnostics.phase("handoff")
@@ -117,7 +122,7 @@ def main() -> int:
                 for sock, port in ((listener, 8765), (lab, 8766)):
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                     sock.bind(("127.0.0.1", port))
-                if option == "--trial-d":
+                if host.TRIALS[option] in host.PAIRED_TRIALS:
                     # Check for conflicts at startup, then let only the companion bind 8766.
                     lab.close()
                 _run(checkout.parent, revision, mode, listener, option)

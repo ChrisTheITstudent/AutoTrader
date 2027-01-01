@@ -209,7 +209,8 @@ def test_fresh_writer_rejects_arrivals_without_recovery(lease, monkeypatch, prev
 
 
 @pytest.mark.parametrize("operation", ["lock", "unlock", "replace", "verify", "timeout"])
-def test_paired_anchor_error_reports_only_operation_and_codes(operation):
+@pytest.mark.parametrize("mode,release", [("trial_d", "M13-71"), ("trial_e", "M13-72")])
+def test_paired_anchor_error_reports_only_operation_and_codes(operation, mode, release):
     error = PermissionError(13, "PRIVATE", "C:/PRIVATE")
     error.winerror = 32
     error.anchor_operation = operation
@@ -217,12 +218,13 @@ def test_paired_anchor_error_reports_only_operation_and_codes(operation):
     wrapper = RuntimeError("PRIVATE")
     wrapper.__cause__ = error
     exc = ExceptionGroup("PRIVATE", [ExceptionGroup("PRIVATE", [wrapper])])
-    with diag.session("trial_d"):
+    with diag.session(mode):
         body = diag.render("anchor_publish/access_denied", "other", None, [], exc=exc)
     assert "PRIVATE" not in body and "C:" not in body and len(body) < 3072
     assert diag._ANCHOR[operation] in body
     data = json.loads(body.splitlines()[-1])
-    assert data["anchor_operation"] == operation and data["release"] == "M13-71"
+    assert data["anchor_operation"] == operation and data["release"] == release
+    assert data["mode"] == mode
     assert data["winerror"] == 32 and data["errno"] == 13
     assert data["restart_authorised"] is False and data["saved_state"] == "unverified"
 

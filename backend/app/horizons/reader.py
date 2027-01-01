@@ -13,7 +13,14 @@ from app.forward.accounts import VERSION, Forward
 from app.forward.inputs import Evidence, Row
 from app.forward.store import MAX_ROW, SCHEMA, ZERO, _link, _unpack, require
 from app.paper.history import encode
-from scripts.windows_forward import TRIAL_D, PublicationBusy, ZeroLinks, _pin, _plain, publication
+from scripts.windows_forward import (
+    PAIRED_TRIALS,
+    PublicationBusy,
+    ZeroLinks,
+    _pin,
+    _plain,
+    publication,
+)
 
 BATCH = 16
 Sink = Callable[[Forward, Evidence, Row], None]
@@ -106,7 +113,8 @@ class Follower:
     def guard(self) -> str:
         # Release before SQLite, decoding, simulation and rendering. Check the
         # boundary again after each read so intervening commits discard the batch.
-        lock = publication(self.root, self.revision) if self.root.name == TRIAL_D else nullcontext()
+        lock = (publication(self.root, self.revision) if self.root.name in PAIRED_TRIALS
+                else nullcontext())
         try:
             with lock:
                 require(not self.failed and os.path.samestat(

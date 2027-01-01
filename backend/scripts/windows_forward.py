@@ -28,9 +28,14 @@ CLAIM = "AutoTrader-M13-Continuation-A.once"
 TRIAL_B = "AutoTrader-M13-Trial-B"
 TRIAL_C = "AutoTrader-M13-Trial-C"
 TRIAL_D = "AutoTrader-M13-Trial-D"
+TRIAL_E = "AutoTrader-M13-Trial-E"
+PAIRED_TRIALS = (TRIAL_D, TRIAL_E)
+D_ARCHIVES = (TRIAL_D, TRIAL_D+"-Checkpoint")
+TRIAL_D_PIN = "d97be83c9d700899c86dc066911d4c63e29030dc"
 TRIAL_C_PIN = "405bb9104cfe4514b84e6d1cc6846e0bb656bfbd"
 TRIAL_B_PIN = "1a089741eecb64fa91c93bd56b78683720056a4d"
-TRIALS = {"--trial-b": TRIAL_B, "--trial-c": TRIAL_C, "--trial-d": TRIAL_D}
+TRIALS = {"--trial-b": TRIAL_B, "--trial-c": TRIAL_C, "--trial-d": TRIAL_D,
+          "--trial-e": TRIAL_E}
 TRIAL_FILES = frozenset({"RUN.lock", "ANCHOR", "ledger.db", "market.db", "depth.db"})
 LINKED_PIN = "1b0e3e681cdd3c0291d8d229b24880322336ce3a"
 FREE = 512 * 1024 * 1024
@@ -211,8 +216,8 @@ class PublicationBusy(Exception):
     """Only an explicit lock conflict permits a live reader to defer."""
 
 
-def _region(fd: int, *, acquire: bool) -> bool:
-    # One byte beyond the writer's lease. No file data or offsets are changed.
+def _region(fd: int, *, acquire: bool, offset: int = 257) -> bool:
+    # Publication uses 257. Only the attach probe checks the lease at 256.
     if sys.platform == "win32":
         import msvcrt
         from ctypes import wintypes as w
@@ -221,7 +226,7 @@ def _region(fd: int, *, acquire: bool) -> bool:
         call = kernel.LockFile if acquire else kernel.UnlockFile
         call.argtypes = (w.HANDLE, w.DWORD, w.DWORD, w.DWORD, w.DWORD)
         call.restype = w.BOOL
-        if not call(msvcrt.get_osfhandle(fd), 257, 0, 1, 0):
+        if not call(msvcrt.get_osfhandle(fd), offset, 0, 1, 0):
             code = ctypes.get_last_error()
             if acquire and code == 33:  # ERROR_LOCK_VIOLATION
                 return False
@@ -237,6 +242,22 @@ def _region(fd: int, *, acquire: bool) -> bool:
                 raise
             return False
     return True
+
+
+def require_writer(state: Path, revision: str) -> None:
+    """Under publication lock, reject an unattended directory or stopped writer."""
+    _require(sys.platform == "win32" and state.name == TRIAL_E and not stopped(state))
+    path = state/"RUN.lock"
+    before = _plain(path)
+    with path.open("rb", buffering=0) as stream:
+        fd = stream.fileno()
+        _require(os.path.samestat(before, os.fstat(fd)))
+        _require(stream.read(128) == _pin(revision))
+        if _region(fd, acquire=True, offset=256):
+            # No active lease. Release immediately, without creating or changing any file.
+            _require(_region(fd, acquire=False, offset=256))
+            raise ValueError("no active writer")
+        _require(os.path.samestat(before, _plain(path)) and not stopped(state))
 
 
 def _admit(fd: int, end: float | None) -> None:
@@ -378,7 +399,7 @@ def check_waiting(root: Path) -> None:
     Never inspect a transient provider journal or certify a tick here. The caller must
     still perform the full idle checks before capture, publication or a clean pause.
     """
-    if (_lease is None or root.name not in (TRIAL_C, TRIAL_D) or _guard_parent is None
+    if (_lease is None or root.name not in (TRIAL_C, *PAIRED_TRIALS) or _guard_parent is None
             or _waiting_parent is None):
         raise ValueError("no supervised trial")
     expected, original, stream, revision = _lease
@@ -437,11 +458,40 @@ def _trial_sources(name: str) -> dict[str, str]:
     """One predecessor list for setup, supervision and every child guard."""
     _require(name in TRIALS.values())
     prior = {LINKED: LINKED_PIN}
-    if name in (TRIAL_C, TRIAL_D):
+    if name in (TRIAL_C, *PAIRED_TRIALS):
         prior[TRIAL_B] = TRIAL_B_PIN
-    if name == TRIAL_D:
+    if name in PAIRED_TRIALS:
         prior[TRIAL_C] = TRIAL_C_PIN
+    if name == TRIAL_E:
+        prior.update(dict.fromkeys(D_ARCHIVES, TRIAL_D_PIN))
     return prior
+
+
+def archive_files(name: str) -> frozenset[str]:
+    # Only these two closed archives have a pending marker. Never allow one in a live root.
+    return TRIAL_FILES | {"ANCHOR.next"} if name in D_ARCHIVES else TRIAL_FILES
+
+
+def check_closed_pair(base: Path) -> None:
+    """Both records must match before a claim and again under the child's read-only holds."""
+    identities = set()
+    for name in archive_files(TRIAL_D):
+        hashes = set()
+        for folder in D_ARCHIVES:
+            path = base/folder/name
+            info = _plain(path)
+            key = info.st_dev, info.st_ino
+            _require(key not in identities and info.st_size > 0)
+            identities.add(key)
+            with path.open("rb") as stream:
+                _require(os.path.samestat(info, os.fstat(stream.fileno())))
+                hashes.add(hashlib.file_digest(stream, "sha256").digest())
+        _require(len(hashes) == 1)
+    for folder in D_ARCHIVES:
+        a, b = (base/folder/m for m in ("ANCHOR", "ANCHOR.next"))
+        _require(_plain(a).st_size == _plain(b).st_size == 64)
+        left, right = a.read_bytes(), b.read_bytes()
+        _require(left != right and re.fullmatch(rb"[0-9a-f]{128}", left+right) is not None)
 
 
 def stopped(state: Path) -> bool:
@@ -657,8 +707,9 @@ def _trial_launch(revision: str, option: str) -> int:
             for name in prior:
                 folder = base/name
                 _plain(folder, directory=True)
-                _require({p.name for p in folder.iterdir()} == TRIAL_FILES)
-                _require(all(_plain(folder/file).st_size > 0 for file in TRIAL_FILES))
+                expected = archive_files(name)
+                _require({p.name for p in folder.iterdir()} == expected)
+                _require(all(_plain(folder/file).st_size > 0 for file in expected))
             for name in (*prior, *ancestors(base)):
                 path = base/name/"RUN.lock"
                 _plain(path)
@@ -675,6 +726,9 @@ def _trial_launch(revision: str, option: str) -> int:
         _prepare(checkout, revision, guard)
         stage = "preflight"
         check()
+        if root.name == TRIAL_E:
+            check_closed_pair(base)
+            check()
         root.mkdir()
         original = _plain(root, directory=True)
         _require(not _files(root) and not stopped(root))
@@ -704,6 +758,8 @@ def _trial_launch(revision: str, option: str) -> int:
                 return 2
             report = dict(scope="m13_paper_stop", version=1, stage=stage, reason="supervisor",
                           saved_state="unverified", restart_authorised=False)
+            if option == "--trial-e":
+                report.update(release="M13-72", mode="trial_e")
             if child_exit is not None:
                 report["child_exit"] = child_exit
             print("Copy only the following JSON line for troubleshooting.")
