@@ -5,8 +5,9 @@ from dataclasses import replace
 import pytest
 
 from app.backtest.design import BASE, STRESS
+from app.horizons import learning
 from app.horizons.entry import Candidate, Entries
-from app.horizons.learning import Study
+from app.horizons.learning import HORIZONS, Study, pattern_seconds
 from app.market_data.aud_quote import AudQuote
 from app.market_data.micro_models import BookQuote
 from app.paper.replay import Costs
@@ -130,3 +131,74 @@ def test_study_and_input_cannot_silently_use_different_buy_quotes() -> None:
         study.step(i*2000, pair(100+i))
     with pytest.raises(ValueError):
         Entries().step({**pair(104), BTC: (104.5, 103.5)}, study)
+
+
+@pytest.mark.parametrize("seconds,times,selected", [
+    (5, (0, 1998, 4001, 6000, 8000), (0, 1, 2, 3, 4)),
+    (10, (0, 2000, 4000, 6000, 8000, 10000), (0, 1, 2, 4, 5)),
+    (10, (0, 2001, 3998, 6001, 8003, 10000), (0, 1, 3, 4, 5)),
+    (10, (0, 2000, 4000, 6000, 8000, 9999), ()),  # not enough elapsed time
+    (5, (0, 3000, 5600, 6900, 8000), ()),  # two targets share one nearest tick
+    (10, (0, 3700, 6500, 8300, 10000), ()),
+])
+def test_pattern_uses_distinct_observed_bids_and_breaks_ties_earlier(seconds, times, selected):
+    study = Study()
+    observed = [pair(100+i, 100-2*i) for i in range(len(times))]
+    for at, row in zip(times, observed, strict=True):
+        study.step(at, row)
+    for symbol in SYMBOLS:
+        expected = tuple(observed[i][symbol][1] for i in selected) or None
+        assert study.pattern(symbol, seconds) == expected
+
+
+@pytest.mark.parametrize("costs", [BASE, STRESS])
+def test_gradual_rise_needs_the_selected_window_and_its_own_costed_forecasts(costs):
+    study, entries = Study(), Entries()
+    signals = {"peak", "trailing", "adaptive_exit"}
+    # A 0.04% step at the start cannot cover the fees over the adjacent window.
+    # The 30 s change clears the Baseline margin only. Both clear it over 60 s.
+    for i in range(80):
+        quotes = costed(10000+4*i, costs)
+        study.step(i*2000, quotes)
+        assert not entries.step(quotes, study)
+        assert not entries.step(quotes, study, fixed_s=5)
+        assert not entries.step(quotes, study, fixed_s=10)
+        thirty = entries.step(quotes, study, fixed_s=30)
+        minute = entries.step(quotes, study, fixed_s=60)
+        assert set(thirty) == (signals if i >= 49 and costs == BASE else set())
+        assert set(minute) == (signals if i >= 79 else set())
+
+
+def test_pattern_span_and_history_stay_bounded_on_dense_input(monkeypatch):
+    assert [pattern_seconds(s) for s in HORIZONS] == [8, *HORIZONS[1:]]
+    for invalid in (0, 10.0, 8, True):
+        with pytest.raises(ValueError):
+            pattern_seconds(invalid)
+    monkeypatch.setattr(learning, "HORIZONS", (14400,))
+    study = Study()
+    # Stress the study clock near its two-samples-per-two-seconds limit.
+    count = learning._KEEP+learning._TRIM+1
+    for i in range(count):
+        study.step(i*1001, pair(100+i))
+    assert len(study._sales[BTC]) == learning._KEEP+1
+    latest = count-1
+    expected = tuple(99.5+latest-round(offset*3_600_000/1001) for offset in (4, 3, 2, 1, 0))
+    assert study.pattern(BTC, 14400) == expected
+
+
+@pytest.mark.parametrize("costs", [BASE, STRESS])
+def test_confirmed_dip_uses_longer_pattern_with_a_real_forecast(costs):
+    study, entries = Study(), Entries()
+    rise = [10000+14*i for i in range(84)]
+    dip = [rise[-1]-220+8*i for i in range(9)]
+    for i, ask in enumerate([*rise, *([rise[-1]]*8), *dip]):
+        quotes = costed(ask, costs)
+        study.step(i*2000, quotes)
+        fixed = entries.step(quotes, study, fixed_s=30)
+        if i < 100:
+            assert "bottom" not in fixed
+    # Five adjacent prices show a rise. Over 30 s we also observe the dip.
+    assert "bottom" not in entries.step(quotes, study)
+    assert fixed["bottom"].horizon_s == 30
+    assert fixed["bottom"].edge_bps > 10
+    assert "peak" not in fixed and "trailing" not in fixed

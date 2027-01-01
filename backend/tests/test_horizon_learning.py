@@ -6,6 +6,7 @@ from copy import deepcopy
 import pytest
 
 from app.horizons import learning
+from app.horizons.entry import _forecasts
 from app.horizons.learning import HISTORY, HORIZONS, Study
 from app.watch_replay.research import MODELS, SYMBOLS, Research
 
@@ -116,6 +117,15 @@ def test_all_horizons_mature_never_early_and_preserve_overlapping_targets(second
                 assert h["at_ms"]-h["start_ms"] == ticks*2000
                 assert h["revision"] == h["start_ms"]//2000-4-ticks
                 assert h["segment"] == 0
+
+    # Seven scores cannot unlock an entry. The next tick supplies the eighth
+    # score at the documented ideal time, independently of the pattern or margin.
+    assert all(seconds not in _forecasts(s, coin) for coin in SYMBOLS)
+    s.step(samples*2000, quote(btc=100+samples, eth=20000-samples))
+    assert all(seconds in _forecasts(s, coin) for coin in SYMBOLS)
+    assert all(s.pattern(coin, seconds) is not None for coin in SYMBOLS)
+    expected_seconds = (50, 58, 98, 158, 278, 638, 1838, 3638, 7238, 28838)
+    assert samples*2 == expected_seconds[HORIZONS.index(seconds)]
 
 
 @pytest.mark.parametrize("explicit", [True, False])

@@ -4,9 +4,11 @@ A label compares the all-in purchase now with the first eligible net sale quote
 at or after the requested time. Outcomes overlap. Never sum them as earnings.
 """
 
+from bisect import bisect_left
 from collections import deque
 from dataclasses import dataclass
 from math import fsum
+from operator import itemgetter
 
 from app.observer.prices import INTERVAL
 from app.watch_replay.research import (
@@ -27,6 +29,18 @@ from app.watch_replay.research import (
 HORIZONS = (5, 10, 30, 60, 120, 300, 900, 1800, 3600, 14400)
 HISTORY = 32
 CONDITIONS = ("rising", "falling", "flat")
+
+# Study.step admits at most two quotes per closed INTERVAL. Keep one extra
+# interval for the left edge, and trim in chunks rather than shifting each tick.
+_KEEP = 2*(max(HORIZONS)*1000//INTERVAL+1)
+_TRIM = 1024
+
+
+def pattern_seconds(seconds: int) -> int:
+    """Span for a fixed entry. Five distinct regular quotes need at least 8 s."""
+    if type(seconds) is not int or seconds not in HORIZONS:
+        raise ValueError("unknown pattern horizon")
+    return max(seconds, (WINDOW-1)*INTERVAL//1000)
 
 
 @dataclass(slots=True)
@@ -159,7 +173,31 @@ class Study:
     def __init__(self) -> None:
         self._times: deque[int] = deque(maxlen=2)
         self._prices = {s: deque[float](maxlen=WINDOW) for s in SYMBOLS}
+        self._sales = {s: list[tuple[int, float]]() for s in SYMBOLS}
         self._models = {s: [_Horizon(h) for h in HORIZONS] for s in SYMBOLS}
+
+    def pattern(self, symbol: str, seconds: int) -> tuple[float, float, float, float, float] | None:
+        """Sample a full uninterrupted lookback using only prices known at the decision."""
+        span = pattern_seconds(seconds)*1000
+        sales = self._sales[symbol]
+        if len(sales) < WINDOW or sales[-1][0]-sales[0][0] < span:
+            return None
+        start = sales[-1][0]-span
+        previous = -1
+        points = []
+        # Never interpolate. Pick the nearest observation at each quarter,
+        # preferring the earlier one on a tie. The fifth is always the current bid.
+        for offset in range(4):
+            target = start+offset*span//4
+            i = bisect_left(sales, target, key=itemgetter(0))
+            if i and target-sales[i-1][0] <= sales[i][0]-target:
+                i -= 1
+            at, price = sales[i]
+            if i <= previous or i == len(sales)-1 or abs(at-target) >= INTERVAL:
+                return None
+            previous = i
+            points.append(price)
+        return points[0], points[1], points[2], points[3], sales[-1][1]
 
     def step(self, at_ms: int, prices: Quotes) -> None:
         if (type(at_ms) is not int or at_ms < 0 or self._times and at_ms <= self._times[-1]
@@ -171,10 +209,15 @@ class Study:
         if not prices or self._times and at_ms-self._times[-1] >= 2*INTERVAL:
             for symbol in SYMBOLS:
                 self._prices[symbol].clear()
+                self._sales[symbol].clear()
                 for horizon in self._models[symbol]:
                     horizon.gap()
         self._times.append(at_ms)
         for symbol, (buy, sell) in prices.items():
+            sales = self._sales[symbol]
+            sales.append((at_ms, sell))
+            if len(sales) >= _KEEP+_TRIM:
+                del sales[:_TRIM]
             history = self._prices[symbol]
             history.append(sell)
             if len(history) < WINDOW:

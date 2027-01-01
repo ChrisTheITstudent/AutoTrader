@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import sqlite3
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -50,6 +51,70 @@ _GATE = {
     "nested_inspection": "A second file check started during an existing check.",
     "inspection_failed": "An incomplete file check blocked further database access.",
 }
+_ANCHOR = {
+    "lock": "The program could not lock the publication check.",
+    "unlock": "The program could not release the publication lock.",
+    "timeout": "The publication lock was still busy at the time limit.",
+    "read": "The program could not read the publication marker.",
+    "stage": "The program could not prepare the next publication marker.",
+    "commit": "The ledger commit reported a failure.",
+    "replace": "The ledger commit returned, but the marker replacement failed.",
+    "verify": "The program could not verify the replacement marker.",
+}
+# File-system failures only. Never include messages, filenames, paths or other OS codes.
+_WINERROR = {2, 3, 5, 6, 19, 32, 33, 39, 80, 87, 112, 183, 206, 1450}
+_ERRNO = {1, 2, 5, 9, 11, 13, 16, 17, 20, 21, 22, 23, 24, 28, 30, 32, 36}
+
+
+def failures(exc: BaseException) -> Iterator[BaseException]:
+    """Bound traversal of worker groups and chained failures, including cycles."""
+    pending = [exc]
+    seen: set[int] = set()
+    while pending and len(seen) < 16:
+        item = pending.pop()
+        if id(item) in seen:
+            continue
+        seen.add(id(item))
+        if isinstance(item, BaseExceptionGroup):
+            pending.extend(reversed(item.exceptions[:16]))
+        else:
+            yield item
+            cause = item.__cause__
+            if cause is None and not item.__suppress_context__:
+                cause = item.__context__
+            if cause is not None:
+                pending.append(cause)
+
+
+def io_fields(exc: BaseException) -> dict[str, object]:
+    """Report only a single, unambiguous set of file error codes."""
+    operations: set[str] = set()
+    codes: set[tuple[int | None, int | None]] = set()
+    for item in failures(exc):
+        if not isinstance(item, (OSError, sqlite3.Error)):
+            continue
+        operation = getattr(item, "anchor_operation", None)
+        if type(operation) is str and operation in _ANCHOR:
+            operations.add(operation)
+        if not isinstance(item, OSError):
+            continue
+        win, err = getattr(item, "winerror", None), item.errno
+        win = win if type(win) is int and win in _WINERROR else None
+        err = err if type(err) is int and err in _ERRNO else None
+        if win is not None or err is not None:
+            codes.add((win, err))
+    fields: dict[str, object] = {}
+    if len(operations) == 1:
+        fields["anchor_operation"] = operations.pop()
+    if len(codes) == 1:
+        win, err = codes.pop()
+        fields.update(winerror=win, errno=err)
+    return fields
+
+
+def aest(seconds: int) -> str:
+    local = datetime.fromtimestamp(seconds, timezone(timedelta(hours=10)))
+    return local.isoformat(timespec="seconds")
 
 
 @dataclass
@@ -148,7 +213,8 @@ def _pc_lines(summary: object) -> list[str]:
     return lines
 
 
-def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -> str:
+def render(detail: str, point: str, fault: GateFault | None, sites: list[str],
+           *, exc: BaseException | None = None) -> str:
     # detail and point come solely from the program's fixed code and type tables.
     stage, _, reason = detail.partition("/")
     if not reason:
@@ -159,6 +225,9 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
         scope="m13_paper_stop", version=1, release="M13-67", stage=stage, reason=reason,
         point=point, sites=sites, saved_state="unverified", restart_authorised=False,
     )
+    if exc is not None:
+        with suppress(Exception):
+            data.update(io_fields(exc))
     if state is not None:
         age = None if state.published_at is None else (now-state.published_at)//1_000_000
         data.update(mode=state.mode, phase=state.phase,
@@ -168,7 +237,7 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
         if state.gate is not None and state.gate.fault is not None:
             fault = state.gate.fault
         if state.mode == "trial_d":
-            data.update(release="M13-70",
+            data.update(release="M13-71",
                         skipped_after_capture=_number(state.skipped_after_capture))
             if state.incident is not None:
                 tick, wall = state.incident
@@ -177,8 +246,7 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
                     data["last_publish_to_incident_ms"] = _number(
                         (tick-state.published_at)//1_000_000)
                 with suppress(Exception):
-                    local = datetime.fromtimestamp(wall//10**9, timezone(timedelta(hours=10)))
-                    data["incident_aest"] = local.isoformat(timespec="seconds")
+                    data["incident_aest"] = aest(wall//10**9)
         if state.mode in ("trial_c", "trial_d"):
             data["busy_slots"] = _number(state.busy_slots)
             data["pc"] = None
@@ -188,6 +256,9 @@ def render(detail: str, point: str, fault: GateFault | None, sites: list[str]) -
                     with suppress(Exception):
                         data["pc"] = state.monitor.report(*state.incident)
     lines = [_REASONS[reason]]
+    operation = data.get("anchor_operation")
+    if isinstance(operation, str):
+        lines.append(_ANCHOR[operation])
     if (type(fault) is GateFault and type(fault.reason) is str and fault.reason in _GATE):
         blocked = fault.blocked_store
         data.update(gate=fault.reason, active=_number(fault.active),

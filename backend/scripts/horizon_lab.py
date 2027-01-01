@@ -4,7 +4,11 @@ import asyncio
 import json
 import logging
 import socket
+import sqlite3
 import sys
+from contextlib import suppress
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from time import monotonic
 
@@ -14,17 +18,79 @@ from app.horizons.lab import Lab
 from app.horizons.reader import Publishing
 from app.horizons.web import ADDRESS, ORIGIN, Viewer
 from app.market_data.source import now_ms
+from scripts import paper_diagnostics as diagnostics
 from scripts.windows_forward import TRIAL_D, _supervised, stopped
+
+
+class _Reason(StrEnum):
+    SUPERVISION = "supervision"
+    CLOCK = "clock_regression"
+    STOP = "writer_stop"
+    BUSY = "publication_unavailable"
+    PROGRESS = "no_verified_progress"
+    STALE = "publication_stalled"
+
+
+class _LabStop(ValueError):
+    def __init__(self, reason: _Reason) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
+
+
+@dataclass
+class _Progress:
+    # Keep only the most recent fully verified boundary, never a partial batch.
+    count: int | None = None
+    at: int | None = None
+    incident: int | None = None
+
+
+def _reason(exc: BaseException) -> str:
+    reasons = set()
+    for cause in diagnostics.failures(exc):
+        if type(cause) is _LabStop and type(cause.reason) is _Reason:
+            reasons.add(cause.reason.value)
+        elif isinstance(cause, PermissionError):
+            reasons.add("access_denied")
+        elif isinstance(cause, OSError):
+            reasons.add("io")
+        elif isinstance(cause, sqlite3.Error):
+            reasons.add("database")
+        elif isinstance(cause, ValueError):
+            reasons.add("validation")
+    if len(reasons) == 1:
+        return reasons.pop()
+    return "multiple" if reasons else "unknown"
+
+
+def _stop_line(stage: str, exc: BaseException, state: _Progress) -> str:
+    if stage not in ("preflight", "listener", "follow"):
+        stage = "unknown"
+    data: dict[str, object] = dict(
+        scope="m13_lab_stop", version=1, release="M13-71", stage=stage,
+        reason="unknown", restart_authorised=False, last_verified=diagnostics._number(state.count),
+        incident_aest=None, sample_age_ms=None,
+    )
+    with suppress(Exception):
+        data["reason"] = _reason(exc)
+        data.update(diagnostics.io_fields(exc))
+    with suppress(Exception):
+        when = state.incident if state.incident is not None else now_ms()
+        data["incident_aest"] = diagnostics.aest(when//1000)
+        if state.at is not None:
+            data["sample_age_ms"] = diagnostics._number(when-state.at)
+    return json.dumps(data, separators=(",", ":"))
 
 
 def _monitor() -> None:
     if not _supervised() or not all(s and s.isatty() for s in (
             sys.stdin, sys.stdout, sys.stderr)):
-        raise ValueError("local console required")
+        raise _LabStop(_Reason.SUPERVISION)
 
 
 async def follow(
     view: Viewer, server: uvicorn.Server, *, paired_root: Path | None = None,
+    state: _Progress | None = None,
 ) -> None:
     last = now_ms()
     advanced_at = last
@@ -36,13 +102,13 @@ async def follow(
             _monitor()
             now = now_ms()
             if now < last:
-                raise ValueError("clock regression")
+                raise _LabStop(_Reason.CLOCK)
             last = now
             if not server.started:
                 await asyncio.sleep(0.02)
                 continue
             if paired_root is not None and stopped(paired_root):
-                raise ValueError("writer stop")
+                raise _LabStop(_Reason.STOP)
             if not view.access.remaining():
                 print(f"Horizon lab only. Type {ORIGIN}/ in the address bar.")
                 print("Ctrl+C here closes only the lab. Keep this one-hour lab code private.")
@@ -54,17 +120,20 @@ async def follow(
                 if busy is None:
                     busy = monotonic()
                 if monotonic()-busy > 30:
-                    raise ValueError("unavailable publication") from None
+                    raise _LabStop(_Reason.BUSY) from None
                 await asyncio.sleep(0.15)
                 continue
             reader = view.lab.reader
+            if ready and state is not None:
+                state.count = reader.run.count
+                state.at = reader.at
             if paired_root is not None:
                 if reader.seq > seq:
                     seq, advanced_at = reader.seq, now
                 if not ready and now-advanced_at > 30_000:
-                    raise ValueError("no verified progress")
+                    raise _LabStop(_Reason.PROGRESS)
                 if ready and reader.active and now-reader.at > 30_000:
-                    raise ValueError("publication stalled")
+                    raise _LabStop(_Reason.STALE)
             if not ready and reader.seq < reader.tail:
                 if reader.seq//1000 != progress:
                     progress = reader.seq//1000
@@ -72,12 +141,18 @@ async def follow(
                 await asyncio.sleep(0.1 if paired_root is not None else 0.01)
             else:
                 await asyncio.sleep(0.5)
+    except Exception:
+        if state is not None:
+            with suppress(Exception):
+                state.incident = now_ms()
+        raise
     finally:
         view.access.revoke()
         server.should_exit = True
 
 
-async def serve(root: Path, listener: socket.socket, revision: str) -> None:
+async def serve(root: Path, listener: socket.socket, revision: str,
+                *, state: _Progress | None = None) -> None:
     paired = root.name == TRIAL_D
     lab = Lab(root, now_ms(), revision, fixed=True) if paired else Lab(root, now_ms(), revision)
     view = Viewer(lab)
@@ -95,7 +170,7 @@ async def serve(root: Path, listener: socket.socket, revision: str) -> None:
 
     async with asyncio.TaskGroup() as group:
         group.create_task(reader())
-        group.create_task(follow(view, server, paired_root=root if paired else None))
+        group.create_task(follow(view, server, paired_root=root if paired else None, state=state))
 
 
 def main() -> int:
@@ -103,6 +178,7 @@ def main() -> int:
     from scripts.windows_lab import preflight
 
     stage = "preflight"
+    state = _Progress()
     try:
         if sys.platform != "win32":
             raise ValueError("Windows required")
@@ -113,13 +189,12 @@ def main() -> int:
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             listener.bind(ADDRESS)
             stage = "follow"
-            asyncio.run(serve(root, listener, revision))
+            asyncio.run(serve(root, listener, revision, state=state))
     except KeyboardInterrupt:
         pass
-    except (Exception, SystemExit):
+    except (Exception, SystemExit) as exc:
         print("Horizon lab stopped. Keep all original files. Check the paper terminal.")
-        print(json.dumps(dict(scope="m13_lab_stop", version=1, stage=stage,
-                              restart_authorised=False), separators=(",", ":")), flush=True)
+        print(_stop_line(stage, exc, state), flush=True)
         return 2
     print("Horizon lab closed. The paper simulator is separate.")
     return 0

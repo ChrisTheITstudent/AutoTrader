@@ -323,6 +323,28 @@ class _FreshJournal(Journal):
             connection.close()
             raise
 
+    def _append(self, item: Row) -> None:
+        if self.root.name != windows_forward.TRIAL_D:
+            super()._append(item)
+            return
+        # Serialize with the companion before BEGIN, including pause and emergency.
+        # No retry of any SQL, staging or replacement operation is permitted.
+        try:
+            with windows_forward.publication(self.root, self.revision, wait=WAIT):
+                lease = windows_forward._lease
+                if (lease is None or lease[0] != self.root or lease[3] != self.revision
+                        or not os.path.samestat(lease[1], windows_forward._plain(
+                            self.root, directory=True))
+                        or not os.path.samestat(os.fstat(lease[2].fileno()),
+                                               windows_forward._plain(self.root/"RUN.lock"))):
+                    raise windows_forward.UnsafeMetadata
+                if item["kind"] != "emergency" and windows_forward.stopped(self.root):
+                    raise windows_forward.StopPresent
+                super()._append(item)
+        except BaseException:
+            self.failed = True
+            raise
+
     def _publish(self) -> None:
         if self.seq == 1 and os.path.lexists(self.anchor):
             raise windows_forward.UnexpectedEntry
@@ -392,6 +414,7 @@ _STAGES: dict[CodeType, str] = {
     _database.__code__: "provider_store",
     _reserve.__code__: "file_check",
     _FreshJournal._connect.__code__: "journal_create",
+    _FreshJournal._append.__code__: "anchor_lock",
     _FreshJournal._publish.__code__: "anchor_publish",
     serve.__code__: "service",
     follow.__code__: "sampling",
@@ -527,7 +550,7 @@ def report_stop(exc: BaseException, *, continuation: bool = False) -> None:
         detail = _stop_detail(exc)
         point, fault = _evidence(exc)
         sites = list(dict.fromkeys(_sites(exc)))[:4]
-        report = diagnostics.render(detail, point, fault, sites)
+        report = diagnostics.render(detail, point, fault, sites, exc=exc)
     except _EXIT_FAILURES:
         detail = "unknown"
         report = (

@@ -187,13 +187,14 @@ footer { text-align:center; padding-block:15px 24px }
   </div>
   <section class="panel">
     <h2 id="forecastTitle"></h2>
-    <p>Each market needs eight scored forecasts. Each entry needs a price pattern and a net forecast above 10 bp. Adaptive also checks recent errors and requires a second ready horizon.</p>
+    <p>Fixed entries test five net sale prices across the selected horizon. The 5 s horizon uses 8 s of prices. A gap resets the price history.</p>
+    <p>Each market needs eight scored forecasts. Each entry needs a price pattern and a net forecast above 10 bp. Adaptive also checks recent errors and requires a current forecast and eight scores at a second horizon for the same market.</p>
     <div id="forecast"></div>
     <p class="legend">Forecast and mean absolute error (MAE) use basis points (1 bp = 0.01%). Targets include warm-up. Forecasts can overlap. A gap discards pending targets.</p>
   </section>
   <section class="panel" id="reference">
     <h2>Original strategies</h2>
-    <p>These controls keep their original timing rules. Adaptive can select a horizon.</p>
+    <p>Controls use the last five consecutive net sale prices and their original deadlines. Adaptive can select a horizon.</p>
     <div id="controls"></div>
     <dl id="bench" aria-label="Benchmark net profit or loss in AUD"></dl>
   </section>

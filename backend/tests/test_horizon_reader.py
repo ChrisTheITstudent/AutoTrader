@@ -317,6 +317,8 @@ def test_windows_anchor_shares_delete_and_closes_the_handle(tmp_path, monkeypatc
     monkeypatch.setattr(reader, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(os, "O_BINARY", 0x8000, raising=False)
     monkeypatch.setattr(ctypes, "WinDLL", Mock(return_value=kernel), raising=False)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: 5, raising=False)
+    monkeypatch.setattr(ctypes, "WinError", lambda code: PermissionError(code), raising=False)
     if fault == "none":
         assert reader._anchor(path) == "f"*64
     else:
